@@ -6,8 +6,10 @@
     "cert.pem"
   ],
   "shared": [
-    ".claude/settings.json",
-    ".beads/issues.jsonl"
+    ".beads/issues.jsonl",
+    "CLAUDE.md",
+    "AGENTS.md",
+    "tools/ai/rules.json"
   ],
   "noise": [
     "pnpm-lock.yaml",
