@@ -3,3 +3,5 @@
 /tools/ai/specs/
 /docs/ai/
 /.beads/issues.jsonl
+!/.claude/
+!/.claude/settings.json
