@@ -1,11 +1,11 @@
-import ELK, { type ElkExtendedEdge, type ElkNode } from 'elkjs/lib/elk.bundled.js';
 import {
-  HIERARCHY_CONTAINER_KINDS,
   type DependencyEdge,
+  HIERARCHY_CONTAINER_KINDS,
   type ProjectSummary,
-  type WorkspaceSnapshot,
-  type WorkItemNode
+  type WorkItemNode,
+  type WorkspaceSnapshot
 } from '@beads-viz/shared';
+import ELK, { type ElkExtendedEdge, type ElkNode } from 'elkjs/lib/elk.bundled.js';
 
 export interface PositionedBlueprintNode {
   id: string;
@@ -66,7 +66,6 @@ export class ElkHierarchicalLayoutEngine implements LayoutEnginePort {
     const projectItems = snapshot.items.filter((item) => activeProjectSet.has(item.projectId));
     const itemMap = new Map<string, WorkItemNode>(projectItems.map((i) => [i.uid, i]));
 
-    // Filter leaf items while preserving ancestor containers of matching items
     const matchingUids = new Set<string>();
     for (const item of projectItems) {
       const matchesQuery =
@@ -107,7 +106,6 @@ export class ElkHierarchicalLayoutEngine implements LayoutEnginePort {
       childrenByParent.set(parentKey, list);
     }
 
-    // Track which visible node represents each hidden/collapsed descendant so edges re-route cleanly
     const representativeMap = new Map<string, string>();
     const metaById = new Map<
       string,

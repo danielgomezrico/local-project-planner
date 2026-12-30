@@ -1,0 +1,340 @@
+{
+  "model": "Gemini Neon (Medium)",
+  "review_days": 90,
+  "base": "main",
+  "rules": [
+    {
+      "id": "decisions-specs-check",
+      "requirement": "decisions-are-queryable",
+      "kind": "check",
+      "statement": "Record architectural reasons in docs/specs/*.md using the 7-label decision format and keep Where symbols and feature files in sync.",
+      "why": "Agents query make specs_ask and make specs_why instead of guessing why code is shaped as it is.",
+      "command": "python3 tools/ai/specs check",
+      "ok_codes": [0, 1],
+      "uses": ["docs/specs/specs.json", "docs/specs/architecture.md", "docs/specs/realtime.md", "docs/specs/local-domain.md", "docs/specs/features/visualizer.md"],
+      "limit": 0,
+      "probe": {
+        "bad": { "docs/specs/probe_bad.md": "# Probe\n\n## Decisions\n\n### Missing file\n\n- **What:** Test\n- **Why:** Test\n- **Who:** dan\n- **When:** 2026-12-30, accepted\n- **Where:** `packages/shared/src/nonexistent_probe.ts`\n- **How:** Test\n- **How much:** Zero\n" },
+        "good": { "docs/specs/probe_good.md": "# Probe\n\n## Decisions\n\n### Valid ref\n\n- **What:** Test\n- **Why:** Test\n- **Who:** dan\n- **When:** 2026-12-30, accepted\n- **Where:** `packages/shared/src/domain.ts` (`WorkItemNode`)\n- **How:** Test\n- **How much:** Zero\n" }
+      },
+      "tool": { "name": "tools/ai/specs", "version": "1.0.0", "latest": "echo 1.0.0", "installed": "echo 1.0.0" },
+      "sources": [{ "from": "docs/specs/README.md", "read": "2026-12-30" }],
+      "reviewed": "2026-12-30"
+    },
+    {
+      "id": "tasks-linked-to-specs",
+      "requirement": "tasks-follow-specs",
+      "kind": "check",
+      "statement": "Track work in beads (.beads/issues.jsonl committed via make tasks_save) and link every open non-chore task with --spec-id.",
+      "why": "Keeps work items tied to verifiable spec anchors instead of drifting TODO lists.",
+      "command": "python3 tools/ai/specs check",
+      "ok_codes": [0, 1],
+      "uses": ["docs/specs/specs.json", ".beads/issues.jsonl"],
+      "limit": 0,
+      "probe": {
+        "bad": { ".beads/issues.jsonl": { "append": "{\"id\":\"bv-probe\",\"title\":\"Unlinked task\",\"status\":\"open\",\"issue_type\":\"task\",\"priority\":2}\n" } },
+        "good": { ".beads/issues.jsonl": { "append": "{\"id\":\"bv-probe\",\"title\":\"Linked task\",\"status\":\"open\",\"issue_type\":\"task\",\"priority\":2,\"spec_id\":\"architecture.md#third-party-adapter-isolation\"}\n" } }
+      },
+      "tool": { "name": "bd", "version": "installed", "latest": "echo installed", "installed": "bd --version | head -n 1" },
+      "sources": [{ "from": "docs/specs/tasks.md", "read": "2026-12-30" }],
+      "reviewed": "2026-12-30"
+    },
+    {
+      "id": "makefile-only-door",
+      "requirement": "one-makefile",
+      "kind": "check",
+      "statement": "Expose every project command in the root Makefile using <thing>_<mode> with ## help text, and route hooks and CI through make.",
+      "why": "One predictable command interface across repositories prevents agents from guessing ad-hoc scripts.",
+      "command": "python3 tools/ai/rules commands",
+      "ok_codes": [0, 1],
+      "uses": ["Makefile", ".githooks/pre-push", ".github/workflows/ci.yml", ".github/workflows/rules-due.yml"],
+      "limit": 0,
+      "probe": {
+        "bad": { "Makefile": { "append": "\nunit_test:\n\t@echo bad\n" } },
+        "good": { "Makefile": { "append": "\ntest_smoke: ## run smoke test\n\t@echo ok\n" } }
+      },
+      "tool": { "name": "tools/ai/rules", "version": "1.0.0", "latest": "echo 1.0.0", "installed": "echo 1.0.0" },
+      "sources": [{ "from": "Makefile", "read": "2026-12-30" }],
+      "reviewed": "2026-12-30"
+    },
+    {
+      "id": "managed-variables-and-vault",
+      "requirement": "managed-variables",
+      "kind": "check",
+      "statement": "Declare every environment variable in config/variables.json, store only op://proj-beads-visualizer/... references in config/variables.env.ref, never create .env files, and invoke op only inside scripts/secrets-run.sh.",
+      "why": "Prevents secret leaks, undeclared config drift, and cross-vault access.",
+      "command": "python3 tools/ai/check_variables.py",
+      "finding": "^.+:\\d+:",
+      "ok_codes": [0, 1],
+      "uses": ["tools/ai/check_variables.py", "config/variables.json", "config/variables.env.ref", "config/vault.txt", "scripts/secrets-run.sh"],
+      "limit": 0,
+      "probe": {
+        "bad": { "packages/server/src/probe_env.ts": "export const x = process.env.UNDECLARED_PROBE_KEY;\n" },
+        "good": { "packages/server/src/probe_env.ts": "export const x = process.env.PORT;\n" }
+      },
+      "tool": { "name": "check_variables.py", "version": "1.0.0", "latest": "echo 1.0.0", "installed": "echo 1.0.0" },
+      "sources": [{ "from": "config/variables.json", "read": "2026-12-30" }],
+      "reviewed": "2026-12-30"
+    },
+    {
+      "id": "project-vault-scoping",
+      "requirement": "project-vault-only",
+      "kind": "check",
+      "statement": "Scope all 1Password references strictly to the proj-beads-visualizer vault declared in config/vault.txt.",
+      "why": "Ensures agent service accounts never reference personal or sibling-project vaults.",
+      "command": "python3 tools/ai/check_variables.py",
+      "finding": "op:// reference must target|vault name",
+      "ok_codes": [0, 1],
+      "uses": ["tools/ai/check_variables.py", "config/vault.txt", "config/variables.env.ref"],
+      "limit": 0,
+      "probe": {
+        "bad": { "config/variables.env.ref": { "append": "BAD_KEY=op://Personal/item/field\n" } },
+        "good": { "config/variables.env.ref": { "append": "GOOD_KEY=op://proj-beads-visualizer/runtime/good\n" } }
+      },
+      "tool": { "name": "check_variables.py", "version": "1.0.0", "latest": "echo 1.0.0", "installed": "echo 1.0.0" },
+      "sources": [{ "from": "config/vault.txt", "read": "2026-12-30" }],
+      "reviewed": "2026-12-30"
+    },
+    {
+      "id": "readers-see-source",
+      "requirement": "readers-see-source",
+      "kind": "check",
+      "statement": "Keep .gitignore, .rgignore, .gitnexusignore, and .claude/settings.json aligned so every reader sees source and hides secrets and lockfile bulk.",
+      "why": "Hidden source causes false dead-code claims; visible bulk wastes context tokens.",
+      "command": "python3 tools/ai/ignores.py check --all",
+      "ok_codes": [0, 1],
+      "uses": ["tools/ai/ignores.py", "tools/ai/ignores.json", "tools/ai/graph_files.py", ".gitignore", ".rgignore", ".gitnexusignore", ".claude/settings.json"],
+      "limit": 0,
+      "probe": {
+        "bad": { ".rgignore": { "append": "\n/packages/shared/src/domain.ts\n" } },
+        "good": { ".rgignore": { "append": "\n# keep source visible\n" } }
+      },
+      "tool": { "name": "tools/ai/ignores.py", "version": "1.0.0", "latest": "echo 1.0.0", "installed": "echo 1.0.0" },
+      "sources": [{ "from": "tools/ai/ignores.json", "read": "2026-12-30" }],
+      "reviewed": "2026-12-30"
+    },
+    {
+      "id": "biome-format",
+      "requirement": "one-format",
+      "kind": "check",
+      "statement": "Format all TypeScript and TSX files with Biome (make format).",
+      "why": "Single deterministic formatter with 2-space indent, single quotes, and no trailing commas minimizes token overhead and diff noise.",
+      "command": "pnpm exec biome format",
+      "finding": "format ━",
+      "ok_codes": [0, 1],
+      "uses": ["biome.json"],
+      "quick": "pnpm exec biome format {files}",
+      "files": ["packages/*/src/**/*.ts", "packages/*/src/**/*.tsx", "packages/*/test/**/*.ts"],
+      "limit": 0,
+      "probe": {
+        "bad": { "packages/shared/src/probe_fmt.ts": "export const   a=1\n" },
+        "good": { "packages/shared/src/probe_fmt.ts": "export const a = 1;\n" }
+      },
+      "tool": { "name": "@biomejs/biome", "version": "2.6.12", "latest": "npm view @biomejs/biome version", "installed": "pnpm exec biome --version" },
+      "sources": [{ "from": "biome.json", "read": "2026-12-30" }],
+      "reviewed": "2026-12-30"
+    },
+    {
+      "id": "biome-lint-and-tsc",
+      "requirement": "static-analysis",
+      "kind": "check",
+      "statement": "Keep Biome lint rules and strict TypeScript type checks passing with zero errors.",
+      "why": "Catches type errors, unused code, unsafe any, and accessibility defects before runtime.",
+      "command": "pnpm exec biome lint && pnpm typecheck",
+      "ok_codes": [0, 1, 2],
+      "uses": ["biome.json", "tsconfig.base.json", "packages/shared/tsconfig.json", "packages/server/tsconfig.json", "packages/web/tsconfig.json"],
+      "quick": "pnpm exec biome lint {files}",
+      "files": ["packages/*/src/**/*.ts", "packages/*/src/**/*.tsx"],
+      "limit": 0,
+      "probe": {
+        "bad": { "packages/shared/src/probe_lint.ts": "export const bad: any = 1;\n" },
+        "good": { "packages/shared/src/probe_lint.ts": "export const good: number = 1;\n" }
+      },
+      "tool": { "name": "@biomejs/biome", "version": "2.6.12", "latest": "npm view @biomejs/biome version", "installed": "pnpm exec biome --version" },
+      "sources": [{ "from": "biome.json", "read": "2026-12-30" }],
+      "reviewed": "2026-12-30"
+    },
+    {
+      "id": "no-suppressions",
+      "requirement": "static-analysis",
+      "kind": "check",
+      "statement": "Do not add @ts-ignore, @ts-expect-error, biome-ignore, or eslint-disable suppressions.",
+      "why": "Suppressions hide defects from static analysis.",
+      "command": "python3 tools/ai/check_suppressions.py",
+      "finding": "^.+:\\d+: lint/type suppression found$",
+      "ok_codes": [0, 1],
+      "uses": ["tools/ai/check_suppressions.py"],
+      "quick": "python3 tools/ai/check_suppressions.py {files}",
+      "files": ["packages/*/src/**/*.ts", "packages/*/src/**/*.tsx"],
+      "limit": 0,
+      "probe": {
+        "bad": { "packages/shared/src/probe_sup.ts": "// @ts-ignore\nexport const x = 1;\n" },
+        "good": { "packages/shared/src/probe_sup.ts": "export const x = 1;\n" }
+      },
+      "tool": { "name": "check_suppressions.py", "version": "1.0.0", "latest": "echo 1.0.0", "installed": "echo 1.0.0" },
+      "sources": [{ "from": "tools/ai/check_suppressions.py", "read": "2026-12-30" }],
+      "reviewed": "2026-12-30"
+    },
+    {
+      "id": "no-code-comments",
+      "requirement": "no-comments",
+      "kind": "check",
+      "statement": "Keep source files free of comments; move non-obvious reasons to docs/specs/*.md and behavior guarantees to tests.",
+      "why": "Comments rot silently while decision specs and tests are verified automatically.",
+      "command": "python3 tools/ai/check_comments.py",
+      "finding": "^.+:\\d+: (?:block )?comment not allowed",
+      "ok_codes": [0, 1],
+      "uses": ["tools/ai/check_comments.py"],
+      "quick": "python3 tools/ai/check_comments.py {files}",
+      "files": ["packages/*/src/**/*.ts", "packages/*/src/**/*.tsx"],
+      "limit": 0,
+      "probe": {
+        "bad": { "packages/shared/src/probe_comment.ts": "// explaining obvious code\nexport const x = 1;\n" },
+        "good": { "packages/shared/src/probe_comment.ts": "export const x = 1;\n" }
+      },
+      "tool": { "name": "check_comments.py", "version": "1.0.0", "latest": "echo 1.0.0", "installed": "echo 1.0.0" },
+      "sources": [{ "from": "docs/specs/README.md", "read": "2026-12-30" }],
+      "reviewed": "2026-12-30"
+    },
+    {
+      "id": "strict-layer-boundaries",
+      "requirement": "strict-layers",
+      "kind": "check",
+      "statement": "Every source file must belong to a layer in tools/ai/layers.json and import only allowed neighbor layers with zero cycles.",
+      "why": "Keeps dependency direction unidirectional and prevents architectural decay.",
+      "command": "python3 tools/ai/check_layers.py",
+      "finding": "^.+:\\d+:",
+      "ok_codes": [0, 1],
+      "uses": ["tools/ai/check_layers.py", "tools/ai/layers.json"],
+      "limit": 0,
+      "probe": {
+        "bad": { "packages/shared/src/logger/probe_layer.ts": "import { computeGraphAnalytics } from '../graph-analytics.js';\nexport const x = computeGraphAnalytics;\n" },
+        "good": { "packages/shared/src/logger/probe_layer.ts": "export const x = 'ok';\n" }
+      },
+      "tool": { "name": "check_layers.py", "version": "1.0.0", "latest": "echo 1.0.0", "installed": "echo 1.0.0" },
+      "sources": [{ "from": "tools/ai/layers.json", "read": "2026-12-30" }],
+      "reviewed": "2026-12-30"
+    },
+    {
+      "id": "wrapped-third-party-deps",
+      "requirement": "wrapped-dependencies",
+      "kind": "check",
+      "statement": "Import third-party libraries and child_process only inside */adapters/*.",
+      "why": "Isolates vendor APIs so tests can fake them and library upgrades touch one file.",
+      "command": "python3 tools/ai/check_wrappers.py",
+      "finding": "^.+:\\d+: direct import of",
+      "ok_codes": [0, 1],
+      "uses": ["tools/ai/check_wrappers.py"],
+      "quick": "python3 tools/ai/check_wrappers.py {files}",
+      "files": ["packages/*/src/**/*.ts", "packages/*/src/**/*.tsx"],
+      "limit": 0,
+      "probe": {
+        "bad": { "packages/server/src/services/probe_wrap.ts": "import { spawn } from 'node:child_process';\nexport const s = spawn;\n" },
+        "good": { "packages/server/src/services/probe_wrap.ts": "export const s = 'wrapped';\n" }
+      },
+      "tool": { "name": "check_wrappers.py", "version": "1.0.0", "latest": "echo 1.0.0", "installed": "echo 1.0.0" },
+      "sources": [{ "from": "docs/specs/architecture.md", "read": "2026-12-30" }],
+      "reviewed": "2026-12-30"
+    },
+    {
+      "id": "bare-short-logger",
+      "requirement": "short-logger",
+      "kind": "check",
+      "statement": "Use bare d(...), w(...), e(...) from @beads-viz/shared instead of console.* or prefixed logger calls.",
+      "why": "Centralizes log routing in one configurable sink without noisy prefixes.",
+      "command": "python3 tools/ai/check_logger.py",
+      "finding": "^.+:\\d+: (?:raw console|prefixed logger) call forbidden",
+      "ok_codes": [0, 1],
+      "uses": ["tools/ai/check_logger.py"],
+      "quick": "python3 tools/ai/check_logger.py {files}",
+      "files": ["packages/*/src/**/*.ts", "packages/*/src/**/*.tsx"],
+      "limit": 0,
+      "probe": {
+        "bad": { "packages/server/src/services/probe_log.ts": "console.log('hi');\n" },
+        "good": { "packages/server/src/services/probe_log.ts": "import { d } from '@beads-viz/shared';\nd('hi');\n" }
+      },
+      "tool": { "name": "check_logger.py", "version": "1.0.0", "latest": "echo 1.0.0", "installed": "echo 1.0.0" },
+      "sources": [{ "from": "packages/shared/src/logger/index.ts", "read": "2026-12-30" }],
+      "reviewed": "2026-12-30"
+    },
+    {
+      "id": "no-skipped-or-focused-tests",
+      "requirement": "tests-catch-regressions",
+      "kind": "check",
+      "statement": "Never commit .skip or .only in tests.",
+      "why": "Skipped or focused tests silently disable regression coverage.",
+      "command": "python3 tools/ai/check_test_hygiene.py --skip-only",
+      "finding": "^.+:\\d+: skipped or focused test forbidden$",
+      "ok_codes": [0, 1],
+      "uses": ["tools/ai/check_test_hygiene.py"],
+      "quick": "python3 tools/ai/check_test_hygiene.py --skip-only {files}",
+      "files": ["packages/*/test/**/*.ts", "packages/*/test/**/*.tsx"],
+      "limit": 0,
+      "probe": {
+        "bad": { "packages/shared/test/probe_skip.test.ts": "import { it } from 'vitest';\nit.skip('x', () => {});\n" },
+        "good": { "packages/shared/test/probe_skip.test.ts": "import { it } from 'vitest';\nit('x', () => {});\n" }
+      },
+      "tool": { "name": "check_test_hygiene.py", "version": "1.0.0", "latest": "echo 1.0.0", "installed": "echo 1.0.0" },
+      "sources": [{ "from": "tools/ai/check_test_hygiene.py", "read": "2026-12-30" }],
+      "reviewed": "2026-12-30"
+    },
+    {
+      "id": "no-sleeps-in-tests",
+      "requirement": "no-sleeps",
+      "kind": "check",
+      "statement": "Never use setTimeout or sleep waits inside tests; drive async flows deterministically.",
+      "why": "Fixed sleeps make suites flaky and slow.",
+      "command": "python3 tools/ai/check_test_hygiene.py --no-sleeps",
+      "finding": "^.+:\\d+: fixed wait / sleep forbidden in tests$",
+      "ok_codes": [0, 1],
+      "uses": ["tools/ai/check_test_hygiene.py"],
+      "quick": "python3 tools/ai/check_test_hygiene.py --no-sleeps {files}",
+      "files": ["packages/*/test/**/*.ts", "packages/*/test/**/*.tsx"],
+      "limit": 0,
+      "probe": {
+        "bad": { "packages/shared/test/probe_sleep.test.ts": "export const w = () => new Promise((r) => setTimeout(r, 100));\n" },
+        "good": { "packages/shared/test/probe_sleep.test.ts": "export const w = () => Promise.resolve();\n" }
+      },
+      "tool": { "name": "check_test_hygiene.py", "version": "1.0.0", "latest": "echo 1.0.0", "installed": "echo 1.0.0" },
+      "sources": [{ "from": "tools/ai/check_test_hygiene.py", "read": "2026-12-30" }],
+      "reviewed": "2026-12-30"
+    },
+    {
+      "id": "max-file-lines",
+      "requirement": "small-changes",
+      "kind": "check",
+      "statement": "Keep source files at or below 550 lines so an agent can read a module in one turn.",
+      "why": "Large files increase context cost and coupling.",
+      "command": "python3 tools/ai/check_file_sizes.py",
+      "finding": "^.+:\\d+: file has \\d+ lines",
+      "ok_codes": [0, 1],
+      "uses": ["tools/ai/check_file_sizes.py"],
+      "quick": "python3 tools/ai/check_file_sizes.py {files}",
+      "files": ["packages/*/src/**/*.ts", "packages/*/src/**/*.tsx"],
+      "limit": 1,
+      "probe": {
+        "bad": { "packages/shared/src/probe_big.ts": "export const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\nexport const a = 1;\n" },
+        "good": { "packages/shared/src/probe_big.ts": "export const a = 1;\n" }
+      },
+      "tool": { "name": "check_file_sizes.py", "version": "1.0.0", "latest": "echo 1.0.0", "installed": "echo 1.0.0" },
+      "sources": [{ "from": "tools/ai/check_file_sizes.py", "read": "2026-12-30" }],
+      "reviewed": "2026-12-30"
+    }
+  ],
+  "exempt": {
+    "typed-router": "Single-screen architectural DAG canvas workbench with URL query filters only; no multi-page client router exists.",
+    "detachable-analytics": "Local single-user developer CLI/workbench running on 127.0.0.1 with no product analytics or telemetry."
+  },
+  "pending": {},
+  "retired": {},
+  "commands": {
+    "things": ["help", "setup", "install", "uninstall", "clean", "run", "build", "test", "format", "lint", "check", "deps", "secrets", "specs", "tasks", "rules", "status"],
+    "allow_bare": ["help", "setup", "install", "uninstall", "clean", "run", "build", "test", "format", "lint", "check", "status"],
+    "skip": {
+      "deploy": "Local macOS CLI/daemon tool; no remote cloud deployment target.",
+      "release": "WIP local tool not yet published to a package registry.",
+      "db": "Reads project-owned .beads databases read-only via bd CLI; owns no database migrations.",
+      "logs": "Local LaunchAgent logs live at ~/Library/Logs/beads-visualizer/ rather than a remote service."
+    }
+  }
+}

@@ -1,0 +1,18 @@
+{
+  "vault": "proj-beads-visualizer",
+  "variables": [
+    { "name": "PORT", "purpose": "Local HTTP/WebSocket daemon port", "source": "op://proj-beads-visualizer/runtime/port", "secret": false },
+    { "name": "HOST", "purpose": "Loopback bind host", "source": "op://proj-beads-visualizer/runtime/host", "secret": false },
+    { "name": "BEADS_BIN", "purpose": "Path or command name for bd CLI", "source": "op://proj-beads-visualizer/runtime/beads_bin", "secret": false },
+    { "name": "AGY_BIN", "purpose": "Path or command name for agy CLI", "source": "op://proj-beads-visualizer/runtime/agy_bin", "secret": false },
+    { "name": "CLAUDE_BIN", "purpose": "Path or command name for claude CLI", "source": "op://proj-beads-visualizer/runtime/claude_bin", "secret": false },
+    { "name": "POLL_ACTIVE_MS", "purpose": "Adaptive delta poll interval when agents are active", "source": "op://proj-beads-visualizer/runtime/poll_active_ms", "secret": false },
+    { "name": "POLL_IDLE_MS", "purpose": "Adaptive delta poll interval when idle", "source": "op://proj-beads-visualizer/runtime/poll_idle_ms", "secret": false },
+    { "name": "STALE_LEASE_MINUTES", "purpose": "Minutes before in_progress without heartbeat is flagged stale", "source": "op://proj-beads-visualizer/runtime/stale_lease_minutes", "secret": false },
+    { "name": "ANTIGRAVITY_LS_ADDRESS", "purpose": "Local Antigravity language server host:port (injected by agy runtime)", "source": "op://proj-beads-visualizer/antigravity/ls_address", "secret": false },
+    { "name": "ANTIGRAVITY_CSRF_TOKEN", "purpose": "Ephemeral CSRF token for local Antigravity ConversationService", "source": "op://proj-beads-visualizer/antigravity/csrf_token", "secret": true },
+    { "name": "BEADS_VIZ_STATE_FILE", "purpose": "Override path for persisted workspace history JSON", "source": "op://proj-beads-visualizer/runtime/state_file", "secret": false },
+    { "name": "XDG_CONFIG_HOME", "purpose": "Base config directory for state.json", "source": "op://proj-beads-visualizer/runtime/xdg_config_home", "secret": false },
+    { "name": "E2E_MODE", "purpose": "Switch E2E scenarios between mock and real backend", "source": "op://proj-beads-visualizer/runtime/e2e_mode", "secret": false }
+  ]
+}

@@ -1,7 +1,7 @@
 import {
+  type DependencyEdge,
   emptyRollup,
   HIERARCHY_CONTAINER_KINDS,
-  type DependencyEdge,
   type LiveAgentPresence,
   type ProjectSummary,
   type WorkItemNode
@@ -58,7 +58,6 @@ export function computeGraphAnalytics(
     return clone;
   });
 
-  // Deduplicate edges referencing known items
   const edges: DependencyEdge[] = [];
   const seenEdgeIds = new Set<string>();
   for (const edge of rawEdges) {
@@ -69,7 +68,6 @@ export function computeGraphAnalytics(
     edges.push({ ...edge, isOnCriticalPath: false });
   }
 
-  // Adjacency for blocking edges (sourceUid blocks targetUid)
   const outgoing = new Map<string, string[]>();
   const incoming = new Map<string, string[]>();
   const allDegree = new Map<string, number>();
@@ -89,14 +87,15 @@ export function computeGraphAnalytics(
     }
   }
 
-  // 1. Cycle detection via Tarjan SCC
-  const cycleNodes = detectCycleNodes(items.map((i) => i.uid), outgoing);
+  const cycleNodes = detectCycleNodes(
+    items.map((i) => i.uid),
+    outgoing
+  );
   for (const uid of cycleNodes) {
     const node = itemMap.get(uid);
     if (node) node.hints.hasCycle = true;
   }
 
-  // 2. Ready frontier, overdue, stale in_progress
   let staleCount = 0;
   for (const item of items) {
     const closed = isItemClosed(item);
@@ -119,7 +118,11 @@ export function computeGraphAnalytics(
       }, Date.parse(item.updatedAt));
 
       const hasFreshRunningAgent = item.liveAgents.some((a) => a.runState === 'running');
-      if (!hasFreshRunningAgent && !Number.isNaN(latestActivity) && nowMs - latestActivity > staleLeaseMs) {
+      if (
+        !hasFreshRunningAgent &&
+        !Number.isNaN(latestActivity) &&
+        nowMs - latestActivity > staleLeaseMs
+      ) {
         item.hints.isStaleInProgress = true;
         staleCount += 1;
       }
@@ -133,11 +136,9 @@ export function computeGraphAnalytics(
       openBlockers.length === 0 &&
       !item.hints.hasCycle;
 
-    // Containers (milestone/epic) are structural; ready frontier highlights actionable work items
     if (!HIERARCHY_CONTAINER_KINDS.has(item.kind)) {
-      item.hints.isReadyFrontier = readySet.size > 0
-        ? (readySet.has(item.uid) || computedReady)
-        : computedReady;
+      item.hints.isReadyFrontier =
+        readySet.size > 0 ? readySet.has(item.uid) || computedReady : computedReady;
     }
 
     if (!closed && openBlockers.length > 0 && item.status !== 'in_progress') {
@@ -147,7 +148,6 @@ export function computeGraphAnalytics(
     }
   }
 
-  // 3. Transitive open downstream unblock count (blast radius)
   for (const item of items) {
     if (isItemClosed(item)) continue;
     const visited = new Set<string>();
@@ -172,7 +172,6 @@ export function computeGraphAnalytics(
     item.hints.isBottleneck = openCount >= 2;
   }
 
-  // 4. Critical path spine over unclosed acyclic blocking subgraph
   const memoDepth = new Map<string, number>();
   const nextCritical = new Map<string, string | null>();
   const visiting = new Set<string>();
@@ -242,7 +241,6 @@ export function computeGraphAnalytics(
     }
   }
 
-  // 5. Hierarchical parent-child tree & bottom-up rollups
   const childrenByParent = new Map<string, WorkItemNode[]>();
   const projectHasContainers = new Set<string>();
   for (const item of items) {
@@ -275,7 +273,8 @@ export function computeGraphAnalytics(
 
     for (const child of children) {
       const childRollup = computeRollup(child.uid);
-      const isContainer = HIERARCHY_CONTAINER_KINDS.has(child.kind) && childRollup.totalDescendantCount > 0;
+      const isContainer =
+        HIERARCHY_CONTAINER_KINDS.has(child.kind) && childRollup.totalDescendantCount > 0;
 
       if (isContainer) {
         totalDescendantCount += childRollup.totalDescendantCount;
@@ -320,7 +319,7 @@ export function computeGraphAnalytics(
 
   for (const item of items) {
     computeRollup(item.uid);
-    // Leaf task in a project that uses milestones/epics, yet has no parent and no edges
+
     if (
       !HIERARCHY_CONTAINER_KINDS.has(item.kind) &&
       !item.parentUid &&
@@ -331,7 +330,6 @@ export function computeGraphAnalytics(
     }
   }
 
-  // 6. Project-level rollups
   const itemsByProject = new Map<string, WorkItemNode[]>();
   for (const item of items) {
     const list = itemsByProject.get(item.projectId) ?? [];
@@ -357,7 +355,12 @@ export function computeGraphAnalytics(
       else if (item.statusCategory === 'blocked') blockedCount += 1;
       else if (item.hints.isReadyFrontier) readyCount += 1;
 
-      if (item.statusCategory === 'blocked' || item.hints.isStaleInProgress || item.hints.isOverdue || item.hints.hasCycle) {
+      if (
+        item.statusCategory === 'blocked' ||
+        item.hints.isStaleInProgress ||
+        item.hints.isOverdue ||
+        item.hints.hasCycle
+      ) {
         hasRisk = true;
       }
       for (const a of item.liveAgents) {

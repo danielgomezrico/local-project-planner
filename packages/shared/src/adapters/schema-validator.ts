@@ -1,4 +1,4 @@
-import { z, type ZodType } from 'zod';
+import { type ZodType, z } from 'zod';
 
 export interface SchemaValidator<T> {
   parse(input: unknown): T;

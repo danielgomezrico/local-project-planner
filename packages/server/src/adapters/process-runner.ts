@@ -24,7 +24,11 @@ export interface ProcessRunnerPort {
     args: string[],
     options?: { cwd?: string; env?: NodeJS.ProcessEnv; timeoutMs?: number }
   ): Promise<ExecResult>;
-  streamLines(command: string, args: string[], options: StreamProcessOptions): Promise<{ exitCode: number }>;
+  streamLines(
+    command: string,
+    args: string[],
+    options: StreamProcessOptions
+  ): Promise<{ exitCode: number }>;
   binaryExists(command: string): Promise<boolean>;
 }
 
@@ -43,7 +47,12 @@ export class NodeProcessRunner implements ProcessRunnerPort {
       });
       return { stdout, stderr, exitCode: 0 };
     } catch (err: unknown) {
-      const e = err as { stdout?: string; stderr?: string; code?: number | string; message?: string };
+      const e = err as {
+        stdout?: string;
+        stderr?: string;
+        code?: number | string;
+        message?: string;
+      };
       return {
         stdout: typeof e.stdout === 'string' ? e.stdout : '',
         stderr: typeof e.stderr === 'string' ? e.stderr : (e.message ?? 'Process failed'),
@@ -52,7 +61,11 @@ export class NodeProcessRunner implements ProcessRunnerPort {
     }
   }
 
-  streamLines(command: string, args: string[], options: StreamProcessOptions): Promise<{ exitCode: number }> {
+  streamLines(
+    command: string,
+    args: string[],
+    options: StreamProcessOptions
+  ): Promise<{ exitCode: number }> {
     return new Promise((resolve, reject) => {
       const child = spawn(command, args, {
         cwd: options.cwd,
@@ -71,22 +84,24 @@ export class NodeProcessRunner implements ProcessRunnerPort {
       child.stdout.setEncoding('utf8');
       child.stdout.on('data', (chunk: string) => {
         stdoutBuf += chunk;
-        let idx: number;
-        while ((idx = stdoutBuf.indexOf('\n')) !== -1) {
+        let idx = stdoutBuf.indexOf('\n');
+        while (idx !== -1) {
           const line = stdoutBuf.slice(0, idx).replace(/\r$/, '');
           stdoutBuf = stdoutBuf.slice(idx + 1);
           if (line.length > 0) options.onLine(line);
+          idx = stdoutBuf.indexOf('\n');
         }
       });
 
       child.stderr.setEncoding('utf8');
       child.stderr.on('data', (chunk: string) => {
         stderrBuf += chunk;
-        let idx: number;
-        while ((idx = stderrBuf.indexOf('\n')) !== -1) {
+        let idx = stderrBuf.indexOf('\n');
+        while (idx !== -1) {
           const line = stderrBuf.slice(0, idx).replace(/\r$/, '');
           stderrBuf = stderrBuf.slice(idx + 1);
           if (line.length > 0) options.onStderrLine?.(line);
+          idx = stderrBuf.indexOf('\n');
         }
       });
 

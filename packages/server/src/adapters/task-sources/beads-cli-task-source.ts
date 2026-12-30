@@ -1,20 +1,20 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import {
-  emptyVisualHints,
   type DependencyEdge,
+  emptyVisualHints,
   type LiveAgentPresence,
   type ProjectSummary,
   type WorkItemKind,
   type WorkItemNode,
   type WorkItemStatusCategory
 } from '@beads-viz/shared';
-import type { ProcessRunnerPort } from '../process-runner.js';
 import type {
   DiscoveredProject,
   ProjectLoadResult,
   TaskSourcePort
 } from '../../ports/task-source-port.js';
+import type { ProcessRunnerPort } from '../process-runner.js';
 
 interface RawBeadDep {
   issue_id: string;
@@ -81,10 +81,16 @@ export class BeadsCliTaskSource implements TaskSourcePort {
 
   constructor(
     private readonly runner: ProcessRunnerPort,
-    private readonly options: { bdBin?: string; env?: NodeJS.ProcessEnv; maxScanDepth?: number } = {}
+    private readonly options: {
+      bdBin?: string;
+      env?: NodeJS.ProcessEnv;
+      maxScanDepth?: number;
+    } = {}
   ) {}
 
-  async discoverProjects(rootPath: string): Promise<{ mode: 'single' | 'multi'; projects: DiscoveredProject[] }> {
+  async discoverProjects(
+    rootPath: string
+  ): Promise<{ mode: 'single' | 'multi'; projects: DiscoveredProject[] }> {
     const absRoot = path.resolve(rootPath);
     if (await hasBeadsDir(absRoot)) {
       const name = path.basename(absRoot);
@@ -108,7 +114,7 @@ export class BeadsCliTaskSource implements TaskSourcePort {
 
     const scan = async (dir: string, depth: number) => {
       if (depth > maxDepth) return;
-      let entries;
+      let entries: import('node:fs').Dirent[] = [];
       try {
         entries = await fs.readdir(dir, { withFileTypes: true });
       } catch {
@@ -135,7 +141,7 @@ export class BeadsCliTaskSource implements TaskSourcePort {
             watchPaths: [path.join(childPath, '.beads')],
             sourceKind: 'beads'
           });
-          // Do not recurse into a project that already owns a .beads directory
+
           continue;
         }
         await scan(childPath, depth + 1);
@@ -152,10 +158,21 @@ export class BeadsCliTaskSource implements TaskSourcePort {
     const env = this.options.env ?? process.env;
     const syncedAt = new Date().toISOString();
 
-    // Single read-only bd invocation per repo; computeGraphAnalytics derives ready frontier from edges & status.
     const allRes = await this.runner.exec(
       bdBin,
-      ['-C', project.path, '--readonly', '--no-color', 'list', '--all', '--limit', '0', '--include-gates', '--include-ephemeral', '--json'],
+      [
+        '-C',
+        project.path,
+        '--readonly',
+        '--no-color',
+        'list',
+        '--all',
+        '--limit',
+        '0',
+        '--include-gates',
+        '--include-ephemeral',
+        '--json'
+      ],
       { env, timeoutMs: 15_000 }
     );
 
@@ -185,7 +202,6 @@ export class BeadsCliTaskSource implements TaskSourcePort {
     const rawIssues = parseBdJsonArray(allRes.stdout);
     const readyUids = new Set<string>();
 
-    // Separate ephemeral heartbeat wisps so we can attach them as live agent telemetry
     const heartbeatsByTarget = new Map<string, RawBeadIssue>();
     const workIssues: RawBeadIssue[] = [];
 
@@ -220,14 +236,19 @@ export class BeadsCliTaskSource implements TaskSourcePort {
           }
           continue;
         }
-        if (dep.type === 'blocks' || dep.type === 'waits-for' || dep.type === 'relates-to' || dep.type === 'relates_to') {
+        if (
+          dep.type === 'blocks' ||
+          dep.type === 'waits-for' ||
+          dep.type === 'relates-to' ||
+          dep.type === 'relates_to'
+        ) {
           const edgeKind =
             dep.type === 'waits-for'
               ? 'waits-for'
               : dep.type === 'blocks'
                 ? 'blocks'
                 : 'relates-to';
-          // In bd, issue_id depends on depends_on_id, so depends_on_id blocks issue_id
+
           const sourceUid = makeUid(project.id, dep.depends_on_id);
           const targetUid = makeUid(project.id, dep.issue_id);
           edges.push({
@@ -246,7 +267,8 @@ export class BeadsCliTaskSource implements TaskSourcePort {
       if (status === 'in_progress' || raw.heartbeat_at || wispHb) {
         const actorName = raw.assignee ?? wispHb?.assignee ?? 'worker';
         const provider = inferProvider(actorName, raw.labels ?? []);
-        const lastHeartbeatAt = raw.heartbeat_at ?? wispHb?.updated_at ?? raw.started_at ?? raw.updated_at;
+        const lastHeartbeatAt =
+          raw.heartbeat_at ?? wispHb?.updated_at ?? raw.started_at ?? raw.updated_at;
         liveAgents.push({
           provider,
           actorName,
@@ -319,10 +341,12 @@ async function hasBeadsDir(dir: string): Promise<boolean> {
 }
 
 function slugify(input: string): string {
-  return input
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-+|-+$/g, '') || 'project';
+  return (
+    input
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-+|-+$/g, '') || 'project'
+  );
 }
 
 function normalizeKind(raw?: string): WorkItemKind {

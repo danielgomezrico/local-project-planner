@@ -246,6 +246,7 @@ body,
   display: inline-flex;
   align-items: center;
   gap: var(--space-3xs);
+  margin: 0;
   padding: var(--space-3xs);
   border: var(--rule-hair) solid var(--color-rule);
   border-radius: var(--radius-input);

@@ -1,7 +1,6 @@
-import { useState, type FormEvent } from 'react';
 import type { WorkspaceNavigationState, WorkspaceSnapshot } from '@beads-viz/shared';
+import { type FormEvent, useState } from 'react';
 import type { HintLens } from '../adapters/graph-canvas-adapter.js';
-import type { ConnectionState } from '../adapters/realtime-client-adapter.js';
 import {
   Activity,
   ArrowLeft,
@@ -19,6 +18,7 @@ import {
   WifiOff,
   Zap
 } from '../adapters/icon-adapter.js';
+import type { ConnectionState } from '../adapters/realtime-client-adapter.js';
 
 export interface TopBlueprintBarProps {
   snapshot: WorkspaceSnapshot | null;
@@ -145,7 +145,12 @@ export function TopBlueprintBar(props: TopBlueprintBarProps) {
             <span>Expand</span>
           </button>
 
-          <button type="button" className="bp-key" onClick={onCollapseEpics} title="Collapse epics to macro view">
+          <button
+            type="button"
+            className="bp-key"
+            onClick={onCollapseEpics}
+            title="Collapse epics to macro view"
+          >
             <Minimize2 size={13} />
             <span>Macro</span>
           </button>
@@ -211,7 +216,7 @@ export function TopBlueprintBar(props: TopBlueprintBarProps) {
 
       <div className="lens-bar">
         <div className="lens-bar__group">
-          <div className="bp-tray" role="group" aria-label="Visual hint lenses">
+          <fieldset className="bp-tray" aria-label="Visual hint lenses">
             <button
               type="button"
               className={`bp-tray__btn${lens === 'overview' ? ' is-active' : ''}`}
@@ -244,7 +249,7 @@ export function TopBlueprintBar(props: TopBlueprintBarProps) {
               <Zap size={12} />
               <span>Ready frontier</span>
             </button>
-          </div>
+          </fieldset>
 
           <div className="workspace-form">
             <Search size={13} className="bp-icon-muted" />
@@ -273,7 +278,7 @@ export function TopBlueprintBar(props: TopBlueprintBarProps) {
           </select>
 
           {snapshot && snapshot.projects.length > 1 && (
-            <div className="bp-tray" role="group" aria-label="Project visibility">
+            <fieldset className="bp-tray" aria-label="Project visibility">
               {snapshot.projects.map((p) => {
                 const active = visibleProjectIds.size === 0 || visibleProjectIds.has(p.id);
                 return (
@@ -287,12 +292,12 @@ export function TopBlueprintBar(props: TopBlueprintBarProps) {
                   </button>
                 );
               })}
-            </div>
+            </fieldset>
           )}
         </div>
 
         {snapshot && (
-          <div className="summary-strip" aria-label="Workspace telemetry">
+          <section className="summary-strip" aria-label="Workspace telemetry">
             <span className="summary-stat">
               <strong className="num">{snapshot.summary.projectCount}</strong>
               <span>{snapshot.summary.projectCount === 1 ? 'project' : 'projects'}</span>
@@ -305,7 +310,9 @@ export function TopBlueprintBar(props: TopBlueprintBarProps) {
               <strong className="num">{snapshot.summary.readyCount}</strong>
               <span>ready</span>
             </span>
-            <span className={`summary-stat${snapshot.summary.blockedCount > 0 ? ' summary-stat--risk' : ''}`}>
+            <span
+              className={`summary-stat${snapshot.summary.blockedCount > 0 ? ' summary-stat--risk' : ''}`}
+            >
               <strong className="num">{snapshot.summary.blockedCount}</strong>
               <span>blocked</span>
             </span>
@@ -319,7 +326,7 @@ export function TopBlueprintBar(props: TopBlueprintBarProps) {
               <strong className="num">{snapshot.summary.criticalPathLength}</strong>
               <span>critical depth</span>
             </span>
-          </div>
+          </section>
         )}
       </div>
     </>

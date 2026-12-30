@@ -1,0 +1,5 @@
+/pnpm-lock.yaml
+/tools/ai/rules/
+/tools/ai/specs/
+/docs/ai/
+/.beads/issues.jsonl

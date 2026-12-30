@@ -1,12 +1,9 @@
 import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
-import type {
-  DiscoveredAgentSession,
-  LiveAgentPresence
-} from '@beads-viz/shared';
-import type { ProcessRunnerPort } from '../process-runner.js';
+import type { DiscoveredAgentSession, LiveAgentPresence } from '@beads-viz/shared';
 import type { AgentSessionPort, AgentTurnDispatch } from '../../ports/agent-session-port.js';
+import type { ProcessRunnerPort } from '../process-runner.js';
 import { parseStreamJsonLine } from './agy-session-adapter.js';
 
 const ACTIVE_MTIME_WINDOW_MS = 25_000;
@@ -39,7 +36,7 @@ export class ClaudeSessionAdapter implements AgentSessionPort {
     for (const wsPath of workspacePaths) {
       const encoded = encodeClaudeProjectDir(wsPath);
       const dir = path.join(this.claudeProjectsDir, encoded);
-      let entries;
+      let entries: import('node:fs').Dirent[] = [];
       try {
         entries = await fs.readdir(dir, { withFileTypes: true });
       } catch {
@@ -62,9 +59,7 @@ export class ClaudeSessionAdapter implements AgentSessionPort {
             projectPath: wsPath,
             updatedAt: stat.mtime.toISOString()
           });
-        } catch {
-          // Ignore unreadable session file
-        }
+        } catch {}
       }
     }
 
@@ -110,12 +105,7 @@ export class ClaudeSessionAdapter implements AgentSessionPort {
       return { sessionId: dispatch.sessionId };
     }
 
-    const args: string[] = [
-      '-p',
-      '--output-format',
-      'stream-json',
-      '--verbose'
-    ];
+    const args: string[] = ['-p', '--output-format', 'stream-json', '--verbose'];
 
     if (dispatch.sessionId) {
       args.push('--resume', dispatch.sessionId);
@@ -212,19 +202,18 @@ async function readSessionSummary(filePath: string, fallbackId: string): Promise
     const lines = content.split('\n').filter(Boolean);
     for (let i = lines.length - 1; i >= Math.max(0, lines.length - 12); i--) {
       try {
-        const obj = JSON.parse(lines[i]) as { summary?: string; message?: { content?: string | Array<{ text?: string }> } };
+        const obj = JSON.parse(lines[i]) as {
+          summary?: string;
+          message?: { content?: string | Array<{ text?: string }> };
+        };
         if (typeof obj.summary === 'string' && obj.summary.trim()) {
           return obj.summary.trim().slice(0, 90);
         }
         if (typeof obj.message?.content === 'string' && obj.message.content.trim()) {
           return obj.message.content.trim().slice(0, 90);
         }
-      } catch {
-        // skip malformed line
-      }
+      } catch {}
     }
-  } catch {
-    // ignore
-  }
+  } catch {}
   return `Claude ${fallbackId.slice(0, 8)}`;
 }

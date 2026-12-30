@@ -1,13 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import {
   computeGraphAnalytics,
-  emptyVisualHints,
   type DependencyEdge,
+  emptyVisualHints,
   type ProjectSummary,
   type WorkItemNode
 } from '../src/index.js';
 
-function makeNode(overrides: Partial<WorkItemNode> & Pick<WorkItemNode, 'uid' | 'id' | 'title'>): WorkItemNode {
+function makeNode(
+  overrides: Partial<WorkItemNode> & Pick<WorkItemNode, 'uid' | 'id' | 'title'>
+): WorkItemNode {
   return {
     projectId: 'alpha',
     projectName: 'alpha',
@@ -44,10 +46,37 @@ describe('computeGraphAnalytics', () => {
   it('computes critical path, bottleneck count, ready frontier, rollups, stale claims, and orphans', () => {
     const items: WorkItemNode[] = [
       makeNode({ uid: 'alpha:m1', id: 'm1', title: 'Milestone 1', kind: 'milestone' }),
-      makeNode({ uid: 'alpha:e1', id: 'e1', title: 'Auth Epic', kind: 'epic', parentUid: 'alpha:m1' }),
-      makeNode({ uid: 'alpha:t1', id: 't1', title: 'Token signer', parentUid: 'alpha:e1', status: 'open', priority: 1 }),
-      makeNode({ uid: 'alpha:t2', id: 't2', title: 'Session middleware', parentUid: 'alpha:e1', status: 'open', priority: 1 }),
-      makeNode({ uid: 'alpha:t3', id: 't3', title: 'Login UI', parentUid: 'alpha:e1', status: 'open', priority: 2 }),
+      makeNode({
+        uid: 'alpha:e1',
+        id: 'e1',
+        title: 'Auth Epic',
+        kind: 'epic',
+        parentUid: 'alpha:m1'
+      }),
+      makeNode({
+        uid: 'alpha:t1',
+        id: 't1',
+        title: 'Token signer',
+        parentUid: 'alpha:e1',
+        status: 'open',
+        priority: 1
+      }),
+      makeNode({
+        uid: 'alpha:t2',
+        id: 't2',
+        title: 'Session middleware',
+        parentUid: 'alpha:e1',
+        status: 'open',
+        priority: 1
+      }),
+      makeNode({
+        uid: 'alpha:t3',
+        id: 't3',
+        title: 'Login UI',
+        parentUid: 'alpha:e1',
+        status: 'open',
+        priority: 2
+      }),
       makeNode({
         uid: 'alpha:t4',
         id: 't4',
@@ -61,8 +90,22 @@ describe('computeGraphAnalytics', () => {
     ];
 
     const edges: DependencyEdge[] = [
-      { id: 'e-1', sourceUid: 'alpha:t1', targetUid: 'alpha:t2', kind: 'blocks', isCrossProject: false, isOnCriticalPath: false },
-      { id: 'e-2', sourceUid: 'alpha:t2', targetUid: 'alpha:t3', kind: 'blocks', isCrossProject: false, isOnCriticalPath: false }
+      {
+        id: 'e-1',
+        sourceUid: 'alpha:t1',
+        targetUid: 'alpha:t2',
+        kind: 'blocks',
+        isCrossProject: false,
+        isOnCriticalPath: false
+      },
+      {
+        id: 'e-2',
+        sourceUid: 'alpha:t2',
+        targetUid: 'alpha:t3',
+        kind: 'blocks',
+        isCrossProject: false,
+        isOnCriticalPath: false
+      }
     ];
 
     const result = computeGraphAnalytics(items, edges, [projectA], {
@@ -97,8 +140,22 @@ describe('computeGraphAnalytics', () => {
       makeNode({ uid: 'alpha:b', id: 'b', title: 'B' })
     ];
     const edges: DependencyEdge[] = [
-      { id: 'c1', sourceUid: 'alpha:a', targetUid: 'alpha:b', kind: 'blocks', isCrossProject: false, isOnCriticalPath: false },
-      { id: 'c2', sourceUid: 'alpha:b', targetUid: 'alpha:a', kind: 'blocks', isCrossProject: false, isOnCriticalPath: false }
+      {
+        id: 'c1',
+        sourceUid: 'alpha:a',
+        targetUid: 'alpha:b',
+        kind: 'blocks',
+        isCrossProject: false,
+        isOnCriticalPath: false
+      },
+      {
+        id: 'c2',
+        sourceUid: 'alpha:b',
+        targetUid: 'alpha:a',
+        kind: 'blocks',
+        isCrossProject: false,
+        isOnCriticalPath: false
+      }
     ];
     const result = computeGraphAnalytics(items, edges, [projectA]);
     expect(result.cycleCount).toBe(2);

@@ -1,5 +1,5 @@
-import { useState } from 'react';
 import type { RealtimeTransitionEvent } from '@beads-viz/shared';
+import { useState } from 'react';
 import { Activity, ChevronDown, ChevronRight } from '../adapters/icon-adapter.js';
 
 export interface LiveActivityRailProps {
@@ -11,7 +11,10 @@ export function LiveActivityRail({ events, onFocusItem }: LiveActivityRailProps)
   const [collapsed, setCollapsed] = useState(false);
 
   return (
-    <section className={`activity-rail${collapsed ? ' is-collapsed' : ''}`} aria-label="Real-time agent activity">
+    <section
+      className={`activity-rail${collapsed ? ' is-collapsed' : ''}`}
+      aria-label="Real-time agent activity"
+    >
       <div className="activity-rail__header">
         <button
           type="button"
@@ -34,7 +37,9 @@ export function LiveActivityRail({ events, onFocusItem }: LiveActivityRailProps)
             <div className="activity-row" role="note">
               <span className="activity-row__time">--:--:--</span>
               <span className="activity-row__proj">watcher</span>
-              <span>Listening for agent claims, heartbeats, completions, and dependency changes</span>
+              <span>
+                Listening for agent claims, heartbeats, completions, and dependency changes
+              </span>
               <span className="activity-row__kind">idle</span>
             </div>
           ) : (
@@ -74,5 +79,10 @@ export function LiveActivityRail({ events, onFocusItem }: LiveActivityRailProps)
 function formatTime(iso: string): string {
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return '--:--:--';
-  return d.toLocaleTimeString([], { hour12: false, hour: '2-digit', minute: '2-digit', second: '2-digit' });
+  return d.toLocaleTimeString([], {
+    hour12: false,
+    hour: '2-digit',
+    minute: '2-digit',
+    second: '2-digit'
+  });
 }

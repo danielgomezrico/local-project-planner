@@ -1,35 +1,27 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
-  HIERARCHY_CONTAINER_KINDS,
   type DiscoveredAgentSession,
+  HIERARCHY_CONTAINER_KINDS,
   type RealtimeTransitionEvent,
   type ServerPushMessage,
+  type ServiceContainer,
   type WorkspaceNavigationState,
   type WorkspaceSnapshot
 } from '@beads-viz/shared';
-import {
-  BlueprintGraphCanvas,
-  type HintLens
-} from './adapters/graph-canvas-adapter.js';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { BlueprintGraphCanvas, type HintLens } from './adapters/graph-canvas-adapter.js';
 import { AlertTriangle, FolderOpen } from './adapters/icon-adapter.js';
-import {
-  ElkHierarchicalLayoutEngine,
-  type LayoutResult
-} from './adapters/layout-engine-adapter.js';
-import {
-  BrowserRealtimeClient,
-  type ConnectionState
-} from './adapters/realtime-client-adapter.js';
-import {
-  AgentChatWorkbench,
-  type ChatTurnRecord
-} from './components/AgentChatWorkbench.js';
+import type { LayoutResult } from './adapters/layout-engine-adapter.js';
+import type { ConnectionState } from './adapters/realtime-client-adapter.js';
+import { AgentChatWorkbench, type ChatTurnRecord } from './components/AgentChatWorkbench.js';
 import { LiveActivityRail } from './components/LiveActivityRail.js';
 import { NodeInspectorSheet } from './components/NodeInspectorSheet.js';
 import { TopBlueprintBar } from './components/TopBlueprintBar.js';
+import {
+  createAppContainer,
+  LAYOUT_ENGINE_TOKEN,
+  REALTIME_CLIENT_TOKEN
+} from './wiring/app-container.js';
 
-const realtimeClient = new BrowserRealtimeClient();
-const layoutEngine = new ElkHierarchicalLayoutEngine();
 const LAST_PATH_STORAGE_KEY = 'beads-viz:lastRootPath';
 
 function readInitialUrlParam(key: string, fallback: string): string {
@@ -37,7 +29,10 @@ function readInitialUrlParam(key: string, fallback: string): string {
   return params.get(key) ?? fallback;
 }
 
-export function App() {
+export function App({ container }: { container?: ServiceContainer } = {}) {
+  const appContainer = useMemo(() => container ?? createAppContainer(), [container]);
+  const realtimeClient = useMemo(() => appContainer.resolve(REALTIME_CLIENT_TOKEN), [appContainer]);
+  const layoutEngine = useMemo(() => appContainer.resolve(LAYOUT_ENGINE_TOKEN), [appContainer]);
   const [snapshot, setSnapshot] = useState<WorkspaceSnapshot | null>(null);
   const [navigation, setNavigation] = useState<WorkspaceNavigationState | null>(null);
   const [historyStack, setHistoryStack] = useState<string[]>([]);
@@ -47,7 +42,7 @@ export function App() {
   const [isSwitching, setIsSwitching] = useState(false);
 
   const [lens, setLens] = useState<HintLens>(
-    () => (readInitialUrlParam('lens', 'overview') as HintLens)
+    () => readInitialUrlParam('lens', 'overview') as HintLens
   );
   const [searchQuery, setSearchQuery] = useState(() => readInitialUrlParam('q', ''));
   const [statusFilter, setStatusFilter] = useState(() => readInitialUrlParam('status', 'all'));
@@ -70,7 +65,6 @@ export function App() {
   const [layout, setLayout] = useState<LayoutResult>({ nodes: [], edges: [] });
   const layoutRunId = useRef(0);
 
-  // Sync URL query params for shareable filter state
   useEffect(() => {
     const params = new URLSearchParams();
     if (lens !== 'overview') params.set('lens', lens);
@@ -88,9 +82,7 @@ export function App() {
       if (msg.navigation) setNavigation(msg.navigation);
       try {
         window.localStorage.setItem(LAST_PATH_STORAGE_KEY, msg.snapshot.rootPath);
-      } catch {
-        // ignore storage restrictions
-      }
+      } catch {}
       setLoadError(null);
       return;
     }
@@ -126,7 +118,8 @@ export function App() {
               mode: 'execute',
               text: chunk.text ?? '',
               tools: chunk.toolName ? [chunk.toolName] : [],
-              status: chunk.kind === 'error' ? 'error' : chunk.kind === 'done' ? 'done' : 'streaming',
+              status:
+                chunk.kind === 'error' ? 'error' : chunk.kind === 'done' ? 'done' : 'streaming',
               timestamp: chunk.timestamp
             }
           ];
@@ -135,18 +128,16 @@ export function App() {
         const updated: ChatTurnRecord = {
           ...existing,
           sessionId: chunk.sessionId ?? existing.sessionId,
-          text: chunk.kind === 'delta' || chunk.kind === 'error'
-            ? existing.text + (chunk.text ?? '')
-            : existing.text,
-          tools: chunk.toolName && !existing.tools.includes(chunk.toolName)
-            ? [...existing.tools, chunk.toolName]
-            : existing.tools,
+          text:
+            chunk.kind === 'delta' || chunk.kind === 'error'
+              ? existing.text + (chunk.text ?? '')
+              : existing.text,
+          tools:
+            chunk.toolName && !existing.tools.includes(chunk.toolName)
+              ? [...existing.tools, chunk.toolName]
+              : existing.tools,
           status:
-            chunk.kind === 'done'
-              ? 'done'
-              : chunk.kind === 'error'
-                ? 'error'
-                : existing.status
+            chunk.kind === 'done' ? 'done' : chunk.kind === 'error' ? 'error' : existing.status
         };
         const copy = [...prev];
         copy[idx] = updated;
@@ -166,15 +157,15 @@ export function App() {
           setSnapshot(res.snapshot);
           try {
             window.localStorage.setItem(LAST_PATH_STORAGE_KEY, res.snapshot.rootPath);
-          } catch {
-            // ignore
-          }
+          } catch {}
         }
         setRecentEvents(res.recentEvents);
         if (res.navigation) setNavigation(res.navigation);
       })
       .catch((err: unknown) => {
-        setLoadError(err instanceof Error ? err.message : 'Unable to reach Beads Visualizer daemon');
+        setLoadError(
+          err instanceof Error ? err.message : 'Unable to reach Beads Visualizer daemon'
+        );
       });
 
     void realtimeClient
@@ -189,7 +180,7 @@ export function App() {
       onMessage: handleServerMessage,
       onConnectionChange: setConnection
     });
-  }, [handleServerMessage]);
+  }, [handleServerMessage, realtimeClient]);
 
   useEffect(() => {
     if (!snapshot) return;
@@ -207,7 +198,7 @@ export function App() {
           setLayout(res);
         }
       });
-  }, [snapshot, collapsedIds, visibleProjectIds, searchQuery, statusFilter]);
+  }, [snapshot, collapsedIds, visibleProjectIds, searchQuery, statusFilter, layoutEngine]);
 
   const handleSwitchWorkspace = useCallback(
     async (rootPath: string, pushHistory = true) => {
@@ -223,9 +214,7 @@ export function App() {
         if (res.navigation) setNavigation(res.navigation);
         try {
           window.localStorage.setItem(LAST_PATH_STORAGE_KEY, res.snapshot.rootPath);
-        } catch {
-          // ignore
-        }
+        } catch {}
         setSelectedUids(new Set());
         setInspectedUid(null);
         setVisibleProjectIds(new Set());
@@ -236,7 +225,7 @@ export function App() {
         setIsSwitching(false);
       }
     },
-    [snapshot?.rootPath]
+    [snapshot?.rootPath, realtimeClient]
   );
 
   const handleNavigateUp = useCallback(async () => {
@@ -285,24 +274,30 @@ export function App() {
     });
   }, []);
 
-  const handleSelectProject = useCallback((projectId: string) => {
-    if (!snapshot) return;
-    const projectUids = snapshot.items.filter((i) => i.projectId === projectId).map((i) => i.uid);
-    setSelectedUids(new Set(projectUids));
-  }, [snapshot]);
+  const handleSelectProject = useCallback(
+    (projectId: string) => {
+      if (!snapshot) return;
+      const projectUids = snapshot.items.filter((i) => i.projectId === projectId).map((i) => i.uid);
+      setSelectedUids(new Set(projectUids));
+    },
+    [snapshot]
+  );
 
-  const handleToggleProject = useCallback((projectId: string) => {
-    setVisibleProjectIds((prev) => {
-      if (!snapshot) return prev;
-      const next = new Set(prev.size === 0 ? snapshot.projects.map((p) => p.id) : prev);
-      if (next.has(projectId)) {
-        if (next.size > 1) next.delete(projectId);
-      } else {
-        next.add(projectId);
-      }
-      return next.size === snapshot.projects.length ? new Set() : next;
-    });
-  }, [snapshot]);
+  const handleToggleProject = useCallback(
+    (projectId: string) => {
+      setVisibleProjectIds((prev) => {
+        if (!snapshot) return prev;
+        const next = new Set(prev.size === 0 ? snapshot.projects.map((p) => p.id) : prev);
+        if (next.has(projectId)) {
+          if (next.size > 1) next.delete(projectId);
+        } else {
+          next.add(projectId);
+        }
+        return next.size === snapshot.projects.length ? new Set() : next;
+      });
+    },
+    [snapshot]
+  );
 
   const handleSendTurn = useCallback(
     async (params: {
@@ -330,11 +325,7 @@ export function App() {
       try {
         const selectedProjectIds = snapshot
           ? Array.from(
-              new Set(
-                snapshot.items
-                  .filter((i) => selectedUids.has(i.uid))
-                  .map((i) => i.projectId)
-              )
+              new Set(snapshot.items.filter((i) => selectedUids.has(i.uid)).map((i) => i.projectId))
             )
           : [];
 
@@ -363,7 +354,7 @@ export function App() {
         ]);
       }
     },
-    [snapshot, selectedUids]
+    [snapshot, selectedUids, realtimeClient]
   );
 
   const inspectedNode = useMemo(() => {
@@ -373,9 +364,7 @@ export function App() {
 
   const selectedProjectIds = useMemo(() => {
     if (!snapshot) return new Set<string>();
-    return new Set(
-      snapshot.items.filter((i) => selectedUids.has(i.uid)).map((i) => i.projectId)
-    );
+    return new Set(snapshot.items.filter((i) => selectedUids.has(i.uid)).map((i) => i.projectId));
   }, [snapshot, selectedUids]);
 
   return (
@@ -436,9 +425,9 @@ export function App() {
                 <FolderOpen size={24} className="bp-icon-muted" />
                 <h2>No Beads projects found</h2>
                 <p>
-                  No <code>.beads</code> directory was found inside{' '}
-                  <code>{snapshot.rootPath}</code>. Enter a single project path or a parent folder
-                  containing Beads repositories above.
+                  No <code>.beads</code> directory was found inside <code>{snapshot.rootPath}</code>
+                  . Enter a single project path or a parent folder containing Beads repositories
+                  above.
                 </p>
               </div>
             </div>

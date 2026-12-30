@@ -1,5 +1,5 @@
-import { describe, expect, it } from 'vitest';
 import { emptyVisualHints, type WorkspaceSnapshot } from '@beads-viz/shared';
+import { describe, expect, it } from 'vitest';
 import { ElkHierarchicalLayoutEngine } from '../src/adapters/layout-engine-adapter.js';
 
 const sampleSnapshot: WorkspaceSnapshot = {
@@ -131,7 +131,9 @@ describe('ElkHierarchicalLayoutEngine', () => {
       statusFilter: 'all'
     });
 
-    expect(expanded.nodes.some((n) => n.id === 'project:alpha' && n.nodeType === 'project')).toBe(true);
+    expect(expanded.nodes.some((n) => n.id === 'project:alpha' && n.nodeType === 'project')).toBe(
+      true
+    );
     expect(expanded.nodes.some((n) => n.id === 'alpha:t1' && n.parentId === 'alpha:e1')).toBe(true);
     expect(expanded.edges[0].source).toBe('alpha:t1');
     expect(expanded.edges[0].rerouted).toBe(false);

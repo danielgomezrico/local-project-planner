@@ -6,9 +6,7 @@ export function buildTaskChangePrompt(
 ): { prompt: string; cwd: string; addDirs: string[] } {
   const selectedNodes = snapshot.items.filter((i) => request.selectedUids.includes(i.uid));
   const selectedProjects = snapshot.projects.filter(
-    (p) =>
-      request.projectIds.includes(p.id) ||
-      selectedNodes.some((n) => n.projectId === p.id)
+    (p) => request.projectIds.includes(p.id) || selectedNodes.some((n) => n.projectId === p.id)
   );
   const targetProjects = selectedProjects.length > 0 ? selectedProjects : snapshot.projects;
   const primaryCwd = targetProjects[0]?.path ?? snapshot.rootPath;
@@ -32,7 +30,9 @@ export function buildTaskChangePrompt(
   if (selectedNodes.length > 0) {
     lines.push('', 'Selected nodes in focus:');
     for (const node of selectedNodes) {
-      const parent = node.parentUid ? snapshot.items.find((i) => i.uid === node.parentUid)?.id : undefined;
+      const parent = node.parentUid
+        ? snapshot.items.find((i) => i.uid === node.parentUid)?.id
+        : undefined;
       const blockers = snapshot.edges
         .filter((e) => e.targetUid === node.uid && (e.kind === 'blocks' || e.kind === 'waits-for'))
         .map((e) => snapshot.items.find((i) => i.uid === e.sourceUid)?.id)

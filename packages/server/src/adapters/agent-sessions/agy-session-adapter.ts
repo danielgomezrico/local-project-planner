@@ -1,9 +1,6 @@
-import type {
-  DiscoveredAgentSession,
-  LiveAgentPresence
-} from '@beads-viz/shared';
-import type { ProcessRunnerPort } from '../process-runner.js';
+import type { DiscoveredAgentSession, LiveAgentPresence } from '@beads-viz/shared';
 import type { AgentSessionPort, AgentTurnDispatch } from '../../ports/agent-session-port.js';
+import type { ProcessRunnerPort } from '../process-runner.js';
 
 interface ConversationServiceRow {
   id: string;
@@ -42,14 +39,20 @@ export class AgySessionAdapter implements AgentSessionPort {
     const viaApi = await this.listViaConversationService();
     if (viaApi !== null) return viaApi;
 
-    const res = await this.runner.exec(this.bin, ['conversations', 'list', '--limit', '20', '--sort', 'age'], {
-      timeoutMs: 5000
-    });
+    const res = await this.runner.exec(
+      this.bin,
+      ['conversations', 'list', '--limit', '20', '--sort', 'age'],
+      {
+        timeoutMs: 5000
+      }
+    );
     if (res.exitCode !== 0) return [];
 
     const sessions: DiscoveredAgentSession[] = [];
     for (const line of res.stdout.split('\n')) {
-      const match = line.match(/\b([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\b/i);
+      const match = line.match(
+        /\b([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\b/i
+      );
       if (!match) continue;
       const id = match[1];
       const title = line.replace(id, '').trim().slice(0, 80) || `AGY ${id.slice(0, 8)}`;
@@ -138,7 +141,11 @@ export class AgySessionAdapter implements AgentSessionPort {
             text: parsed.text,
             timestamp: new Date().toISOString()
           });
-          notifyBeadMentions(parsed.text ?? parsed.toolName, parsed.toolName, dispatch.onBeadMention);
+          notifyBeadMentions(
+            parsed.text ?? parsed.toolName,
+            parsed.toolName,
+            dispatch.onBeadMention
+          );
           return;
         }
 
@@ -183,16 +190,19 @@ export class AgySessionAdapter implements AgentSessionPort {
   private async listViaConversationService(): Promise<DiscoveredAgentSession[] | null> {
     if (!this.lsAddress || !this.csrfToken) return null;
     try {
-      const res = await fetch(`http://${this.lsAddress}/product.v1.ConversationService/ListConversations`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Connect-Protocol-Version': '1',
-          'x-antigravity-csrf-token': this.csrfToken
-        },
-        body: JSON.stringify({ pageSize: 30, includeArchived: false }),
-        signal: AbortSignal.timeout(2500)
-      });
+      const res = await fetch(
+        `http://${this.lsAddress}/product.v1.ConversationService/ListConversations`,
+        {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Connect-Protocol-Version': '1',
+            'x-antigravity-csrf-token': this.csrfToken
+          },
+          body: JSON.stringify({ pageSize: 30, includeArchived: false }),
+          signal: AbortSignal.timeout(2500)
+        }
+      );
       if (!res.ok) return null;
       const body = (await res.json()) as { conversations?: ConversationServiceRow[] };
       return (body.conversations ?? []).map((conv) => ({
@@ -226,7 +236,8 @@ export function parseStreamJsonLine(line: string): {
 
     if (obj.type === 'tool_use' || obj.type === 'tool_call') {
       const name = typeof obj.name === 'string' ? obj.name : 'tool';
-      const detail = typeof obj.input === 'object' && obj.input ? JSON.stringify(obj.input) : undefined;
+      const detail =
+        typeof obj.input === 'object' && obj.input ? JSON.stringify(obj.input) : undefined;
       return { sessionId, toolName: name, text: detail };
     }
 
@@ -237,7 +248,9 @@ export function parseStreamJsonLine(line: string): {
       return { sessionId, text: obj.result };
     }
     if (obj.message && typeof obj.message === 'object') {
-      const msg = obj.message as { content?: Array<{ type?: string; text?: string; name?: string; input?: unknown }> };
+      const msg = obj.message as {
+        content?: Array<{ type?: string; text?: string; name?: string; input?: unknown }>;
+      };
       if (Array.isArray(msg.content)) {
         const texts: string[] = [];
         let toolName: string | undefined;
@@ -262,7 +275,11 @@ export function parseStreamJsonLine(line: string): {
   }
 }
 
-function notifyBeadMentions(text: string, action: string, onBeadMention?: (beadId: string, action: string) => void) {
+function notifyBeadMentions(
+  text: string,
+  action: string,
+  onBeadMention?: (beadId: string, action: string) => void
+) {
   if (!onBeadMention) return;
   const seen = new Set<string>();
   for (const match of text.matchAll(BEAD_ID_RE)) {

@@ -38,7 +38,12 @@ export function NodeInspectorSheet({
           <span className="bp-mono-id">{node.id}</span>
           <h3>{node.title}</h3>
         </div>
-        <button type="button" className="bp-collapse-btn" onClick={onClose} aria-label="Close inspector">
+        <button
+          type="button"
+          className="bp-collapse-btn"
+          onClick={onClose}
+          aria-label="Close inspector"
+        >
           <X size={14} />
         </button>
       </div>
@@ -73,14 +78,19 @@ export function NodeInspectorSheet({
           <dt>Blast radius</dt>
           <dd className="num">{node.hints.transitiveUnblockCount} open downstream</dd>
           <dt>Critical path</dt>
-          <dd>{node.hints.isOnCriticalPath ? `Yes (depth ${node.hints.criticalPathDepth})` : 'No'}</dd>
+          <dd>
+            {node.hints.isOnCriticalPath ? `Yes (depth ${node.hints.criticalPathDepth})` : 'No'}
+          </dd>
         </dl>
 
         {node.liveAgents.length > 0 && (
           <div>
             <strong>Live agents</strong>
-            {node.liveAgents.map((a, idx) => (
-              <div key={`${a.provider}-${idx}`} className="bp-hint bp-hint--agent">
+            {node.liveAgents.map((a) => (
+              <div
+                key={`${a.provider}-${a.sessionId ?? a.actorName}`}
+                className="bp-hint bp-hint--agent"
+              >
                 <Bot size={12} />
                 <span>
                   {a.provider} ({a.actorName}) — {a.currentAction ?? a.runState}
@@ -102,7 +112,12 @@ export function NodeInspectorSheet({
             <strong>Blocked by</strong>
             <div className="bp-card__hints">
               {blockers.map((b) => (
-                <button key={b.uid} type="button" className="bp-key" onClick={() => onFocusItem(b.uid)}>
+                <button
+                  key={b.uid}
+                  type="button"
+                  className="bp-key"
+                  onClick={() => onFocusItem(b.uid)}
+                >
                   <span className="bp-mono-id">{b.id}</span>
                   <span>{b.title}</span>
                 </button>
@@ -116,7 +131,12 @@ export function NodeInspectorSheet({
             <strong>Unblocks</strong>
             <div className="bp-card__hints">
               {dependents.map((d) => (
-                <button key={d.uid} type="button" className="bp-key" onClick={() => onFocusItem(d.uid)}>
+                <button
+                  key={d.uid}
+                  type="button"
+                  className="bp-key"
+                  onClick={() => onFocusItem(d.uid)}
+                >
                   <span className="bp-mono-id">{d.id}</span>
                   <span>{d.title}</span>
                 </button>

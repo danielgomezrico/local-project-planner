@@ -17,6 +17,8 @@ export interface ProjectLoadResult {
 
 export interface TaskSourcePort {
   readonly kind: 'beads';
-  discoverProjects(rootPath: string): Promise<{ mode: 'single' | 'multi'; projects: DiscoveredProject[] }>;
+  discoverProjects(
+    rootPath: string
+  ): Promise<{ mode: 'single' | 'multi'; projects: DiscoveredProject[] }>;
   loadProject(project: DiscoveredProject): Promise<ProjectLoadResult>;
 }

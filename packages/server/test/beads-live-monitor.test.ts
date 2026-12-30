@@ -1,14 +1,11 @@
 import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
-import { afterEach, describe, expect, it } from 'vitest';
 import type { RealtimeTransitionEvent, WorkspaceSnapshot } from '@beads-viz/shared';
-import {
-  BeadsCliTaskSource,
-  BeadsLiveMonitor
-} from '../src/index.js';
+import { afterEach, describe, expect, it } from 'vitest';
 import { ChokidarFileWatcher } from '../src/adapters/file-watcher.js';
 import { NodeProcessRunner } from '../src/adapters/process-runner.js';
+import { BeadsCliTaskSource, BeadsLiveMonitor } from '../src/index.js';
 
 const tempDirs: string[] = [];
 
@@ -47,16 +44,48 @@ describe('BeadsLiveMonitor multi-project real-time integration', () => {
       onLine: () => {}
     });
 
-    const mRes = await runner.exec('bd', ['create', 'M1 Core', '--type', 'milestone', '--priority', '1', '--silent'], { cwd: alphaDir, env });
+    const mRes = await runner.exec(
+      'bd',
+      ['create', 'M1 Core', '--type', 'milestone', '--priority', '1', '--silent'],
+      { cwd: alphaDir, env }
+    );
     const mId = mRes.stdout.trim();
-    const eRes = await runner.exec('bd', ['create', 'Auth Epic', '--type', 'epic', '--parent', mId, '--priority', '1', '--silent'], { cwd: alphaDir, env });
+    const eRes = await runner.exec(
+      'bd',
+      ['create', 'Auth Epic', '--type', 'epic', '--parent', mId, '--priority', '1', '--silent'],
+      { cwd: alphaDir, env }
+    );
     const eId = eRes.stdout.trim();
-    const t1Res = await runner.exec('bd', ['create', 'Build signer', '--type', 'task', '--parent', eId, '--priority', '1', '--silent'], { cwd: alphaDir, env });
+    const t1Res = await runner.exec(
+      'bd',
+      ['create', 'Build signer', '--type', 'task', '--parent', eId, '--priority', '1', '--silent'],
+      { cwd: alphaDir, env }
+    );
     const t1Id = t1Res.stdout.trim();
-    const t2Res = await runner.exec('bd', ['create', 'Wire login', '--type', 'task', '--parent', eId, '--deps', `blocked-by:${t1Id}`, '--priority', '2', '--silent'], { cwd: alphaDir, env });
+    const t2Res = await runner.exec(
+      'bd',
+      [
+        'create',
+        'Wire login',
+        '--type',
+        'task',
+        '--parent',
+        eId,
+        '--deps',
+        `blocked-by:${t1Id}`,
+        '--priority',
+        '2',
+        '--silent'
+      ],
+      { cwd: alphaDir, env }
+    );
     const t2Id = t2Res.stdout.trim();
 
-    await runner.exec('bd', ['create', 'Beta bootstrap', '--type', 'task', '--priority', '2', '--silent'], { cwd: betaDir, env });
+    await runner.exec(
+      'bd',
+      ['create', 'Beta bootstrap', '--type', 'task', '--priority', '2', '--silent'],
+      { cwd: betaDir, env }
+    );
 
     const observedEvents: RealtimeTransitionEvent[] = [];
     let latestSnapshot: WorkspaceSnapshot | null = null;
@@ -87,7 +116,11 @@ describe('BeadsLiveMonitor multi-project real-time integration', () => {
       expect(t2Initial?.statusCategory).toBe('blocked');
 
       // Agent starts task t1
-      await runner.exec('bd', ['update', t1Id, '--status', 'in_progress', '--assignee', 'agy-agent'], { cwd: alphaDir, env });
+      await runner.exec(
+        'bd',
+        ['update', t1Id, '--status', 'in_progress', '--assignee', 'agy-agent'],
+        { cwd: alphaDir, env }
+      );
       await monitor.syncNow(false);
 
       expect(observedEvents.some((e) => e.kind === 'task.started' && e.itemId === t1Id)).toBe(true);
@@ -97,9 +130,15 @@ describe('BeadsLiveMonitor multi-project real-time integration', () => {
       expect(closeRes.exitCode, closeRes.stderr).toBe(0);
       await monitor.syncNow(false);
 
-      expect(observedEvents.some((e) => e.kind === 'task.completed' && e.itemId === t1Id)).toBe(true);
-      expect(observedEvents.some((e) => e.kind === 'task.unblocked' && e.itemId === t2Id)).toBe(true);
-      expect(latestSnapshot?.edges.some((e) => e.sourceUid.endsWith(`:${t1Id}`) && e.justUnblocked)).toBe(true);
+      expect(observedEvents.some((e) => e.kind === 'task.completed' && e.itemId === t1Id)).toBe(
+        true
+      );
+      expect(observedEvents.some((e) => e.kind === 'task.unblocked' && e.itemId === t2Id)).toBe(
+        true
+      );
+      expect(
+        latestSnapshot?.edges.some((e) => e.sourceUid.endsWith(`:${t1Id}`) && e.justUnblocked)
+      ).toBe(true);
     } finally {
       await monitor.stop();
     }

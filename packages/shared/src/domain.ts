@@ -10,13 +10,7 @@ export type WorkItemKind =
   | 'chore'
   | 'gate';
 
-export type WorkItemStatusCategory =
-  | 'ready'
-  | 'active'
-  | 'wip'
-  | 'blocked'
-  | 'deferred'
-  | 'done';
+export type WorkItemStatusCategory = 'ready' | 'active' | 'wip' | 'blocked' | 'deferred' | 'done';
 
 export type AgentProvider = 'agy' | 'claude' | 'beads-worker';
 
@@ -210,12 +204,13 @@ export type ServerPushMessage =
   | { type: 'snapshot.update'; snapshot: WorkspaceSnapshot; events: RealtimeTransitionEvent[] }
   | { type: 'workspace.nav'; navigation: WorkspaceNavigationState }
   | { type: 'chat.chunk'; chunk: ChatStreamChunk }
-  | { type: 'sessions.list'; sessions: DiscoveredAgentSession[]; availability: { agy: boolean; claude: boolean } };
+  | {
+      type: 'sessions.list';
+      sessions: DiscoveredAgentSession[];
+      availability: { agy: boolean; claude: boolean };
+    };
 
-export const HIERARCHY_CONTAINER_KINDS: ReadonlySet<WorkItemKind> = new Set([
-  'milestone',
-  'epic'
-]);
+export const HIERARCHY_CONTAINER_KINDS: ReadonlySet<WorkItemKind> = new Set(['milestone', 'epic']);
 
 export function emptyRollup(): NodeRollup {
   return {

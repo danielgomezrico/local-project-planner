@@ -65,9 +65,7 @@ export class BrowserRealtimeClient implements RealtimeClientPort {
         try {
           const parsed = JSON.parse(String(event.data)) as ServerPushMessage;
           handlers.onMessage(parsed);
-        } catch {
-          // ignore malformed frame
-        }
+        } catch {}
       };
       ws.onclose = () => {
         if (closed) return;

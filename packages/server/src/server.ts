@@ -1,17 +1,13 @@
 import path from 'node:path';
-import {
-  v,
-  type ChatTurnRequest,
-  type DiscoveredAgentSession
-} from '@beads-viz/shared';
-import { ChokidarFileWatcher, type FileWatcherPort } from './adapters/file-watcher.js';
-import {
-  NodeHttpRealtimeServer,
-  type HttpRealtimeServerPort
-} from './adapters/http-realtime-bus.js';
-import { NodeProcessRunner, type ProcessRunnerPort } from './adapters/process-runner.js';
+import { type ChatTurnRequest, type DiscoveredAgentSession, v } from '@beads-viz/shared';
 import { AgySessionAdapter } from './adapters/agent-sessions/agy-session-adapter.js';
 import { ClaudeSessionAdapter } from './adapters/agent-sessions/claude-session-adapter.js';
+import { ChokidarFileWatcher, type FileWatcherPort } from './adapters/file-watcher.js';
+import {
+  type HttpRealtimeServerPort,
+  NodeHttpRealtimeServer
+} from './adapters/http-realtime-bus.js';
+import { NodeProcessRunner, type ProcessRunnerPort } from './adapters/process-runner.js';
 import { BeadsCliTaskSource } from './adapters/task-sources/beads-cli-task-source.js';
 import type { AgentSessionPort } from './ports/agent-session-port.js';
 import type { TaskSourcePort } from './ports/task-source-port.js';
@@ -254,7 +250,6 @@ export async function startVisualizerServer(
           affectedUids: req.selectedUids
         });
 
-        // Mark selected nodes as actively being worked on by this agent turn
         for (const uid of req.selectedUids) {
           const item = snapshot.items.find((i) => i.uid === uid);
           if (item) {
@@ -274,7 +269,6 @@ export async function startVisualizerServer(
           }
         }
 
-        // Fire asynchronously so HTTP returns immediately while chunks stream over WebSocket
         void adapter
           .runTurn({
             turnId,
@@ -368,7 +362,6 @@ export async function startVisualizerServer(
   const port = config.port ?? Number(process.env.PORT ?? 4310);
   const bound = await httpServer.start(host, port);
 
-  // Start initial multi-project scan asynchronously so HTTP responds immediately
   void monitor.start().then((snap) => {
     httpServer.broadcast({
       type: 'snapshot.full',

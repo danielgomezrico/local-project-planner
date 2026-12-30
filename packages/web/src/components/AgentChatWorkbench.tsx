@@ -1,8 +1,5 @@
-import { useState, type FormEvent } from 'react';
-import type {
-  DiscoveredAgentSession,
-  WorkspaceSnapshot
-} from '@beads-viz/shared';
+import type { DiscoveredAgentSession, WorkspaceSnapshot } from '@beads-viz/shared';
+import { type FormEvent, useState } from 'react';
 import {
   Bot,
   Play,
@@ -105,7 +102,12 @@ export function AgentChatWorkbench(props: AgentChatWorkbenchProps) {
           <Terminal size={15} />
           <span>Agent task workbench</span>
         </div>
-        <button type="button" className="graphite-btn" onClick={onClose} aria-label="Hide chat panel">
+        <button
+          type="button"
+          className="graphite-btn"
+          onClick={onClose}
+          aria-label="Hide chat panel"
+        >
           <X size={13} />
         </button>
       </div>
@@ -218,7 +220,9 @@ export function AgentChatWorkbench(props: AgentChatWorkbenchProps) {
               <span>{provider.toUpperCase()}</span>
             </div>
             <div className="chat-msg__body">
-              Select any project, milestone, epic, or tasks on the canvas (Cmd/Ctrl+Click to multi-select), describe the task changes you want, and dispatch directly into an AGY or Claude session. The graph updates live as bd mutates.
+              Select any project, milestone, epic, or tasks on the canvas (Cmd/Ctrl+Click to
+              multi-select), describe the task changes you want, and dispatch directly into an AGY
+              or Claude session. The graph updates live as bd mutates.
             </div>
           </div>
         ) : (
@@ -236,14 +240,16 @@ export function AgentChatWorkbench(props: AgentChatWorkbenchProps) {
               </div>
               {turn.tools.length > 0 && (
                 <div className="chat-msg__tools">
-                  {turn.tools.map((t, idx) => (
-                    <span key={`${t}-${idx}`} className="chat-tool-tag">
+                  {turn.tools.map((t) => (
+                    <span key={t} className="chat-tool-tag">
                       {t}
                     </span>
                   ))}
                 </div>
               )}
-              <div className="chat-msg__body">{turn.text || (turn.status === 'streaming' ? 'Thinking…' : '')}</div>
+              <div className="chat-msg__body">
+                {turn.text || (turn.status === 'streaming' ? 'Thinking…' : '')}
+              </div>
             </article>
           ))
         )}
@@ -252,12 +258,7 @@ export function AgentChatWorkbench(props: AgentChatWorkbenchProps) {
       <form className="chat-composer" onSubmit={handleSubmit}>
         <div className="chat-quick-prompts">
           {QUICK_PROMPTS.map((q) => (
-            <button
-              key={q}
-              type="button"
-              className="graphite-btn"
-              onClick={() => setPrompt(q)}
-            >
+            <button key={q} type="button" className="graphite-btn" onClick={() => setPrompt(q)}>
               {q.slice(0, 34)}…
             </button>
           ))}
@@ -286,11 +287,7 @@ export function AgentChatWorkbench(props: AgentChatWorkbenchProps) {
               <span>Stop turn</span>
             </button>
           ) : (
-            <button
-              type="submit"
-              className="graphite-btn is-active"
-              disabled={!prompt.trim()}
-            >
+            <button type="submit" className="graphite-btn is-active" disabled={!prompt.trim()}>
               <Send size={12} />
               <span>Send to {provider.toUpperCase()}</span>
             </button>

@@ -1,11 +1,5 @@
-import {
-  isItemClosed
-} from './graph-analytics.js';
-import type {
-  RealtimeTransitionEvent,
-  WorkspaceSnapshot,
-  WorkItemNode
-} from './domain.js';
+import type { RealtimeTransitionEvent, WorkItemNode, WorkspaceSnapshot } from './domain.js';
+import { isItemClosed } from './graph-analytics.js';
 
 let eventSeq = 0;
 function nextEventId(timestamp: string): string {
@@ -133,7 +127,6 @@ export function diffWorkspaceSnapshots(
       continue;
     }
 
-    // Heartbeat or live agent action changed while already in_progress
     const oldHb = old.liveAgents[0]?.lastHeartbeatAt ?? '';
     const newHb = primaryAgent?.lastHeartbeatAt ?? '';
     if (cur.status === 'in_progress' && newHb && newHb !== oldHb) {

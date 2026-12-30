@@ -1,0 +1,34 @@
+{
+  "sources": ["docs/specs", "docs/architecture", "docs/ai"],
+  "features": "docs/specs/features",
+  "gated": [
+    "packages/shared/src/",
+    "packages/server/src/",
+    "packages/web/src/"
+  ],
+  "decision_required": [
+    "tools/ai/layers.json",
+    "tools/ai/rules.json",
+    "biome.json",
+    "config/variables.json",
+    "config/vault.txt"
+  ],
+  "base": "main",
+  "variants": {},
+  "suites": [
+    "make test_unit",
+    "make test_e2e",
+    "make test_e2e_real"
+  ],
+  "questions": {
+    "Why are bd commands run sequentially?": "docs/specs/realtime.md#single-read-only-bd-invocation-per-project-with-bounded-concurrency",
+    "Why add IPv4 and IPv6 hosts entries?": "docs/specs/local-domain.md#dual-ipv4-and-ipv6-hosts-entries-with-newline-safety",
+    "Why register rdr-anchor and filter anchor in pf.conf?": "docs/specs/local-domain.md#pf-redirect-anchor-plus-loopback-filter-pass-rule",
+    "Why isolate third-party libraries in adapters?": "docs/specs/architecture.md#third-party-adapter-isolation",
+    "Why does ELK use lowest common ancestor edge placement?": "docs/specs/architecture.md#lowest-common-ancestor-edge-placement-in-elk"
+  },
+  "rules": ["CLAUDE.md", "AGENTS.md"],
+  "runners": {
+    "\\bmake ([a-z][\\w-]*)": "python3 tools/ai/list_make_targets.py"
+  }
+}

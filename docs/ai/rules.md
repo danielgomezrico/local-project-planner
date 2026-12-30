@@ -1,0 +1,328 @@
+# Rules of this repository
+
+Generated from `tools/ai/rules.json` by `rules render`. Edit the ledger, not this file.
+
+## decisions-are-queryable
+
+Each decision is recorded with its reason, and a command answers why a file is the way it is.
+
+- **decisions-specs-check** (checked by a tool): Record architectural reasons in docs/specs/*.md using the 7-label decision format and keep Where symbols and feature files in sync. Why: Agents query make specs_ask and make specs_why instead of guessing why code is shaped as it is.
+
+  Wrong, `docs/specs/probe_bad.md`:
+
+  ```md
+  # Probe
+
+  ## Decisions
+
+  ### Missing file
+
+  - **What:** Test
+  - **Why:** Test
+  - **Who:** dan
+  - **When:** 2026-12-30, accepted
+  - **Where:** `packages/shared/src/nonexistent_probe.ts`
+  - **How:** Test
+  - **How much:** Zero
+  ```
+
+  Right, `docs/specs/probe_good.md`:
+
+  ```md
+  # Probe
+
+  ## Decisions
+
+  ### Valid ref
+
+  - **What:** Test
+  - **Why:** Test
+  - **Who:** dan
+  - **When:** 2026-12-30, accepted
+  - **Where:** `packages/shared/src/domain.ts` (`WorkItemNode`)
+  - **How:** Test
+  - **How much:** Zero
+  ```
+
+## tasks-follow-specs
+
+Work is tracked in beads in the root of the repository, and its export is committed. Each open task names the spec entry that it makes true, and a command answers what is done and what is missing for a spec.
+
+- **tasks-linked-to-specs** (checked by a tool): Track work in beads (.beads/issues.jsonl committed via make tasks_save) and link every open non-chore task with --spec-id. Why: Keeps work items tied to verifiable spec anchors instead of drifting TODO lists.
+
+## one-makefile
+
+A Makefile in the root is the only door to the project. Each command is <thing>_<mode>, thing first: test_unit, test_e2e, deploy_staging. The bare thing runs all of it. The names are the same in all projects, each has a help text, and longer work is in a script.
+
+- **makefile-only-door** (checked by a tool): Expose every project command in the root Makefile using <thing>_<mode> with ## help text, and route hooks and CI through make. Why: One predictable command interface across repositories prevents agents from guessing ad-hoc scripts.
+
+## automated-processes
+
+Every process of the project is one command that an agent can run from start to end: setup of a new machine, run, build, tests, data migration, dependency updates, release, deploy, rollback, logs. No prompt, no step by hand, safe to run twice, exit code 0 only when it worked, and the last lines say what happened.
+
+## managed-variables
+
+Every environment variable and key comes from a variable manager: the one that the project uses, else 1Password. The repository holds only names and references. One script starts the process with its values, through a service account and with nobody to approve, and no agent sees one. One list in the repository names each variable, what it is for and where it lives.
+
+- **managed-variables-and-vault** (checked by a tool): Declare every environment variable in config/variables.json, store only op://proj-beads-visualizer/... references in config/variables.env.ref, never create .env files, and invoke op only inside scripts/secrets-run.sh. Why: Prevents secret leaks, undeclared config drift, and cross-vault access.
+
+  Wrong, `packages/server/src/probe_env.ts`:
+
+  ```ts
+  export const x = process.env.UNDECLARED_PROBE_KEY;
+  ```
+
+  Right, `packages/server/src/probe_env.ts`:
+
+  ```ts
+  export const x = process.env.PORT;
+  ```
+
+## project-vault-only
+
+Each project has its own vault in the manager, named proj-<project>, and one file of the repository holds that name. Agents use only that one. The machine identity of the agents may be shared by all projects, but it opens vaults with the prefix proj- only: a personal or private vault is out of its reach.
+
+- **project-vault-scoping** (checked by a tool): Scope all 1Password references strictly to the proj-beads-visualizer vault declared in config/vault.txt. Why: Ensures agent service accounts never reference personal or sibling-project vaults.
+
+## readers-see-source
+
+Git, search, the code graph and each other tool that lists the files for an agent see all the source and nothing else: no secret, no local state, no build output, no bulk that nobody searches. What git must ignore is ignored by the repository and not by the machine of one person. Agents are denied the secrets.
+
+- **readers-see-source** (checked by a tool): Keep .gitignore, .rgignore, .gitnexusignore, and .claude/settings.json aligned so every reader sees source and hides secrets and lockfile bulk. Why: Hidden source causes false dead-code claims; visible bulk wastes context tokens.
+
+## fast-feedback
+
+make check checks everything and make check_quick only the changed files. Hooks and CI run them. Each message says how to fix the problem.
+
+## one-format
+
+One tool formats everything, with no choice left to the writer. Its options are the ones that cost the fewest tokens without a loss of agent success.
+
+- **biome-format** (checked by a tool): Format all TypeScript and TSX files with Biome (make format). Why: Single deterministic formatter with 2-space indent, single quotes, and no trailing commas minimizes token overhead and diff noise.
+
+  Wrong, `packages/shared/src/probe_fmt.ts`:
+
+  ```ts
+  export const   a=1
+  ```
+
+  Right, `packages/shared/src/probe_fmt.ts`:
+
+  ```ts
+  export const a = 1;
+  ```
+
+## no-comments
+
+Code has no comments. Names, types and tests say it. A reason moves to a decision, a described behavior moves to a test, before the comment goes.
+
+- **no-code-comments** (checked by a tool): Keep source files free of comments; move non-obvious reasons to docs/specs/*.md and behavior guarantees to tests. Why: Comments rot silently while decision specs and tests are verified automatically.
+
+  Wrong, `packages/shared/src/probe_comment.ts`:
+
+  ```ts
+  // explaining obvious code
+  export const x = 1;
+  ```
+
+  Right, `packages/shared/src/probe_comment.ts`:
+
+  ```ts
+  export const x = 1;
+  ```
+
+## static-analysis
+
+The strictest static analysis and type checks that the stack offers run as errors. Suppressions are counted.
+
+- **biome-lint-and-tsc** (checked by a tool): Keep Biome lint rules and strict TypeScript type checks passing with zero errors. Why: Catches type errors, unused code, unsafe any, and accessibility defects before runtime.
+
+  Wrong, `packages/shared/src/probe_lint.ts`:
+
+  ```ts
+  export const bad: any = 1;
+  ```
+
+  Right, `packages/shared/src/probe_lint.ts`:
+
+  ```ts
+  export const good: number = 1;
+  ```
+
+- **no-suppressions** (checked by a tool): Do not add @ts-ignore, @ts-expect-error, biome-ignore, or eslint-disable suppressions. Why: Suppressions hide defects from static analysis.
+
+  Wrong, `packages/shared/src/probe_sup.ts`:
+
+  ```ts
+  // @ts-ignore
+  export const x = 1;
+  ```
+
+  Right, `packages/shared/src/probe_sup.ts`:
+
+  ```ts
+  export const x = 1;
+  ```
+
+## strict-layers
+
+Each layer of the chosen architecture has one written responsibility and may use only the layer next to it. Two exceptions, both named in the table: the wiring sees all, and the logger is seen by all. An automatic test proves it, with a third-party architecture-test library when the stack has a living one.
+
+- **strict-layer-boundaries** (checked by a tool): Every source file must belong to a layer in tools/ai/layers.json and import only allowed neighbor layers with zero cycles. Why: Keeps dependency direction unidirectional and prevents architectural decay.
+
+  Wrong, `packages/shared/src/logger/probe_layer.ts`:
+
+  ```ts
+  import { computeGraphAnalytics } from '../graph-analytics.js';
+  export const x = computeGraphAnalytics;
+  ```
+
+  Right, `packages/shared/src/logger/probe_layer.ts`:
+
+  ```ts
+  export const x = 'ok';
+  ```
+
+## wrapped-dependencies
+
+Each third-party library, and each platform interface for network, storage and navigation, is used in one wrapper of ours and nowhere else. Its types do not leave the wrapper, so tests can replace it and an update or a change of library edits one place. Test libraries have their wrappers in the test support folder.
+
+- **wrapped-third-party-deps** (checked by a tool): Import third-party libraries and child_process only inside */adapters/*. Why: Isolates vendor APIs so tests can fake them and library upgrades touch one file.
+
+  Wrong, `packages/server/src/services/probe_wrap.ts`:
+
+  ```ts
+  import { spawn } from 'node:child_process';
+  export const s = spawn;
+  ```
+
+  Right, `packages/server/src/services/probe_wrap.ts`:
+
+  ```ts
+  export const s = 'wrapped';
+  ```
+
+## dependency-injection
+
+Any code gets the instance it needs from one dependency injection container, a library or framework of the stack, and a test replaces any instance in one line. Everything is wired in one place.
+
+## short-logger
+
+One logger of ours, called by bare name from anywhere: d(...) for debug, w(...) for warning, e(...) for error. No class or object before the name. Where the lines go is decided in one place.
+
+- **bare-short-logger** (checked by a tool): Use bare d(...), w(...), e(...) from @beads-viz/shared instead of console.* or prefixed logger calls. Why: Centralizes log routing in one configurable sink without noisy prefixes.
+
+  Wrong, `packages/server/src/services/probe_log.ts`:
+
+  ```ts
+  console.log('hi');
+  ```
+
+  Right, `packages/server/src/services/probe_log.ts`:
+
+  ```ts
+  import { d } from '@beads-viz/shared';
+  d('hi');
+  ```
+
+## typed-router
+
+One router of ours does all navigation. It receives a page object, and that object has the parameters that its page requires, so a missing one does not compile or fails the type check. A navigation library, if any, stays inside.
+
+- Exempt: Single-screen architectural DAG canvas workbench with URL query filters only; no multi-page client router exists.
+
+## detachable-analytics
+
+All product events go through one analytics abstraction with typed events. It sends to a list of services that share one interface; attaching or detaching a service is one line in the wiring. A service that fails never breaks the app or the other services.
+
+- Exempt: Local single-user developer CLI/workbench running on 127.0.0.1 with no product analytics or telemetry.
+
+## detachable-monitoring
+
+All errors, crashes and performance signals go through one monitoring abstraction. It sends to a list of services that share one interface; attaching or detaching a service is one line in the wiring. A service that fails never breaks the app or the other services.
+
+## small-changes
+
+A usual change stays in few files, and an agent can read all that it needs for it in one go.
+
+- **max-file-lines** (checked by a tool): Keep source files at or below 550 lines so an agent can read a module in one turn. Why: Large files increase context cost and coupling.
+
+  Right, `packages/shared/src/probe_big.ts`:
+
+  ```ts
+  export const a = 1;
+  ```
+
+## object-mothers
+
+Test data comes from Object Mothers. A test states only the values that it asserts on.
+
+## one-subject
+
+One subject factory in each test file builds the code under test with its fakes.
+
+## no-sleeps
+
+No test waits on real time, ever. Async code runs on simulated time that the test moves.
+
+- **no-sleeps-in-tests** (checked by a tool): Never use setTimeout or sleep waits inside tests; drive async flows deterministically. Why: Fixed sleeps make suites flaky and slow.
+
+  Wrong, `packages/shared/test/probe_sleep.test.ts`:
+
+  ```ts
+  export const w = () => new Promise((r) => setTimeout(r, 100));
+  ```
+
+  Right, `packages/shared/test/probe_sleep.test.ts`:
+
+  ```ts
+  export const w = () => Promise.resolve();
+  ```
+
+## property-tests
+
+Pure rules have property-based tests, each with one concrete example as anchor. Generators live in the mothers.
+
+## tests-catch-regressions
+
+Tests fail when behavior breaks. Changed code is checked by breaking it on purpose. Accepted tests do not change to make code pass.
+
+- **no-skipped-or-focused-tests** (checked by a tool): Never commit .skip or .only in tests. Why: Skipped or focused tests silently disable regression coverage.
+
+  Wrong, `packages/shared/test/probe_skip.test.ts`:
+
+  ```ts
+  import { it } from 'vitest';
+  it.skip('x', () => {});
+  ```
+
+  Right, `packages/shared/test/probe_skip.test.ts`:
+
+  ```ts
+  import { it } from 'vitest';
+  it('x', () => {});
+  ```
+
+## fast-unit-tests
+
+Unit tests give an answer in seconds. The runner is the fastest living one of the stack: warm workers, incremental compile, all cores, failed tests first, only the affected tests on request.
+
+## ui-robots
+
+End-to-end scenarios speak the language of the user through robots. Only robots know the screen.
+
+## two-e2e-modes
+
+The same end-to-end scenarios run against a mocked backend and against a real one, chosen by one switch.
+
+## light-e2e
+
+End-to-end tests run with no window: a headless browser, a headless emulator or a plain process. Several runs work at the same time, each with its own port, data and session.
+
+## efficient-wire
+
+Client and backend exchange the fewest bytes and round trips, over a typed contract. The format is chosen by measuring the real payloads of this product.
+
+## true-instructions
+
+The instruction files of agents hold only commands, prohibitions and surprises, and all of it is true.

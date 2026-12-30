@@ -1,0 +1,38 @@
+{
+  "never_commit": [
+    ".env",
+    ".env.local",
+    "secrets.key",
+    "cert.pem"
+  ],
+  "shared": [
+    ".claude/settings.json",
+    ".beads/issues.jsonl"
+  ],
+  "noise": [
+    "pnpm-lock.yaml",
+    "tools/ai/rules/*",
+    "tools/ai/specs/*",
+    "docs/ai/*",
+    ".beads/issues.jsonl"
+  ],
+  "readers": {
+    "rg": {
+      "lists": "rg --files --hidden --glob '!.git/**'",
+      "may_miss": {
+        "pnpm-lock.yaml": "Committed lockfile hidden from agent search via .rgignore",
+        "tools/ai/rules/*": "Copied ai-architecture engine hidden from agent search",
+        "tools/ai/specs/*": "Copied decision-specs engine hidden from agent search",
+        "docs/ai/*": "Generated ledger markdown hidden from agent search",
+        ".beads/issues.jsonl": "Exported beads ledger hidden from agent search"
+      }
+    },
+    "gitnexus": {
+      "lists": "python3 tools/ai/graph_files.py",
+      "only": ["packages/*.ts", "packages/*.tsx"],
+      "may_miss": {
+        "packages/*/test/*": "Test files are indexed selectively by GitNexus"
+      }
+    }
+  }
+}

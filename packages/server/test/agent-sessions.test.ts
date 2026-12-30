@@ -1,11 +1,11 @@
-import { describe, expect, it } from 'vitest';
 import type { ChatStreamChunk } from '@beads-viz/shared';
-import {
-  AgySessionAdapter,
-  ClaudeSessionAdapter,
-  parseStreamJsonLine
-} from '../src/index.js';
-import type { ExecResult, ProcessRunnerPort, StreamProcessOptions } from '../src/adapters/process-runner.js';
+import { describe, expect, it } from 'vitest';
+import type {
+  ExecResult,
+  ProcessRunnerPort,
+  StreamProcessOptions
+} from '../src/adapters/process-runner.js';
+import { AgySessionAdapter, ClaudeSessionAdapter, parseStreamJsonLine } from '../src/index.js';
 
 class FakeRunner implements ProcessRunnerPort {
   public lastCommand = '';
@@ -19,7 +19,11 @@ class FakeRunner implements ProcessRunnerPort {
     return { stdout: '', stderr: '', exitCode: 0 };
   }
 
-  async streamLines(command: string, args: string[], options: StreamProcessOptions): Promise<{ exitCode: number }> {
+  async streamLines(
+    command: string,
+    args: string[],
+    options: StreamProcessOptions
+  ): Promise<{ exitCode: number }> {
     this.lastCommand = command;
     this.lastArgs = args;
     for (const line of this.lines) {
@@ -36,7 +40,12 @@ class FakeRunner implements ProcessRunnerPort {
 describe('AgentSession adapters', () => {
   it('parses stream-json lines and attributes bead IDs for AGY turns', async () => {
     const runner = new FakeRunner([
-      JSON.stringify({ session_id: 'conv-123', type: 'tool_use', name: 'run_command', input: { cmd: 'bd update alpha-a1 --status in_progress' } }),
+      JSON.stringify({
+        session_id: 'conv-123',
+        type: 'tool_use',
+        name: 'run_command',
+        input: { cmd: 'bd update alpha-a1 --status in_progress' }
+      }),
       JSON.stringify({ session_id: 'conv-123', delta: 'Updated alpha-a1 and unblocked alpha-a2.' })
     ]);
     const adapter = new AgySessionAdapter(runner, { agyBin: 'agy' });

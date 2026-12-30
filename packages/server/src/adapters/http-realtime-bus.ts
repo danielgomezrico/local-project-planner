@@ -1,8 +1,8 @@
-import http, { type IncomingMessage, type ServerResponse } from 'node:http';
 import fs from 'node:fs/promises';
+import http, { type IncomingMessage, type ServerResponse } from 'node:http';
 import path from 'node:path';
-import { WebSocketServer, WebSocket } from 'ws';
 import type { ServerPushMessage } from '@beads-viz/shared';
+import { WebSocket, WebSocketServer } from 'ws';
 
 export interface RouteContext {
   method: string;
@@ -86,7 +86,6 @@ export class NodeHttpRealtimeServer implements HttpRealtimeServerPort {
       });
     });
 
-    // Also bind ::1 loopback when listening on 127.0.0.1 so IPv6 hosts entries (::1 tasks.local) connect cleanly
     if (host === '127.0.0.1' && bound.port > 0) {
       const v6 = http.createServer((req, res) => {
         void this.handleHttp(req, res);

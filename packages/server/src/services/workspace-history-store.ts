@@ -32,7 +32,9 @@ export class WorkspaceHistoryStore {
       this.state = {
         lastRootPath: typeof parsed.lastRootPath === 'string' ? parsed.lastRootPath : undefined,
         recentPaths: Array.isArray(parsed.recentPaths)
-          ? parsed.recentPaths.filter((p): p is string => typeof p === 'string').slice(0, MAX_RECENT_PATHS)
+          ? parsed.recentPaths
+              .filter((p): p is string => typeof p === 'string')
+              .slice(0, MAX_RECENT_PATHS)
           : []
       };
     } catch {
@@ -41,7 +43,10 @@ export class WorkspaceHistoryStore {
     return this.state;
   }
 
-  async resolveInitialPath(explicitPath: string | undefined, fallbackPath: string): Promise<string> {
+  async resolveInitialPath(
+    explicitPath: string | undefined,
+    fallbackPath: string
+  ): Promise<string> {
     await this.load();
     if (explicitPath) {
       return path.resolve(explicitPath);
@@ -54,7 +59,10 @@ export class WorkspaceHistoryStore {
 
   async recordVisit(targetPath: string): Promise<WorkspaceNavigationState> {
     const resolved = path.resolve(targetPath);
-    const deduped = [resolved, ...this.state.recentPaths.filter((p) => p !== resolved)].slice(0, MAX_RECENT_PATHS);
+    const deduped = [resolved, ...this.state.recentPaths.filter((p) => p !== resolved)].slice(
+      0,
+      MAX_RECENT_PATHS
+    );
     this.state = {
       lastRootPath: resolved,
       recentPaths: deduped
@@ -79,9 +87,7 @@ export class WorkspaceHistoryStore {
     try {
       await fs.mkdir(path.dirname(this.stateFilePath), { recursive: true });
       await fs.writeFile(this.stateFilePath, `${JSON.stringify(this.state, null, 2)}\n`, 'utf8');
-    } catch {
-      // Non-fatal if config directory is read-only
-    }
+    } catch {}
   }
 }
 

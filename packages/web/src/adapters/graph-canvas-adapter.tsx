@@ -1,22 +1,22 @@
 import '@xyflow/react/dist/style.css';
+import type { DependencyEdge, ProjectSummary, WorkItemNode } from '@beads-viz/shared';
 import {
   Background,
   BackgroundVariant,
   Controls,
+  type Edge,
   Handle,
   MarkerType,
   MiniMap,
+  type Node,
+  type NodeProps,
   Position,
   ReactFlow,
   ReactFlowProvider,
   useReactFlow,
-  useStore,
-  type Edge,
-  type Node,
-  type NodeProps
+  useStore
 } from '@xyflow/react';
 import { useEffect, useMemo } from 'react';
-import type { DependencyEdge, ProjectSummary, WorkItemNode } from '@beads-viz/shared';
 import {
   AlertTriangle,
   Bot,
@@ -75,9 +75,19 @@ interface TaskCardData extends Record<string, unknown> {
 }
 
 function ProjectFrameNode({ id, data }: NodeProps<Node<ProjectFrameData>>) {
-  const { project, collapsed, childCount, lens, onToggleCollapse, onSelectProject, onOpenProjectFolder } = data;
-  const pct = project.totalCount > 0 ? Math.round((project.doneCount / project.totalCount) * 100) : 0;
-  const dimmed = lens === 'live-agents' && project.activeAgents.length === 0 && project.inProgressCount === 0;
+  const {
+    project,
+    collapsed,
+    childCount,
+    lens,
+    onToggleCollapse,
+    onSelectProject,
+    onOpenProjectFolder
+  } = data;
+  const pct =
+    project.totalCount > 0 ? Math.round((project.doneCount / project.totalCount) * 100) : 0;
+  const dimmed =
+    lens === 'live-agents' && project.activeAgents.length === 0 && project.inProgressCount === 0;
 
   return (
     <div
@@ -88,7 +98,9 @@ function ProjectFrameNode({ id, data }: NodeProps<Node<ProjectFrameData>>) {
         <button
           type="button"
           className="bp-collapse-btn"
-          aria-label={collapsed ? `Expand project ${project.name}` : `Collapse project ${project.name}`}
+          aria-label={
+            collapsed ? `Expand project ${project.name}` : `Collapse project ${project.name}`
+          }
           onClick={(e) => {
             e.stopPropagation();
             onToggleCollapse(id);
@@ -162,7 +174,8 @@ function HierarchyGroupNode({ id, data }: NodeProps<Node<GroupFrameData>>) {
         ? 100
         : 0;
 
-  const isActive = item.status === 'in_progress' || rollup.inProgressCount > 0 || rollup.activeAgents.length > 0;
+  const isActive =
+    item.status === 'in_progress' || rollup.inProgressCount > 0 || rollup.activeAgents.length > 0;
   const dimmed =
     (lens === 'live-agents' && !isActive) ||
     (lens === 'critical-path' && !item.hints.isOnCriticalPath && !rollup.hasChildRisk) ||
@@ -171,10 +184,6 @@ function HierarchyGroupNode({ id, data }: NodeProps<Node<GroupFrameData>>) {
   return (
     <div
       className={`bp-frame bp-frame--${item.kind}${collapsed ? ' is-collapsed' : ''}${selected ? ' is-selected' : ''}${rollup.hasChildRisk ? ' has-risk' : ''}${dimmed ? ' is-dimmed' : ''}`}
-      onClick={(e) => {
-        e.stopPropagation();
-        onSelectNode(item.uid, e.metaKey || e.ctrlKey || e.shiftKey);
-      }}
     >
       <Handle type="target" position={Position.Left} className="bp-handle" />
       <div className="bp-frame__header">
@@ -192,9 +201,17 @@ function HierarchyGroupNode({ id, data }: NodeProps<Node<GroupFrameData>>) {
         <Layers size={13} className="bp-icon-muted" />
         <span className="bp-kind-tag">{item.kind}</span>
         <span className="bp-mono-id">{item.id}</span>
-        <span className="bp-frame__title" title={item.title}>
-          {item.title}
-        </span>
+        <button
+          type="button"
+          className="bp-frame__title-btn"
+          title={item.title}
+          onClick={(e) => {
+            e.stopPropagation();
+            onSelectNode(item.uid, e.metaKey || e.ctrlKey || e.shiftKey);
+          }}
+        >
+          <span className="bp-frame__title">{item.title}</span>
+        </button>
         <div className="bp-frame__metrics">
           {rollup.activeAgents.length > 0 && (
             <span className="bp-chip bp-chip--live">
@@ -245,7 +262,8 @@ function TaskBlueprintNode({ data }: NodeProps<Node<TaskCardData>>) {
     (lens === 'ready-frontier' && !item.hints.isReadyFrontier);
 
   return (
-    <div
+    <button
+      type="button"
       className={[
         'bp-card',
         isRunning ? 'is-running' : '',
@@ -293,10 +311,15 @@ function TaskBlueprintNode({ data }: NodeProps<Node<TaskCardData>>) {
       {!isMacro && (
         <div className="bp-card__hints">
           {primaryAgent && (
-            <span className="bp-hint bp-hint--agent" title={primaryAgent.currentAction ?? primaryAgent.actorName}>
+            <span
+              className="bp-hint bp-hint--agent"
+              title={primaryAgent.currentAction ?? primaryAgent.actorName}
+            >
               <Bot size={11} />
               <span>
-                {primaryAgent.provider === 'beads-worker' ? primaryAgent.actorName : primaryAgent.provider}
+                {primaryAgent.provider === 'beads-worker'
+                  ? primaryAgent.actorName
+                  : primaryAgent.provider}
               </span>
             </span>
           )}
@@ -323,14 +346,12 @@ function TaskBlueprintNode({ data }: NodeProps<Node<TaskCardData>>) {
               <span>cycle</span>
             </span>
           )}
-          {item.hints.isOrphan && (
-            <span className="bp-hint bp-hint--muted">unscoped</span>
-          )}
+          {item.hints.isOrphan && <span className="bp-hint bp-hint--muted">unscoped</span>}
         </div>
       )}
 
       <Handle type="source" position={Position.Right} className="bp-handle" />
-    </div>
+    </button>
   );
 }
 
@@ -354,7 +375,6 @@ function CanvasViewportController({
     const target = nodes.find((n) => n.id === focusedUid);
     if (!target) return;
 
-    // Accumulate parent offsets to compute absolute canvas coordinates
     const byId = new Map(nodes.map((n) => [n.id, n]));
     let absX = target.x + target.width / 2;
     let absY = target.y + target.height / 2;
@@ -455,7 +475,15 @@ export function BlueprintGraphCanvas(props: BlueprintCanvasProps) {
         } satisfies TaskCardData
       };
     });
-  }, [layout.nodes, lens, selectedUids, onToggleCollapse, onSelectNode, onSelectProject, onOpenProjectFolder]);
+  }, [
+    layout.nodes,
+    lens,
+    selectedUids,
+    onToggleCollapse,
+    onSelectNode,
+    onSelectProject,
+    onOpenProjectFolder
+  ]);
 
   const rfEdges = useMemo<Edge[]>(() => {
     return layout.edges.map((pe) => {

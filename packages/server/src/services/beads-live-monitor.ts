@@ -1,17 +1,21 @@
 import path from 'node:path';
 import {
   computeGraphAnalytics,
-  diffWorkspaceSnapshots,
   type DependencyEdge,
+  diffWorkspaceSnapshots,
   type LiveAgentPresence,
   type ProjectSummary,
   type RealtimeTransitionEvent,
-  type WorkspaceSnapshot,
-  type WorkItemNode
+  type WorkItemNode,
+  type WorkspaceSnapshot
 } from '@beads-viz/shared';
 import type { FileWatcherHandle, FileWatcherPort } from '../adapters/file-watcher.js';
 import type { AgentSessionPort } from '../ports/agent-session-port.js';
-import type { DiscoveredProject, ProjectLoadResult, TaskSourcePort } from '../ports/task-source-port.js';
+import type {
+  DiscoveredProject,
+  ProjectLoadResult,
+  TaskSourcePort
+} from '../ports/task-source-port.js';
 
 export interface LiveMonitorOptions {
   rootPath: string;
@@ -48,7 +52,10 @@ export class BeadsLiveMonitor {
   private currentSnapshot: WorkspaceSnapshot | null = null;
   private recentEvents: RealtimeTransitionEvent[] = [];
   private justUnblockedUntil = new Map<string, number>();
-  private transientAgentOverlays = new Map<string, { presence: LiveAgentPresence; expiresAt: number }>();
+  private transientAgentOverlays = new Map<
+    string,
+    { presence: LiveAgentPresence; expiresAt: number }
+  >();
 
   constructor(private readonly options: LiveMonitorOptions) {
     this.rootPath = path.resolve(options.rootPath);
@@ -132,7 +139,7 @@ export class BeadsLiveMonitor {
       return await run;
     } finally {
       this.inFlightSync = null;
-      // Ignore lock/access touches produced by our own read-only bd invocation
+
       this.suppressWatchUntil = Date.now() + 300;
     }
   }
@@ -141,158 +148,167 @@ export class BeadsLiveMonitor {
     const nowMs = Date.now();
     const nowIso = new Date(nowMs).toISOString();
 
-      // Prune expired transient overlays and unblock pulses
-      for (const [key, entry] of this.transientAgentOverlays) {
-        if (entry.expiresAt <= nowMs) this.transientAgentOverlays.delete(key);
-      }
-      for (const [key, until] of this.justUnblockedUntil) {
-        if (until <= nowMs) this.justUnblockedUntil.delete(key);
-      }
+    for (const [key, entry] of this.transientAgentOverlays) {
+      if (entry.expiresAt <= nowMs) this.transientAgentOverlays.delete(key);
+    }
+    for (const [key, until] of this.justUnblockedUntil) {
+      if (until <= nowMs) this.justUnblockedUntil.delete(key);
+    }
 
-      const toLoad = this.discoveredProjects.filter((proj) => {
-        if (reloadAll) return true;
-        if (!this.projectCache.has(proj.id)) return true;
-        return this.dirtyProjectIds.has(proj.id);
-      });
-      for (const proj of toLoad) {
-        this.dirtyProjectIds.delete(proj.id);
-      }
+    const toLoad = this.discoveredProjects.filter((proj) => {
+      if (reloadAll) return true;
+      if (!this.projectCache.has(proj.id)) return true;
+      return this.dirtyProjectIds.has(proj.id);
+    });
+    for (const proj of toLoad) {
+      this.dirtyProjectIds.delete(proj.id);
+    }
 
-      if (toLoad.length > 0) {
-        const freshResults = await runWithConcurrency(toLoad, MAX_CONCURRENT_BD_LOADS, (proj) =>
-          this.options.taskSource.loadProject(proj)
-        );
-        for (const res of freshResults) {
-          this.projectCache.set(res.project.id, res);
-        }
-      }
-
-      const loadResults: ProjectLoadResult[] = [];
-      for (const proj of this.discoveredProjects) {
-        const cached = this.projectCache.get(proj.id);
-        if (cached) loadResults.push(cached);
-      }
-
-      const allItems: WorkItemNode[] = [];
-      const allEdges: DependencyEdge[] = [];
-      const allReadyUids = new Set<string>();
-      const rawProjects: ProjectSummary[] = [];
-
-      for (const res of loadResults) {
-        rawProjects.push(res.project);
-        for (const item of res.items) allItems.push(item);
-        for (const edge of res.edges) allEdges.push(edge);
-        for (const uid of res.readyUids) allReadyUids.add(uid);
-      }
-
-      // Resolve cross-project links via externalRef matching sibling bead IDs
-      const uidByBeadId = new Map<string, WorkItemNode>();
-      for (const item of allItems) {
-        uidByBeadId.set(item.id.toLowerCase(), item);
-      }
-      for (const item of allItems) {
-        if (!item.externalRef) continue;
-        const refTarget = uidByBeadId.get(item.externalRef.toLowerCase());
-        if (refTarget && refTarget.projectId !== item.projectId) {
-          allEdges.push({
-            id: `${refTarget.uid}--relates-to-->${item.uid}`,
-            sourceUid: refTarget.uid,
-            targetUid: item.uid,
-            kind: 'relates-to',
-            isCrossProject: true,
-            isOnCriticalPath: false
-          });
-        }
-      }
-
-      // Overlay live agent presences from external sessions + active embedded chat turns
-      const projectPaths = this.discoveredProjects.map((p) => p.path);
-      const externalPresenceMaps = await Promise.all(
-        this.options.agentAdapters.map((a) => a.getActivePresences(projectPaths).catch(() => new Map<string, LiveAgentPresence[]>()))
+    if (toLoad.length > 0) {
+      const freshResults = await runWithConcurrency(toLoad, MAX_CONCURRENT_BD_LOADS, (proj) =>
+        this.options.taskSource.loadProject(proj)
       );
+      for (const res of freshResults) {
+        this.projectCache.set(res.project.id, res);
+      }
+    }
 
-      for (const item of allItems) {
-        const key = item.id.toLowerCase();
-        for (const map of externalPresenceMaps) {
-          const matches = map.get(key);
-          if (matches) {
-            for (const presence of matches) {
-              if (!item.liveAgents.some((existing) => existing.sessionId === presence.sessionId && existing.provider === presence.provider)) {
-                item.liveAgents.push(presence);
-              }
+    const loadResults: ProjectLoadResult[] = [];
+    for (const proj of this.discoveredProjects) {
+      const cached = this.projectCache.get(proj.id);
+      if (cached) loadResults.push(cached);
+    }
+
+    const allItems: WorkItemNode[] = [];
+    const allEdges: DependencyEdge[] = [];
+    const allReadyUids = new Set<string>();
+    const rawProjects: ProjectSummary[] = [];
+
+    for (const res of loadResults) {
+      rawProjects.push(res.project);
+      for (const item of res.items) allItems.push(item);
+      for (const edge of res.edges) allEdges.push(edge);
+      for (const uid of res.readyUids) allReadyUids.add(uid);
+    }
+
+    const uidByBeadId = new Map<string, WorkItemNode>();
+    for (const item of allItems) {
+      uidByBeadId.set(item.id.toLowerCase(), item);
+    }
+    for (const item of allItems) {
+      if (!item.externalRef) continue;
+      const refTarget = uidByBeadId.get(item.externalRef.toLowerCase());
+      if (refTarget && refTarget.projectId !== item.projectId) {
+        allEdges.push({
+          id: `${refTarget.uid}--relates-to-->${item.uid}`,
+          sourceUid: refTarget.uid,
+          targetUid: item.uid,
+          kind: 'relates-to',
+          isCrossProject: true,
+          isOnCriticalPath: false
+        });
+      }
+    }
+
+    const projectPaths = this.discoveredProjects.map((p) => p.path);
+    const externalPresenceMaps = await Promise.all(
+      this.options.agentAdapters.map((a) =>
+        a.getActivePresences(projectPaths).catch(() => new Map<string, LiveAgentPresence[]>())
+      )
+    );
+
+    for (const item of allItems) {
+      const key = item.id.toLowerCase();
+      for (const map of externalPresenceMaps) {
+        const matches = map.get(key);
+        if (matches) {
+          for (const presence of matches) {
+            if (
+              !item.liveAgents.some(
+                (existing) =>
+                  existing.sessionId === presence.sessionId &&
+                  existing.provider === presence.provider
+              )
+            ) {
+              item.liveAgents.push(presence);
             }
           }
         }
-        const overlay = this.transientAgentOverlays.get(key);
-        if (overlay) {
-          const idx = item.liveAgents.findIndex(
-            (a) => a.provider === overlay.presence.provider && a.sessionId === overlay.presence.sessionId
-          );
-          if (idx >= 0) item.liveAgents[idx] = overlay.presence;
-          else item.liveAgents.push(overlay.presence);
-        }
       }
-
-      const analytics = computeGraphAnalytics(allItems, allEdges, rawProjects, {
-        nowMs,
-        staleLeaseMs: this.options.staleLeaseMs,
-        readyUids: allReadyUids
-      });
-
-      const activeAgentCount = analytics.items.reduce(
-        (sum, item) => sum + (item.liveAgents.length > 0 ? 1 : 0),
-        0
-      );
-
-      const candidateSnapshot: WorkspaceSnapshot = {
-        rootPath: this.rootPath,
-        mode: this.mode,
-        generatedAt: nowIso,
-        revision: this.revision + 1,
-        projects: analytics.projects,
-        items: analytics.items,
-        edges: analytics.edges,
-        summary: {
-          projectCount: analytics.projects.length,
-          totalCount: analytics.projects.reduce((s, p) => s + p.totalCount, 0),
-          doneCount: analytics.projects.reduce((s, p) => s + p.doneCount, 0),
-          inProgressCount: analytics.projects.reduce((s, p) => s + p.inProgressCount, 0),
-          readyCount: analytics.projects.reduce((s, p) => s + p.readyCount, 0),
-          blockedCount: analytics.projects.reduce((s, p) => s + p.blockedCount, 0),
-          criticalPathLength: analytics.criticalPathLength,
-          cycleCount: analytics.cycleCount,
-          staleCount: analytics.staleCount,
-          activeAgentCount
-        }
-      };
-
-      const diff = diffWorkspaceSnapshots(this.currentSnapshot, candidateSnapshot);
-      for (const sourceUid of diff.newlyUnblockedEdgeSources) {
-        this.justUnblockedUntil.set(sourceUid, nowMs + UNBLOCK_HIGHLIGHT_MS);
+      const overlay = this.transientAgentOverlays.get(key);
+      if (overlay) {
+        const idx = item.liveAgents.findIndex(
+          (a) =>
+            a.provider === overlay.presence.provider && a.sessionId === overlay.presence.sessionId
+        );
+        if (idx >= 0) item.liveAgents[idx] = overlay.presence;
+        else item.liveAgents.push(overlay.presence);
       }
+    }
 
-      for (const edge of candidateSnapshot.edges) {
-        const until = this.justUnblockedUntil.get(edge.sourceUid);
-        if (until && until > nowMs) {
-          edge.justUnblocked = true;
-        }
+    const analytics = computeGraphAnalytics(allItems, allEdges, rawProjects, {
+      nowMs,
+      staleLeaseMs: this.options.staleLeaseMs,
+      readyUids: allReadyUids
+    });
+
+    const activeAgentCount = analytics.items.reduce(
+      (sum, item) => sum + (item.liveAgents.length > 0 ? 1 : 0),
+      0
+    );
+
+    const candidateSnapshot: WorkspaceSnapshot = {
+      rootPath: this.rootPath,
+      mode: this.mode,
+      generatedAt: nowIso,
+      revision: this.revision + 1,
+      projects: analytics.projects,
+      items: analytics.items,
+      edges: analytics.edges,
+      summary: {
+        projectCount: analytics.projects.length,
+        totalCount: analytics.projects.reduce((s, p) => s + p.totalCount, 0),
+        doneCount: analytics.projects.reduce((s, p) => s + p.doneCount, 0),
+        inProgressCount: analytics.projects.reduce((s, p) => s + p.inProgressCount, 0),
+        readyCount: analytics.projects.reduce((s, p) => s + p.readyCount, 0),
+        blockedCount: analytics.projects.reduce((s, p) => s + p.blockedCount, 0),
+        criticalPathLength: analytics.criticalPathLength,
+        cycleCount: analytics.cycleCount,
+        staleCount: analytics.staleCount,
+        activeAgentCount
       }
+    };
 
-      const contentHash = computeSnapshotHash(candidateSnapshot);
-      const changed = contentHash !== this.lastHash || diff.events.length > 0;
+    const diff = diffWorkspaceSnapshots(this.currentSnapshot, candidateSnapshot);
+    for (const sourceUid of diff.newlyUnblockedEdgeSources) {
+      this.justUnblockedUntil.set(sourceUid, nowMs + UNBLOCK_HIGHLIGHT_MS);
+    }
 
-      if (changed || forceEmit || !this.currentSnapshot) {
-        this.revision += 1;
-        candidateSnapshot.revision = this.revision;
-        this.lastHash = contentHash;
-        this.currentSnapshot = candidateSnapshot;
-        if (diff.events.length > 0) {
-          this.recentEvents = [...diff.events.reverse(), ...this.recentEvents].slice(0, MAX_RECENT_EVENTS);
-        }
-        this.options.onUpdate(candidateSnapshot, diff.events);
+    for (const edge of candidateSnapshot.edges) {
+      const until = this.justUnblockedUntil.get(edge.sourceUid);
+      if (until && until > nowMs) {
+        edge.justUnblocked = true;
       }
+    }
 
-      return this.currentSnapshot;
+    const contentHash = computeSnapshotHash(candidateSnapshot);
+    const changed = contentHash !== this.lastHash || diff.events.length > 0;
+
+    if (changed || forceEmit || !this.currentSnapshot) {
+      this.revision += 1;
+      candidateSnapshot.revision = this.revision;
+      this.lastHash = contentHash;
+      this.currentSnapshot = candidateSnapshot;
+      if (diff.events.length > 0) {
+        this.recentEvents = [...diff.events.reverse(), ...this.recentEvents].slice(
+          0,
+          MAX_RECENT_EVENTS
+        );
+      }
+      this.options.onUpdate(candidateSnapshot, diff.events);
+    }
+
+    return this.currentSnapshot;
   }
 
   private async rediscoverAndWatch(): Promise<void> {
@@ -341,7 +357,10 @@ export class BeadsLiveMonitor {
     this.pollTimer = setTimeout(async () => {
       if (this.stopped) return;
       try {
-        if (this.mode === 'multi' && Date.now() - this.lastRediscoveryAt >= REDISCOVERY_INTERVAL_MS) {
+        if (
+          this.mode === 'multi' &&
+          Date.now() - this.lastRediscoveryAt >= REDISCOVERY_INTERVAL_MS
+        ) {
           const latest = await this.options.taskSource.discoverProjects(this.rootPath);
           this.lastRediscoveryAt = Date.now();
           if (latest.projects.length !== this.discoveredProjects.length) {
@@ -349,8 +368,6 @@ export class BeadsLiveMonitor {
           }
         }
 
-        // Only poll projects with active in_progress work (for ephemeral heartbeats) or uncached projects;
-        // idle projects rely on fs.watch triggers so background CPU stays near 0%.
         if (this.currentSnapshot) {
           for (const p of this.currentSnapshot.projects) {
             if (p.inProgressCount > 0 || p.activeAgents.length > 0) {
@@ -358,7 +375,10 @@ export class BeadsLiveMonitor {
             }
           }
         }
-        if (this.dirtyProjectIds.size > 0 || this.projectCache.size < this.discoveredProjects.length) {
+        if (
+          this.dirtyProjectIds.size > 0 ||
+          this.projectCache.size < this.discoveredProjects.length
+        ) {
           await this.syncNow(false, false);
         }
       } finally {
@@ -414,7 +434,13 @@ async function runWithConcurrency<T, R>(
 
 function computeSnapshotHash(snapshot: WorkspaceSnapshot): string {
   return JSON.stringify({
-    p: snapshot.projects.map((p) => [p.id, p.totalCount, p.doneCount, p.inProgressCount, p.error ?? '']),
+    p: snapshot.projects.map((p) => [
+      p.id,
+      p.totalCount,
+      p.doneCount,
+      p.inProgressCount,
+      p.error ?? ''
+    ]),
     i: snapshot.items.map((i) => [
       i.uid,
       i.status,
@@ -424,7 +450,10 @@ function computeSnapshotHash(snapshot: WorkspaceSnapshot): string {
       i.parentUid ?? '',
       i.assignee ?? '',
       i.updatedAt,
-      i.liveAgents.map((a) => `${a.provider}:${a.sessionId ?? a.actorName}:${a.runState}:${a.lastHeartbeatAt ?? ''}:${a.currentAction ?? ''}`),
+      i.liveAgents.map(
+        (a) =>
+          `${a.provider}:${a.sessionId ?? a.actorName}:${a.runState}:${a.lastHeartbeatAt ?? ''}:${a.currentAction ?? ''}`
+      ),
       i.hints.isReadyFrontier,
       i.hints.isOnCriticalPath,
       i.hints.isStaleInProgress

@@ -2,8 +2,8 @@ import { describe, expect, it } from 'vitest';
 import {
   diffWorkspaceSnapshots,
   emptyVisualHints,
-  type WorkspaceSnapshot,
-  type WorkItemNode
+  type WorkItemNode,
+  type WorkspaceSnapshot
 } from '../src/index.js';
 
 function snap(items: WorkItemNode[], revision: number, generatedAt: string): WorkspaceSnapshot {
@@ -65,10 +65,7 @@ describe('diffWorkspaceSnapshots', () => {
 
     const s1 = snap([t1Open, t2Blocked], 1, '2026-12-30T10:00:00Z');
     const s2 = snap(
-      [
-        { ...t1Open, status: 'in_progress', statusCategory: 'wip', assignee: 'agy-1' },
-        t2Blocked
-      ],
+      [{ ...t1Open, status: 'in_progress', statusCategory: 'wip', assignee: 'agy-1' }, t2Blocked],
       2,
       '2026-12-30T10:01:00Z'
     );
@@ -79,7 +76,11 @@ describe('diffWorkspaceSnapshots', () => {
     const s3 = snap(
       [
         { ...t1Open, status: 'closed', statusCategory: 'done', assignee: 'agy-1' },
-        { ...t2Blocked, statusCategory: 'ready', hints: { ...emptyVisualHints(), isReadyFrontier: true } }
+        {
+          ...t2Blocked,
+          statusCategory: 'ready',
+          hints: { ...emptyVisualHints(), isReadyFrontier: true }
+        }
       ],
       3,
       '2026-12-30T10:02:00Z'
