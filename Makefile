@@ -74,10 +74,10 @@ test_unit: ## run fast unit, property, and boundary tests
 	./node_modules/.bin/vitest run packages/shared/test packages/server/test/agent-sessions.test.ts packages/server/test/workspace-history-store.test.ts packages/web/test
 
 test_e2e: ## run headless E2E scenarios in mock mode
-	E2E_MODE=mock pnpm --dir packages/server exec vitest run test/e2e/scenarios.e2e.test.ts
+	E2E_MODE=mock ./node_modules/.bin/vitest run packages/server/test/e2e/scenarios.e2e.test.ts
 
 test_e2e_real: ## run headless E2E scenarios and live bd monitor in real mode
-	E2E_MODE=real pnpm --dir packages/server exec vitest run test/e2e/scenarios.e2e.test.ts test/beads-live-monitor.test.ts
+	E2E_MODE=real ./node_modules/.bin/vitest run --no-file-parallelism packages/server/test/e2e/scenarios.e2e.test.ts packages/server/test/beads-live-monitor.test.ts
 
 test: test_unit test_e2e ## run unit and mocked E2E tests
 

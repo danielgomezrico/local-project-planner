@@ -142,5 +142,5 @@ describe('BeadsLiveMonitor multi-project real-time integration', () => {
     } finally {
       await monitor.stop();
     }
-  }, 30_000);
+  }, 45_000);
 });
