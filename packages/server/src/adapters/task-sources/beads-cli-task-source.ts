@@ -1,0 +1,369 @@
+import fs from 'node:fs/promises';
+import path from 'node:path';
+import {
+  emptyVisualHints,
+  type DependencyEdge,
+  type LiveAgentPresence,
+  type ProjectSummary,
+  type WorkItemKind,
+  type WorkItemNode,
+  type WorkItemStatusCategory
+} from '@beads-viz/shared';
+import type { ProcessRunnerPort } from '../process-runner.js';
+import type {
+  DiscoveredProject,
+  ProjectLoadResult,
+  TaskSourcePort
+} from '../../ports/task-source-port.js';
+
+interface RawBeadDep {
+  issue_id: string;
+  depends_on_id: string;
+  type: string;
+}
+
+interface RawBeadIssue {
+  id: string;
+  title?: string;
+  description?: string;
+  acceptance_criteria?: string;
+  notes?: string;
+  status?: string;
+  priority?: number;
+  issue_type?: string;
+  assignee?: string;
+  labels?: string[];
+  created_at?: string;
+  updated_at?: string;
+  started_at?: string;
+  closed_at?: string;
+  due_at?: string;
+  defer_until?: string;
+  external_ref?: string;
+  parent?: string;
+  heartbeat_at?: string;
+  lease_expires_at?: string;
+  wisp_type?: string;
+  dependencies?: RawBeadDep[];
+}
+
+const SKIP_DIRS = new Set([
+  '.git',
+  '.beads',
+  'node_modules',
+  'dist',
+  'build',
+  '.worktrees',
+  '.next',
+  '.turbo',
+  'coverage',
+  'target',
+  '.dart_tool'
+]);
+
+const KNOWN_KINDS = new Set<WorkItemKind>([
+  'milestone',
+  'epic',
+  'story',
+  'feature',
+  'task',
+  'bug',
+  'spike',
+  'decision',
+  'chore',
+  'gate'
+]);
+
+const INFRA_TYPES = new Set(['agent', 'role', 'message', 'event', 'patrol']);
+
+export class BeadsCliTaskSource implements TaskSourcePort {
+  readonly kind = 'beads' as const;
+
+  constructor(
+    private readonly runner: ProcessRunnerPort,
+    private readonly options: { bdBin?: string; env?: NodeJS.ProcessEnv; maxScanDepth?: number } = {}
+  ) {}
+
+  async discoverProjects(rootPath: string): Promise<{ mode: 'single' | 'multi'; projects: DiscoveredProject[] }> {
+    const absRoot = path.resolve(rootPath);
+    if (await hasBeadsDir(absRoot)) {
+      const name = path.basename(absRoot);
+      return {
+        mode: 'single',
+        projects: [
+          {
+            id: slugify(name),
+            name,
+            path: absRoot,
+            watchPaths: [path.join(absRoot, '.beads')],
+            sourceKind: 'beads'
+          }
+        ]
+      };
+    }
+
+    const found: DiscoveredProject[] = [];
+    const seenIds = new Set<string>();
+    const maxDepth = this.options.maxScanDepth ?? 3;
+
+    const scan = async (dir: string, depth: number) => {
+      if (depth > maxDepth) return;
+      let entries;
+      try {
+        entries = await fs.readdir(dir, { withFileTypes: true });
+      } catch {
+        return;
+      }
+
+      for (const entry of entries) {
+        if (!entry.isDirectory()) continue;
+        if (SKIP_DIRS.has(entry.name) || entry.name.startsWith('.')) continue;
+
+        const childPath = path.join(dir, entry.name);
+        if (await hasBeadsDir(childPath)) {
+          const relName = path.relative(absRoot, childPath);
+          let id = slugify(relName);
+          let suffix = 2;
+          while (seenIds.has(id)) {
+            id = `${slugify(relName)}-${suffix++}`;
+          }
+          seenIds.add(id);
+          found.push({
+            id,
+            name: relName,
+            path: childPath,
+            watchPaths: [path.join(childPath, '.beads')],
+            sourceKind: 'beads'
+          });
+          // Do not recurse into a project that already owns a .beads directory
+          continue;
+        }
+        await scan(childPath, depth + 1);
+      }
+    };
+
+    await scan(absRoot, 1);
+    found.sort((a, b) => a.name.localeCompare(b.name));
+    return { mode: 'multi', projects: found };
+  }
+
+  async loadProject(project: DiscoveredProject): Promise<ProjectLoadResult> {
+    const bdBin = this.options.bdBin ?? process.env.BEADS_BIN ?? 'bd';
+    const env = this.options.env ?? process.env;
+    const syncedAt = new Date().toISOString();
+
+    // Embedded Dolt takes a per-repo lock; run bd commands sequentially within a project.
+    const allRes = await this.runner.exec(
+      bdBin,
+      ['-C', project.path, '--readonly', '--no-color', 'list', '--all', '--limit', '0', '--include-gates', '--include-ephemeral', '--json'],
+      { env, timeoutMs: 15_000 }
+    );
+    const readyRes = await this.runner.exec(
+      bdBin,
+      ['-C', project.path, '--readonly', '--no-color', 'list', '--ready', '--limit', '0', '--json'],
+      { env, timeoutMs: 15_000 }
+    );
+
+    if (allRes.exitCode !== 0 && !allRes.stdout.trim()) {
+      return {
+        project: {
+          id: project.id,
+          name: project.name,
+          path: project.path,
+          sourceKind: 'beads',
+          lastSyncedAt: syncedAt,
+          totalCount: 0,
+          doneCount: 0,
+          inProgressCount: 0,
+          readyCount: 0,
+          blockedCount: 0,
+          activeAgents: [],
+          hasRisk: true,
+          error: allRes.stderr.trim() || `bd exited with code ${allRes.exitCode}`
+        },
+        items: [],
+        edges: [],
+        readyUids: new Set()
+      };
+    }
+
+    const rawIssues = parseBdJsonArray(allRes.stdout);
+    const rawReady = parseBdJsonArray(readyRes.stdout);
+    const readyUids = new Set<string>(rawReady.map((r) => makeUid(project.id, r.id)));
+
+    // Separate ephemeral heartbeat wisps so we can attach them as live agent telemetry
+    const heartbeatsByTarget = new Map<string, RawBeadIssue>();
+    const workIssues: RawBeadIssue[] = [];
+
+    for (const raw of rawIssues) {
+      if (!raw.id) continue;
+      if (raw.wisp_type === 'heartbeat' || raw.wisp_type === 'ping') {
+        const targetId = raw.parent ?? raw.dependencies?.[0]?.depends_on_id;
+        if (targetId) heartbeatsByTarget.set(targetId, raw);
+        continue;
+      }
+      if (raw.issue_type && INFRA_TYPES.has(raw.issue_type)) {
+        continue;
+      }
+      workIssues.push(raw);
+    }
+
+    const items: WorkItemNode[] = [];
+    const edges: DependencyEdge[] = [];
+
+    for (const raw of workIssues) {
+      const uid = makeUid(project.id, raw.id);
+      const kind = normalizeKind(raw.issue_type);
+      const status = (raw.status ?? 'open').toLowerCase();
+      const statusCategory = normalizeStatusCategory(status);
+
+      let parentId = raw.parent;
+      const deps = raw.dependencies ?? [];
+      for (const dep of deps) {
+        if (dep.type === 'parent-child') {
+          if (!parentId && dep.issue_id === raw.id) {
+            parentId = dep.depends_on_id;
+          }
+          continue;
+        }
+        if (dep.type === 'blocks' || dep.type === 'waits-for' || dep.type === 'relates-to' || dep.type === 'relates_to') {
+          const edgeKind =
+            dep.type === 'waits-for'
+              ? 'waits-for'
+              : dep.type === 'blocks'
+                ? 'blocks'
+                : 'relates-to';
+          // In bd, issue_id depends on depends_on_id, so depends_on_id blocks issue_id
+          const sourceUid = makeUid(project.id, dep.depends_on_id);
+          const targetUid = makeUid(project.id, dep.issue_id);
+          edges.push({
+            id: `${sourceUid}--${edgeKind}-->${targetUid}`,
+            sourceUid,
+            targetUid,
+            kind: edgeKind,
+            isCrossProject: false,
+            isOnCriticalPath: false
+          });
+        }
+      }
+
+      const liveAgents: LiveAgentPresence[] = [];
+      const wispHb = heartbeatsByTarget.get(raw.id);
+      if (status === 'in_progress' || raw.heartbeat_at || wispHb) {
+        const actorName = raw.assignee ?? wispHb?.assignee ?? 'worker';
+        const provider = inferProvider(actorName, raw.labels ?? []);
+        const lastHeartbeatAt = raw.heartbeat_at ?? wispHb?.updated_at ?? raw.started_at ?? raw.updated_at;
+        liveAgents.push({
+          provider,
+          actorName,
+          runState: raw.heartbeat_at || wispHb ? 'heartbeating' : 'running',
+          startedAt: raw.started_at ?? raw.updated_at,
+          lastHeartbeatAt,
+          leaseExpiresAt: raw.lease_expires_at
+        });
+      }
+
+      items.push({
+        uid,
+        id: raw.id,
+        projectId: project.id,
+        projectName: project.name,
+        projectPath: project.path,
+        parentUid: parentId ? makeUid(project.id, parentId) : undefined,
+        kind,
+        title: raw.title ?? raw.id,
+        description: raw.description,
+        acceptanceCriteria: raw.acceptance_criteria,
+        notes: raw.notes,
+        status,
+        statusCategory,
+        priority: typeof raw.priority === 'number' ? raw.priority : 2,
+        assignee: raw.assignee,
+        labels: Array.isArray(raw.labels) ? raw.labels : [],
+        createdAt: raw.created_at ?? syncedAt,
+        updatedAt: raw.updated_at ?? syncedAt,
+        startedAt: raw.started_at,
+        closedAt: raw.closed_at,
+        dueAt: raw.due_at,
+        deferUntil: raw.defer_until,
+        externalRef: raw.external_ref,
+        liveAgents,
+        hints: emptyVisualHints()
+      });
+    }
+
+    const summary: ProjectSummary = {
+      id: project.id,
+      name: project.name,
+      path: project.path,
+      sourceKind: 'beads',
+      lastSyncedAt: syncedAt,
+      totalCount: items.length,
+      doneCount: 0,
+      inProgressCount: 0,
+      readyCount: 0,
+      blockedCount: 0,
+      activeAgents: [],
+      hasRisk: false
+    };
+
+    return { project: summary, items, edges, readyUids };
+  }
+}
+
+export function makeUid(projectId: string, beadId: string): string {
+  return `${projectId}:${beadId}`;
+}
+
+async function hasBeadsDir(dir: string): Promise<boolean> {
+  try {
+    const stat = await fs.stat(path.join(dir, '.beads'));
+    return stat.isDirectory();
+  } catch {
+    return false;
+  }
+}
+
+function slugify(input: string): string {
+  return input
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '') || 'project';
+}
+
+function normalizeKind(raw?: string): WorkItemKind {
+  const lowered = (raw ?? 'task').toLowerCase();
+  if (lowered === 'feat' || lowered === 'enhancement') return 'feature';
+  if (lowered === 'dec' || lowered === 'adr') return 'decision';
+  if (KNOWN_KINDS.has(lowered as WorkItemKind)) return lowered as WorkItemKind;
+  return 'task';
+}
+
+function normalizeStatusCategory(status: string): WorkItemStatusCategory {
+  if (status === 'closed' || status === 'done') return 'done';
+  if (status === 'in_progress' || status === 'wip') return 'wip';
+  if (status === 'blocked') return 'blocked';
+  if (status === 'deferred' || status === 'on_hold') return 'deferred';
+  return 'active';
+}
+
+function inferProvider(actor: string, labels: string[]): 'agy' | 'claude' | 'beads-worker' {
+  const hay = `${actor} ${labels.join(' ')}`.toLowerCase();
+  if (hay.includes('agy') || hay.includes('antigravity') || hay.includes('gemini')) return 'agy';
+  if (hay.includes('claude') || hay.includes('anthropic')) return 'claude';
+  return 'beads-worker';
+}
+
+export function parseBdJsonArray(stdout: string): RawBeadIssue[] {
+  const trimmed = stdout.trim();
+  if (!trimmed) return [];
+  const start = trimmed.indexOf('[');
+  const end = trimmed.lastIndexOf(']');
+  if (start === -1 || end === -1 || end < start) return [];
+  try {
+    const parsed: unknown = JSON.parse(trimmed.slice(start, end + 1));
+    return Array.isArray(parsed) ? (parsed as RawBeadIssue[]) : [];
+  } catch {
+    return [];
+  }
+}
