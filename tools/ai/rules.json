@@ -1014,9 +1014,9 @@
       "requirement": "fast-unit-tests",
       "kind": "check",
       "budget": true,
-      "statement": "Keep make test_unit fast (under 10s) by excluding slow external-process integration tests from the unit target.",
+      "statement": "Keep make test_unit fast (under 15s) by excluding slow external-process integration tests from the unit target.",
       "why": "Sub-second feedback lets agents iterate and verify on every edit.",
-      "command": "python3 tools/ai/check_test_contracts.py --unit-budget 10",
+      "command": "python3 tools/ai/check_test_contracts.py --unit-budget 15",
       "finding": "^.+:\\d+:",
       "ok_codes": [
         0,

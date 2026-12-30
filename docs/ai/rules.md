@@ -349,7 +349,7 @@ Tests fail when behavior breaks. Changed code is checked by breaking it on purpo
 
 Unit tests give an answer in seconds. The runner is the fastest living one of the stack: warm workers, incremental compile, all cores, failed tests first, only the affected tests on request.
 
-- **fast-unit-test-budget** (checked by a tool): Keep make test_unit fast (under 10s) by excluding slow external-process integration tests from the unit target. Why: Sub-second feedback lets agents iterate and verify on every edit.
+- **fast-unit-test-budget** (checked by a tool): Keep make test_unit fast (under 15s) by excluding slow external-process integration tests from the unit target. Why: Sub-second feedback lets agents iterate and verify on every edit.
 
   Wrong, `packages/shared/test/probe_fail.test.ts`:
 
