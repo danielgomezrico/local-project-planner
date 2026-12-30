@@ -9,16 +9,28 @@ Real-time hierarchical DAG visualizer and agent chat workbench for single-projec
 
 ## Quick Start
 
+Install once to build, link `beads-viz`, map `http://tasks.local` (IPv4 + IPv6 `/etc/hosts` + macOS loopback port 80→4310 redirect), and register a background LaunchAgent:
+
 ```bash
-pnpm install
-pnpm build
-pnpm beads-viz /path/to/project-or-workspace
+make install
+# Optional custom folder:
+make install WORKSPACE=/Users/someone/projects
 ```
 
-Or run in development mode:
+Then open **http://tasks.local**.
+
+Run in the foreground instead (or against a different folder):
 
 ```bash
-pnpm dev
+make run
+make run WORKSPACE=/path/to/single-project-or-folder
+```
+
+Check status or remove local routing/daemon:
+
+```bash
+make status
+make uninstall
 ```
 
 ## Architecture
