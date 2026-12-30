@@ -840,7 +840,7 @@
       "kind": "check",
       "statement": "Route errors through reportError/MonitoringSink so attaching or detaching a sink is one line and failing sinks never break callers.",
       "why": "Guarantees fault-isolated observability across sinks.",
-      "command": "pnpm --filter @beads-viz/shared test -- test/abstractions.test.ts",
+      "command": "pnpm --dir packages/shared exec vitest run test/abstractions.test.ts",
       "ok_codes": [
         0,
         1
@@ -1194,7 +1194,7 @@
       "kind": "check",
       "statement": "Keep serialized and gzipped multi-project snapshot payloads within the measured wire budget.",
       "why": "Prevents payload bloat across WebSocket snapshot pushes.",
-      "command": "pnpm --filter @beads-viz/shared test -- test/wire-contract.test.ts",
+      "command": "pnpm --dir packages/shared exec vitest run test/wire-contract.test.ts",
       "ok_codes": [
         0,
         1
