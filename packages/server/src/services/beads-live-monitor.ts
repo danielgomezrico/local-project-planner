@@ -11,7 +11,7 @@ import {
 } from '@beads-viz/shared';
 import type { FileWatcherHandle, FileWatcherPort } from '../adapters/file-watcher.js';
 import type { AgentSessionPort } from '../ports/agent-session-port.js';
-import type { DiscoveredProject, TaskSourcePort } from '../ports/task-source-port.js';
+import type { DiscoveredProject, ProjectLoadResult, TaskSourcePort } from '../ports/task-source-port.js';
 
 export interface LiveMonitorOptions {
   rootPath: string;
@@ -27,11 +27,16 @@ export interface LiveMonitorOptions {
 
 const UNBLOCK_HIGHLIGHT_MS = 8_000;
 const MAX_RECENT_EVENTS = 120;
+const MAX_CONCURRENT_BD_LOADS = 3;
+const REDISCOVERY_INTERVAL_MS = 60_000;
 
 export class BeadsLiveMonitor {
   private rootPath: string;
   private mode: 'single' | 'multi' = 'single';
   private discoveredProjects: DiscoveredProject[] = [];
+  private projectCache = new Map<string, ProjectLoadResult>();
+  private dirtyProjectIds = new Set<string>();
+  private lastRediscoveryAt = 0;
   private watcherHandle: FileWatcherHandle | null = null;
   private pollTimer: NodeJS.Timeout | null = null;
   private inFlightSync: Promise<WorkspaceSnapshot> | null = null;
@@ -90,10 +95,12 @@ export class BeadsLiveMonitor {
     this.lastHash = '';
     this.currentSnapshot = null;
     this.recentEvents = [];
+    this.projectCache.clear();
+    this.dirtyProjectIds.clear();
     this.justUnblockedUntil.clear();
     this.transientAgentOverlays.clear();
     await this.rediscoverAndWatch();
-    const snapshot = await this.syncNow(true);
+    const snapshot = await this.syncNow(true, true);
     this.scheduleNextPoll();
     return snapshot;
   }
@@ -113,13 +120,13 @@ export class BeadsLiveMonitor {
     }
   }
 
-  async syncNow(forceEmit = false): Promise<WorkspaceSnapshot> {
+  async syncNow(forceEmit = false, reloadAll = true): Promise<WorkspaceSnapshot> {
     if (this.inFlightSync) {
       await this.inFlightSync;
       if (this.stopped) return this.currentSnapshot ?? this.emptySnapshot();
     }
 
-    const run = this.executeSync(forceEmit);
+    const run = this.executeSync(forceEmit, reloadAll);
     this.inFlightSync = run;
     try {
       return await run;
@@ -130,7 +137,7 @@ export class BeadsLiveMonitor {
     }
   }
 
-  private async executeSync(forceEmit: boolean): Promise<WorkspaceSnapshot> {
+  private async executeSync(forceEmit: boolean, reloadAll: boolean): Promise<WorkspaceSnapshot> {
     const nowMs = Date.now();
     const nowIso = new Date(nowMs).toISOString();
 
@@ -142,9 +149,29 @@ export class BeadsLiveMonitor {
         if (until <= nowMs) this.justUnblockedUntil.delete(key);
       }
 
-      const loadResults = await Promise.all(
-        this.discoveredProjects.map((proj) => this.options.taskSource.loadProject(proj))
-      );
+      const toLoad = this.discoveredProjects.filter((proj) => {
+        if (reloadAll) return true;
+        if (!this.projectCache.has(proj.id)) return true;
+        return this.dirtyProjectIds.has(proj.id);
+      });
+      for (const proj of toLoad) {
+        this.dirtyProjectIds.delete(proj.id);
+      }
+
+      if (toLoad.length > 0) {
+        const freshResults = await runWithConcurrency(toLoad, MAX_CONCURRENT_BD_LOADS, (proj) =>
+          this.options.taskSource.loadProject(proj)
+        );
+        for (const res of freshResults) {
+          this.projectCache.set(res.project.id, res);
+        }
+      }
+
+      const loadResults: ProjectLoadResult[] = [];
+      for (const proj of this.discoveredProjects) {
+        const cached = this.projectCache.get(proj.id);
+        if (cached) loadResults.push(cached);
+      }
 
       const allItems: WorkItemNode[] = [];
       const allEdges: DependencyEdge[] = [];
@@ -276,13 +303,25 @@ export class BeadsLiveMonitor {
     const discovered = await this.options.taskSource.discoverProjects(this.rootPath);
     this.mode = discovered.mode;
     this.discoveredProjects = discovered.projects;
+    this.lastRediscoveryAt = Date.now();
+
+    const activeIds = new Set(discovered.projects.map((p) => p.id));
+    for (const cachedId of this.projectCache.keys()) {
+      if (!activeIds.has(cachedId)) this.projectCache.delete(cachedId);
+    }
 
     const watchPaths = discovered.projects.flatMap((p) => p.watchPaths);
     this.watcherHandle = this.options.fileWatcher.watch(watchPaths, {
       debounceMs: this.options.debounceMs ?? 120,
-      onChange: () => {
+      onChange: (changedPath) => {
         if (this.inFlightSync || Date.now() < this.suppressWatchUntil) return;
-        void this.syncNow(false);
+        const matched = this.discoveredProjects.find((p) => changedPath.startsWith(p.path));
+        if (matched) {
+          this.dirtyProjectIds.add(matched.id);
+        } else {
+          for (const p of this.discoveredProjects) this.dirtyProjectIds.add(p.id);
+        }
+        void this.syncNow(false, false);
       }
     });
   }
@@ -296,20 +335,32 @@ export class BeadsLiveMonitor {
       this.transientAgentOverlays.size > 0;
 
     const intervalMs = hasActiveAgents
-      ? (this.options.pollActiveMs ?? 2000)
-      : (this.options.pollIdleMs ?? 8000);
+      ? (this.options.pollActiveMs ?? 2500)
+      : (this.options.pollIdleMs ?? 10_000);
 
     this.pollTimer = setTimeout(async () => {
       if (this.stopped) return;
       try {
-        // Periodically check if a new .beads project appeared in multi-project mode
-        if (this.mode === 'multi') {
+        if (this.mode === 'multi' && Date.now() - this.lastRediscoveryAt >= REDISCOVERY_INTERVAL_MS) {
           const latest = await this.options.taskSource.discoverProjects(this.rootPath);
+          this.lastRediscoveryAt = Date.now();
           if (latest.projects.length !== this.discoveredProjects.length) {
             await this.rediscoverAndWatch();
           }
         }
-        await this.syncNow(false);
+
+        // Only poll projects with active in_progress work (for ephemeral heartbeats) or uncached projects;
+        // idle projects rely on fs.watch triggers so background CPU stays near 0%.
+        if (this.currentSnapshot) {
+          for (const p of this.currentSnapshot.projects) {
+            if (p.inProgressCount > 0 || p.activeAgents.length > 0) {
+              this.dirtyProjectIds.add(p.id);
+            }
+          }
+        }
+        if (this.dirtyProjectIds.size > 0 || this.projectCache.size < this.discoveredProjects.length) {
+          await this.syncNow(false, false);
+        }
       } finally {
         this.scheduleNextPoll();
       }
@@ -339,6 +390,26 @@ export class BeadsLiveMonitor {
       }
     };
   }
+}
+
+async function runWithConcurrency<T, R>(
+  items: T[],
+  limit: number,
+  worker: (item: T) => Promise<R>
+): Promise<R[]> {
+  const results = new Array<R>(items.length);
+  let nextIdx = 0;
+
+  const runWorker = async () => {
+    while (nextIdx < items.length) {
+      const idx = nextIdx++;
+      results[idx] = await worker(items[idx]);
+    }
+  };
+
+  const workerCount = Math.min(Math.max(1, limit), items.length);
+  await Promise.all(Array.from({ length: workerCount }, () => runWorker()));
+  return results;
 }
 
 function computeSnapshotHash(snapshot: WorkspaceSnapshot): string {

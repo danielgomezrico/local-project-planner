@@ -152,15 +152,10 @@ export class BeadsCliTaskSource implements TaskSourcePort {
     const env = this.options.env ?? process.env;
     const syncedAt = new Date().toISOString();
 
-    // Embedded Dolt takes a per-repo lock; run bd commands sequentially within a project.
+    // Single read-only bd invocation per repo; computeGraphAnalytics derives ready frontier from edges & status.
     const allRes = await this.runner.exec(
       bdBin,
       ['-C', project.path, '--readonly', '--no-color', 'list', '--all', '--limit', '0', '--include-gates', '--include-ephemeral', '--json'],
-      { env, timeoutMs: 15_000 }
-    );
-    const readyRes = await this.runner.exec(
-      bdBin,
-      ['-C', project.path, '--readonly', '--no-color', 'list', '--ready', '--limit', '0', '--json'],
       { env, timeoutMs: 15_000 }
     );
 
@@ -188,8 +183,7 @@ export class BeadsCliTaskSource implements TaskSourcePort {
     }
 
     const rawIssues = parseBdJsonArray(allRes.stdout);
-    const rawReady = parseBdJsonArray(readyRes.stdout);
-    const readyUids = new Set<string>(rawReady.map((r) => makeUid(project.id, r.id)));
+    const readyUids = new Set<string>();
 
     // Separate ephemeral heartbeat wisps so we can attach them as live agent telemetry
     const heartbeatsByTarget = new Map<string, RawBeadIssue>();

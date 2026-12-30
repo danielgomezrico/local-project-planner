@@ -162,14 +162,16 @@ export function App() {
     void realtimeClient
       .fetchSnapshot()
       .then((res) => {
-        setSnapshot(res.snapshot);
+        if (res.snapshot) {
+          setSnapshot(res.snapshot);
+          try {
+            window.localStorage.setItem(LAST_PATH_STORAGE_KEY, res.snapshot.rootPath);
+          } catch {
+            // ignore
+          }
+        }
         setRecentEvents(res.recentEvents);
         if (res.navigation) setNavigation(res.navigation);
-        try {
-          window.localStorage.setItem(LAST_PATH_STORAGE_KEY, res.snapshot.rootPath);
-        } catch {
-          // ignore
-        }
       })
       .catch((err: unknown) => {
         setLoadError(err instanceof Error ? err.message : 'Unable to reach Beads Visualizer daemon');

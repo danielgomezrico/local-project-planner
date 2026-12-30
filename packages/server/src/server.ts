@@ -154,9 +154,8 @@ export async function startVisualizerServer(
       }
 
       if (ctx.method === 'GET' && ctx.pathname === '/api/snapshot') {
-        const snap = monitor.getSnapshot() ?? (await monitor.syncNow(true));
         ctx.sendJson(200, {
-          snapshot: snap,
+          snapshot: monitor.getSnapshot(),
           recentEvents: monitor.getRecentEvents(),
           navigation: historyStore.getNavigationState(monitor.getRootPath())
         });
@@ -365,10 +364,19 @@ export async function startVisualizerServer(
     }
   });
 
-  await monitor.start();
   const host = config.host ?? process.env.HOST ?? '127.0.0.1';
   const port = config.port ?? Number(process.env.PORT ?? 4310);
   const bound = await httpServer.start(host, port);
+
+  // Start initial multi-project scan asynchronously so HTTP responds immediately
+  void monitor.start().then((snap) => {
+    httpServer.broadcast({
+      type: 'snapshot.full',
+      snapshot: snap,
+      recentEvents: monitor.getRecentEvents(),
+      navigation: historyStore.getNavigationState(monitor.getRootPath())
+    });
+  });
 
   return {
     host: bound.host,

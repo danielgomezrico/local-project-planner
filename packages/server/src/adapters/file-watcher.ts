@@ -23,7 +23,7 @@ export class ChokidarFileWatcher implements FileWatcherPort {
     const watcher: FSWatcher = chokidar.watch(paths, {
       ignoreInitial: true,
       persistent: true,
-      depth: 4,
+      depth: 2,
       ignored: /(^|[/\\])(\.git|node_modules|dist|coverage|LOCK)([/\\]|$)|\.lock$|\.tmp$/
     });
 
