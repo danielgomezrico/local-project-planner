@@ -98,7 +98,7 @@ export const WorkspaceMother = {
     const kindArb = fc.constantFrom<WorkItemKind>('task', 'bug', 'feature', 'story');
     const statusArb = fc.constantFrom('open', 'in_progress', 'closed');
     return fc
-      .integer({ min: 1, max: 12 })
+      .integer({ min: 2, max: 12 })
       .chain((count) =>
         fc.tuple(
           fc.array(fc.tuple(kindArb, statusArb, fc.integer({ min: 0, max: 4 })), {
@@ -107,8 +107,8 @@ export const WorkspaceMother = {
           }),
           fc.array(
             fc
-              .tuple(fc.integer({ min: 0, max: count - 1 }), fc.integer({ min: 0, max: count - 1 }))
-              .filter(([a, b]) => a < b),
+              .integer({ min: 0, max: count - 2 })
+              .chain((a) => fc.integer({ min: a + 1, max: count - 1 }).map((b) => [a, b] as const)),
             { maxLength: count * 2 }
           )
         )
