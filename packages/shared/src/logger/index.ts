@@ -2,12 +2,13 @@ export type LogLevel = 'debug' | 'warn' | 'error';
 
 export type LogSink = (level: LogLevel, message: string, context?: Record<string, unknown>) => void;
 
+type ProcessLike = { stderr?: { write(chunk: string): void } };
+
 let activeSink: LogSink = (level, message, context) => {
   const payload = context ? ` ${JSON.stringify(context)}` : '';
   const line = `[${level}] ${message}${payload}\n`;
-  if (typeof process !== 'undefined' && process.stderr) {
-    process.stderr.write(line);
-  }
+  const proc = (globalThis as { process?: ProcessLike }).process;
+  proc?.stderr?.write(line);
 };
 
 export function configureLoggerSink(sink: LogSink): void {
