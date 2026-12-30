@@ -50,10 +50,12 @@ fi
 sudo dscacheutil -flushcache || true
 sudo killall -HUP mDNSResponder 2>/dev/null || true
 
-# 2. Forward loopback port 80 -> PORT via macOS pf anchor so http://tasks.local works without a port
+# 2. Forward loopback port 80 -> PORT via macOS pf anchor and allow direct loopback access to PORT
 if [[ "$(uname -s)" == "Darwin" ]]; then
   DESIRED_RULE="rdr pass on lo0 inet proto tcp from any to 127.0.0.1 port 80 -> 127.0.0.1 port ${PORT}
-rdr pass on lo0 inet6 proto tcp from any to ::1 port 80 -> ::1 port ${PORT}"
+rdr pass on lo0 inet6 proto tcp from any to ::1 port 80 -> ::1 port ${PORT}
+pass quick on lo0 inet proto tcp from any to 127.0.0.1 port ${PORT}
+pass quick on lo0 inet6 proto tcp from any to ::1 port ${PORT}"
 
   CURRENT_RULE=""
   [[ -f "$ANCHOR_FILE" ]] && CURRENT_RULE="$(cat "$ANCHOR_FILE")"
@@ -64,7 +66,7 @@ rdr pass on lo0 inet6 proto tcp from any to ::1 port 80 -> ::1 port ${PORT}"
   fi
 
   if ! grep -Fq "rdr-anchor \"${ANCHOR_NAME}\"" "$PF_CONF"; then
-    echo "Registering ${ANCHOR_NAME} anchor in ${PF_CONF} (requires sudo)..."
+    echo "Registering ${ANCHOR_NAME} rdr-anchor in ${PF_CONF} (requires sudo)..."
     sudo cp "$PF_CONF" "${PF_CONF}.bak.beads-visualizer"
     # Insert rdr-anchor immediately after com.apple/* rdr-anchor (pf requires translation rules before filter rules)
     sudo awk -v anchor="$ANCHOR_NAME" -v file="$ANCHOR_FILE" '
@@ -80,6 +82,25 @@ rdr pass on lo0 inet6 proto tcp from any to ::1 port 80 -> ::1 port ${PORT}"
         if (!inserted) {
           print "rdr-anchor \"" anchor "\""
           print "load anchor \"" anchor "\" from \"" file "\""
+        }
+      }
+    ' "$PF_CONF" | sudo tee "${PF_CONF}.tmp" >/dev/null
+    sudo mv "${PF_CONF}.tmp" "$PF_CONF"
+  fi
+
+  if ! grep -Eq "^anchor \"${ANCHOR_NAME}\"" "$PF_CONF"; then
+    echo "Registering ${ANCHOR_NAME} filter anchor in ${PF_CONF} (requires sudo)..."
+    sudo awk -v anchor="$ANCHOR_NAME" '
+      /^anchor "com\.apple\/\*"/ {
+        print
+        print "anchor \"" anchor "\""
+        inserted=1
+        next
+      }
+      { print }
+      END {
+        if (!inserted) {
+          print "anchor \"" anchor "\""
         }
       }
     ' "$PF_CONF" | sudo tee "${PF_CONF}.tmp" >/dev/null
