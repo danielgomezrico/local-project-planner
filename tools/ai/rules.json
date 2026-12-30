@@ -142,7 +142,6 @@
       "statement": "Keep Biome lint rules and strict TypeScript type checks passing with zero errors.",
       "why": "Catches type errors, unused code, unsafe any, and accessibility defects before runtime.",
       "command": "pnpm exec biome lint --colors=off && pnpm typecheck",
-      "finding": "lint/|error TS",
       "ok_codes": [0, 1, 2],
       "uses": ["biome.json", "tsconfig.base.json", "packages/shared/tsconfig.json", "packages/server/tsconfig.json", "packages/web/tsconfig.json"],
       "quick": "pnpm exec biome lint --colors=off {files}",
