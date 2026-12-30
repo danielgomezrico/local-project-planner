@@ -1,6 +1,8 @@
 export {
   Activity,
   AlertTriangle,
+  ArrowLeft,
+  ArrowUp,
   Bot,
   CheckCircle2,
   ChevronDown,

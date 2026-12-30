@@ -41,7 +41,7 @@ run:
 		launchctl bootout "gui/$$(id -u)" "$(PLIST_PATH)" >/dev/null 2>&1 || true; \
 	fi
 	@echo "Opening http://$(DOMAIN) (http://$(HOST):$(PORT)) watching $(WORKSPACE)"
-	@exec node "$(REPO_DIR)/packages/server/dist/cli.js" "$(WORKSPACE)" --host "$(HOST)" --port "$(PORT)"
+	@exec node "$(REPO_DIR)/packages/server/dist/cli.js" --default-workspace "$(WORKSPACE)" --host "$(HOST)" --port "$(PORT)"
 
 status:
 	@echo "LaunchAgent:"

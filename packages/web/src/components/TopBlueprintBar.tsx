@@ -1,9 +1,11 @@
 import { useState, type FormEvent } from 'react';
-import type { WorkspaceSnapshot } from '@beads-viz/shared';
+import type { WorkspaceNavigationState, WorkspaceSnapshot } from '@beads-viz/shared';
 import type { HintLens } from '../adapters/graph-canvas-adapter.js';
 import type { ConnectionState } from '../adapters/realtime-client-adapter.js';
 import {
   Activity,
+  ArrowLeft,
+  ArrowUp,
   Bot,
   Compass,
   FolderOpen,
@@ -20,6 +22,8 @@ import {
 
 export interface TopBlueprintBarProps {
   snapshot: WorkspaceSnapshot | null;
+  navigation: WorkspaceNavigationState | null;
+  canGoBack: boolean;
   connection: ConnectionState;
   lens: HintLens;
   searchQuery: string;
@@ -28,6 +32,8 @@ export interface TopBlueprintBarProps {
   chatOpen: boolean;
   isSwitching: boolean;
   onSwitchWorkspace: (rootPath: string) => void;
+  onNavigateUp: () => void;
+  onNavigateBack: () => void;
   onRefresh: () => void;
   onChangeLens: (lens: HintLens) => void;
   onChangeSearch: (q: string) => void;
@@ -41,6 +47,8 @@ export interface TopBlueprintBarProps {
 export function TopBlueprintBar(props: TopBlueprintBarProps) {
   const {
     snapshot,
+    navigation,
+    canGoBack,
     connection,
     lens,
     searchQuery,
@@ -49,6 +57,8 @@ export function TopBlueprintBar(props: TopBlueprintBarProps) {
     chatOpen,
     isSwitching,
     onSwitchWorkspace,
+    onNavigateUp,
+    onNavigateBack,
     onRefresh,
     onChangeLens,
     onChangeSearch,
@@ -82,6 +92,30 @@ export function TopBlueprintBar(props: TopBlueprintBarProps) {
             <span>Beads Visualizer</span>
           </div>
           <form className="workspace-form" onSubmit={handleSubmit}>
+            <button
+              type="button"
+              className="bp-key"
+              disabled={!canGoBack || isSwitching}
+              onClick={onNavigateBack}
+              title="Go back to previous location"
+              aria-label="Go back to previous location"
+            >
+              <ArrowLeft size={13} />
+            </button>
+            <button
+              type="button"
+              className="bp-key"
+              disabled={!navigation?.parentPath || isSwitching}
+              onClick={onNavigateUp}
+              title={
+                navigation?.parentPath
+                  ? `Go up to ${navigation.parentPath} to view parent folder`
+                  : 'Already at filesystem root'
+              }
+            >
+              <ArrowUp size={13} />
+              <span>Up</span>
+            </button>
             <FolderOpen size={14} className="bp-icon-muted" />
             <input
               type="text"
@@ -131,6 +165,49 @@ export function TopBlueprintBar(props: TopBlueprintBarProps) {
           </button>
         </div>
       </header>
+
+      {navigation && (
+        <nav className="path-nav-bar" aria-label="Directory path navigation">
+          <div className="breadcrumb-trail">
+            {navigation.breadcrumbs.map((crumb, idx) => {
+              const isCurrent = idx === navigation.breadcrumbs.length - 1;
+              return (
+                <span key={crumb.path} className="breadcrumb-item">
+                  {idx > 1 && <span className="breadcrumb-sep">/</span>}
+                  <button
+                    type="button"
+                    className={`breadcrumb-seg${isCurrent ? ' is-current' : ''}`}
+                    disabled={isCurrent || isSwitching}
+                    onClick={() => onSwitchWorkspace(crumb.path)}
+                    title={`Open ${crumb.path}`}
+                  >
+                    {crumb.label}
+                  </button>
+                </span>
+              );
+            })}
+          </div>
+
+          {navigation.recentPaths.length > 1 && (
+            <select
+              className="bp-select"
+              aria-label="Recent workspaces"
+              value={navigation.currentPath}
+              onChange={(e) => {
+                if (e.target.value && e.target.value !== navigation.currentPath) {
+                  onSwitchWorkspace(e.target.value);
+                }
+              }}
+            >
+              {navigation.recentPaths.map((p) => (
+                <option key={p} value={p}>
+                  Recent: {p}
+                </option>
+              ))}
+            </select>
+          )}
+        </nav>
+      )}
 
       <div className="lens-bar">
         <div className="lens-bar__group">

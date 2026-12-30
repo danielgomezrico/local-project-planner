@@ -42,6 +42,7 @@ export interface BlueprintCanvasProps {
   focusedUid: string | null;
   onSelectNode: (uid: string, additive: boolean) => void;
   onSelectProject: (projectId: string) => void;
+  onOpenProjectFolder?: (projectPath: string) => void;
   onToggleCollapse: (nodeId: string) => void;
   onClearSelection: () => void;
 }
@@ -53,6 +54,7 @@ interface ProjectFrameData extends Record<string, unknown> {
   lens: HintLens;
   onToggleCollapse: (id: string) => void;
   onSelectProject: (projectId: string) => void;
+  onOpenProjectFolder?: (projectPath: string) => void;
 }
 
 interface GroupFrameData extends Record<string, unknown> {
@@ -73,7 +75,7 @@ interface TaskCardData extends Record<string, unknown> {
 }
 
 function ProjectFrameNode({ id, data }: NodeProps<Node<ProjectFrameData>>) {
-  const { project, collapsed, childCount, lens, onToggleCollapse, onSelectProject } = data;
+  const { project, collapsed, childCount, lens, onToggleCollapse, onSelectProject, onOpenProjectFolder } = data;
   const pct = project.totalCount > 0 ? Math.round((project.doneCount / project.totalCount) * 100) : 0;
   const dimmed = lens === 'live-agents' && project.activeAgents.length === 0 && project.inProgressCount === 0;
 
@@ -98,9 +100,14 @@ function ProjectFrameNode({ id, data }: NodeProps<Node<ProjectFrameData>>) {
         <button
           type="button"
           className="bp-frame__title-btn"
+          title="Click to select project tasks for chat; double-click to open this project folder"
           onClick={(e) => {
             e.stopPropagation();
             onSelectProject(project.id);
+          }}
+          onDoubleClick={(e) => {
+            e.stopPropagation();
+            onOpenProjectFolder?.(project.path);
           }}
         >
           <span className="bp-frame__title">{project.name}</span>
@@ -383,6 +390,7 @@ export function BlueprintGraphCanvas(props: BlueprintCanvasProps) {
     focusedUid,
     onSelectNode,
     onSelectProject,
+    onOpenProjectFolder,
     onToggleCollapse,
     onClearSelection
   } = props;
@@ -404,7 +412,8 @@ export function BlueprintGraphCanvas(props: BlueprintCanvasProps) {
             childCount: n.childCount ?? 0,
             lens,
             onToggleCollapse,
-            onSelectProject
+            onSelectProject,
+            onOpenProjectFolder
           } satisfies ProjectFrameData
         };
       }
@@ -446,7 +455,7 @@ export function BlueprintGraphCanvas(props: BlueprintCanvasProps) {
         } satisfies TaskCardData
       };
     });
-  }, [layout.nodes, lens, selectedUids, onToggleCollapse, onSelectNode, onSelectProject]);
+  }, [layout.nodes, lens, selectedUids, onToggleCollapse, onSelectNode, onSelectProject, onOpenProjectFolder]);
 
   const rfEdges = useMemo<Edge[]>(() => {
     return layout.edges.map((pe) => {

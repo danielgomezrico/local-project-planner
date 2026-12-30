@@ -3,6 +3,7 @@ import type {
   DiscoveredAgentSession,
   RealtimeTransitionEvent,
   ServerPushMessage,
+  WorkspaceNavigationState,
   WorkspaceSnapshot
 } from '@beads-viz/shared';
 
@@ -13,8 +14,19 @@ export interface RealtimeClientPort {
     onMessage: (msg: ServerPushMessage) => void;
     onConnectionChange: (state: ConnectionState) => void;
   }): () => void;
-  fetchSnapshot(): Promise<{ snapshot: WorkspaceSnapshot; recentEvents: RealtimeTransitionEvent[] }>;
-  switchWorkspace(rootPath: string): Promise<{ snapshot: WorkspaceSnapshot }>;
+  fetchSnapshot(): Promise<{
+    snapshot: WorkspaceSnapshot;
+    recentEvents: RealtimeTransitionEvent[];
+    navigation?: WorkspaceNavigationState;
+  }>;
+  switchWorkspace(rootPath: string): Promise<{
+    snapshot: WorkspaceSnapshot;
+    navigation?: WorkspaceNavigationState;
+  }>;
+  navigateUp(): Promise<{
+    snapshot: WorkspaceSnapshot;
+    navigation?: WorkspaceNavigationState;
+  }>;
   triggerRefresh(): Promise<{ snapshot: WorkspaceSnapshot }>;
   fetchSessions(): Promise<{
     sessions: DiscoveredAgentSession[];
@@ -80,15 +92,29 @@ export class BrowserRealtimeClient implements RealtimeClientPort {
     };
   }
 
-  async fetchSnapshot(): Promise<{ snapshot: WorkspaceSnapshot; recentEvents: RealtimeTransitionEvent[] }> {
+  async fetchSnapshot(): Promise<{
+    snapshot: WorkspaceSnapshot;
+    recentEvents: RealtimeTransitionEvent[];
+    navigation?: WorkspaceNavigationState;
+  }> {
     return this.requestJson('/api/snapshot');
   }
 
-  async switchWorkspace(rootPath: string): Promise<{ snapshot: WorkspaceSnapshot }> {
+  async switchWorkspace(rootPath: string): Promise<{
+    snapshot: WorkspaceSnapshot;
+    navigation?: WorkspaceNavigationState;
+  }> {
     return this.requestJson('/api/workspace', {
       method: 'POST',
       body: JSON.stringify({ rootPath })
     });
+  }
+
+  async navigateUp(): Promise<{
+    snapshot: WorkspaceSnapshot;
+    navigation?: WorkspaceNavigationState;
+  }> {
+    return this.requestJson('/api/workspace/up', { method: 'POST', body: '{}' });
   }
 
   async triggerRefresh(): Promise<{ snapshot: WorkspaceSnapshot }> {

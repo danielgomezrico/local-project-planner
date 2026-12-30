@@ -4,6 +4,7 @@ import {
   type DiscoveredAgentSession,
   type RealtimeTransitionEvent,
   type ServerPushMessage,
+  type WorkspaceNavigationState,
   type WorkspaceSnapshot
 } from '@beads-viz/shared';
 import {
@@ -29,6 +30,7 @@ import { TopBlueprintBar } from './components/TopBlueprintBar.js';
 
 const realtimeClient = new BrowserRealtimeClient();
 const layoutEngine = new ElkHierarchicalLayoutEngine();
+const LAST_PATH_STORAGE_KEY = 'beads-viz:lastRootPath';
 
 function readInitialUrlParam(key: string, fallback: string): string {
   const params = new URLSearchParams(window.location.search);
@@ -37,6 +39,8 @@ function readInitialUrlParam(key: string, fallback: string): string {
 
 export function App() {
   const [snapshot, setSnapshot] = useState<WorkspaceSnapshot | null>(null);
+  const [navigation, setNavigation] = useState<WorkspaceNavigationState | null>(null);
+  const [historyStack, setHistoryStack] = useState<string[]>([]);
   const [recentEvents, setRecentEvents] = useState<RealtimeTransitionEvent[]>([]);
   const [connection, setConnection] = useState<ConnectionState>('connecting');
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -81,7 +85,17 @@ export function App() {
     if (msg.type === 'snapshot.full') {
       setSnapshot(msg.snapshot);
       setRecentEvents(msg.recentEvents);
+      if (msg.navigation) setNavigation(msg.navigation);
+      try {
+        window.localStorage.setItem(LAST_PATH_STORAGE_KEY, msg.snapshot.rootPath);
+      } catch {
+        // ignore storage restrictions
+      }
       setLoadError(null);
+      return;
+    }
+    if (msg.type === 'workspace.nav') {
+      setNavigation(msg.navigation);
       return;
     }
     if (msg.type === 'snapshot.update') {
@@ -150,6 +164,12 @@ export function App() {
       .then((res) => {
         setSnapshot(res.snapshot);
         setRecentEvents(res.recentEvents);
+        if (res.navigation) setNavigation(res.navigation);
+        try {
+          window.localStorage.setItem(LAST_PATH_STORAGE_KEY, res.snapshot.rootPath);
+        } catch {
+          // ignore
+        }
       })
       .catch((err: unknown) => {
         setLoadError(err instanceof Error ? err.message : 'Unable to reach Beads Visualizer daemon');
@@ -187,22 +207,47 @@ export function App() {
       });
   }, [snapshot, collapsedIds, visibleProjectIds, searchQuery, statusFilter]);
 
-  const handleSwitchWorkspace = useCallback(async (rootPath: string) => {
-    setIsSwitching(true);
-    setLoadError(null);
-    try {
-      const res = await realtimeClient.switchWorkspace(rootPath);
-      setSnapshot(res.snapshot);
-      setSelectedUids(new Set());
-      setInspectedUid(null);
-      setVisibleProjectIds(new Set());
-      setCollapsedIds(new Set());
-    } catch (err) {
-      setLoadError(err instanceof Error ? err.message : 'Failed to load workspace');
-    } finally {
-      setIsSwitching(false);
-    }
-  }, []);
+  const handleSwitchWorkspace = useCallback(
+    async (rootPath: string, pushHistory = true) => {
+      setIsSwitching(true);
+      setLoadError(null);
+      const previousPath = snapshot?.rootPath;
+      try {
+        const res = await realtimeClient.switchWorkspace(rootPath);
+        if (pushHistory && previousPath && previousPath !== res.snapshot.rootPath) {
+          setHistoryStack((prev) => [...prev.slice(-19), previousPath]);
+        }
+        setSnapshot(res.snapshot);
+        if (res.navigation) setNavigation(res.navigation);
+        try {
+          window.localStorage.setItem(LAST_PATH_STORAGE_KEY, res.snapshot.rootPath);
+        } catch {
+          // ignore
+        }
+        setSelectedUids(new Set());
+        setInspectedUid(null);
+        setVisibleProjectIds(new Set());
+        setCollapsedIds(new Set());
+      } catch (err) {
+        setLoadError(err instanceof Error ? err.message : 'Failed to load workspace');
+      } finally {
+        setIsSwitching(false);
+      }
+    },
+    [snapshot?.rootPath]
+  );
+
+  const handleNavigateUp = useCallback(async () => {
+    if (!navigation?.parentPath) return;
+    await handleSwitchWorkspace(navigation.parentPath, true);
+  }, [navigation?.parentPath, handleSwitchWorkspace]);
+
+  const handleNavigateBack = useCallback(async () => {
+    if (historyStack.length === 0) return;
+    const prevPath = historyStack[historyStack.length - 1];
+    setHistoryStack((prev) => prev.slice(0, -1));
+    await handleSwitchWorkspace(prevPath, false);
+  }, [historyStack, handleSwitchWorkspace]);
 
   const handleToggleCollapse = useCallback((nodeId: string) => {
     setCollapsedIds((prev) => {
@@ -335,6 +380,8 @@ export function App() {
     <div className="app-shell">
       <TopBlueprintBar
         snapshot={snapshot}
+        navigation={navigation}
+        canGoBack={historyStack.length > 0}
         connection={connection}
         lens={lens}
         searchQuery={searchQuery}
@@ -342,7 +389,9 @@ export function App() {
         visibleProjectIds={visibleProjectIds}
         chatOpen={chatOpen}
         isSwitching={isSwitching}
-        onSwitchWorkspace={handleSwitchWorkspace}
+        onSwitchWorkspace={(p) => void handleSwitchWorkspace(p, true)}
+        onNavigateUp={() => void handleNavigateUp()}
+        onNavigateBack={() => void handleNavigateBack()}
         onRefresh={() => void realtimeClient.triggerRefresh()}
         onChangeLens={setLens}
         onChangeSearch={setSearchQuery}
@@ -399,6 +448,7 @@ export function App() {
               focusedUid={focusedUid}
               onSelectNode={handleSelectNode}
               onSelectProject={handleSelectProject}
+              onOpenProjectFolder={(p) => void handleSwitchWorkspace(p, true)}
               onToggleCollapse={handleToggleCollapse}
               onClearSelection={() => {
                 setSelectedUids(new Set());

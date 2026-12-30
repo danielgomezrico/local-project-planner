@@ -18,7 +18,7 @@ body,
 
 .app-shell {
   display: grid;
-  grid-template-rows: auto auto 1fr;
+  grid-template-rows: auto auto auto 1fr;
   height: 100vh;
   overflow: hidden;
   background: var(--color-paper);
@@ -161,6 +161,66 @@ body,
   background: var(--color-paper-2);
   border-color: var(--color-rule);
   transform: none;
+}
+
+/* Directory Breadcrumb Bar */
+.path-nav-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-sm);
+  padding: var(--space-2xs) var(--space-md);
+  border-bottom: var(--rule-hair) solid var(--color-rule);
+  background: var(--color-paper);
+  min-width: 0;
+}
+
+.breadcrumb-trail {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3xs);
+  overflow-x: auto;
+  min-width: 0;
+}
+
+.breadcrumb-item {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-3xs);
+  flex-shrink: 0;
+}
+
+.breadcrumb-sep {
+  color: var(--color-muted);
+  font-family: var(--font-outlier);
+  font-size: var(--text-xs);
+}
+
+.breadcrumb-seg {
+  padding: var(--space-3xs) var(--space-xs);
+  border: var(--rule-hair) solid transparent;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--color-ink-2);
+  font-family: var(--font-outlier);
+  font-size: var(--text-xs);
+  cursor: pointer;
+  transition:
+    background-color var(--dur-micro) var(--ease-out),
+    border-color var(--dur-micro) var(--ease-out),
+    color var(--dur-micro) var(--ease-out);
+}
+
+.breadcrumb-seg:hover:not(:disabled) {
+  background: var(--color-paper-2);
+  border-color: var(--color-rule);
+  color: var(--color-accent-deep);
+}
+
+.breadcrumb-seg.is-current {
+  color: var(--color-ink);
+  font-weight: 500;
+  cursor: default;
 }
 
 /* Sub-toolbar: Lenses, Filters, Metrics */

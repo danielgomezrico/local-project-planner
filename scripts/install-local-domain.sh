@@ -82,6 +82,7 @@ cat > "$PLIST_PATH" <<EOF
   <array>
     <string>${NODE_BIN}</string>
     <string>${REPO_DIR}/packages/server/dist/cli.js</string>
+    <string>--default-workspace</string>
     <string>${WORKSPACE}</string>
     <string>--host</string>
     <string>${HOST}</string>

@@ -188,9 +188,27 @@ export interface ChatStreamChunk {
   timestamp: string;
 }
 
+export interface PathBreadcrumb {
+  label: string;
+  path: string;
+}
+
+export interface WorkspaceNavigationState {
+  currentPath: string;
+  parentPath: string | null;
+  breadcrumbs: PathBreadcrumb[];
+  recentPaths: string[];
+}
+
 export type ServerPushMessage =
-  | { type: 'snapshot.full'; snapshot: WorkspaceSnapshot; recentEvents: RealtimeTransitionEvent[] }
+  | {
+      type: 'snapshot.full';
+      snapshot: WorkspaceSnapshot;
+      recentEvents: RealtimeTransitionEvent[];
+      navigation?: WorkspaceNavigationState;
+    }
   | { type: 'snapshot.update'; snapshot: WorkspaceSnapshot; events: RealtimeTransitionEvent[] }
+  | { type: 'workspace.nav'; navigation: WorkspaceNavigationState }
   | { type: 'chat.chunk'; chunk: ChatStreamChunk }
   | { type: 'sessions.list'; sessions: DiscoveredAgentSession[]; availability: { agy: boolean; claude: boolean } };
 

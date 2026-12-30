@@ -6,8 +6,14 @@ import { startVisualizerServer } from './server.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
-function parseArgs(argv: string[]): { rootPath: string; port: number; host: string } {
-  let rootPath = process.cwd();
+function parseArgs(argv: string[]): {
+  rootPath: string;
+  rememberLastWorkspace: boolean;
+  port: number;
+  host: string;
+} {
+  let explicitPath: string | undefined;
+  let defaultWorkspace = process.cwd();
   let port = Number(process.env.PORT ?? 4310);
   let host = process.env.HOST ?? '127.0.0.1';
 
@@ -17,27 +23,37 @@ function parseArgs(argv: string[]): { rootPath: string; port: number; host: stri
       port = Number(argv[++i] ?? port);
     } else if (arg === '--host') {
       host = argv[++i] ?? host;
+    } else if (arg === '--default-workspace') {
+      defaultWorkspace = path.resolve(argv[++i] ?? defaultWorkspace);
     } else if (!arg.startsWith('-')) {
-      rootPath = path.resolve(arg);
+      explicitPath = path.resolve(arg);
     }
   }
 
-  return { rootPath, port, host };
+  return {
+    rootPath: explicitPath ?? defaultWorkspace,
+    rememberLastWorkspace: !explicitPath,
+    port,
+    host
+  };
 }
 
 async function main() {
-  const { rootPath, port, host } = parseArgs(process.argv.slice(2));
+  const { rootPath, rememberLastWorkspace, port, host } = parseArgs(process.argv.slice(2));
   const candidateWebDist = path.resolve(__dirname, '../../web/dist');
   const staticDir = fs.existsSync(candidateWebDist) ? candidateWebDist : undefined;
 
   const running = await startVisualizerServer({
     rootPath,
+    rememberLastWorkspace,
     host,
     port,
     staticDir
   });
 
-  process.stdout.write(`Beads Visualizer listening on ${running.url}\nWatching: ${rootPath}\n`);
+  process.stdout.write(
+    `Beads Visualizer listening on ${running.url}\nWatching: ${running.monitor.getRootPath()}\n`
+  );
 
   const shutdown = async () => {
     await running.stop();
