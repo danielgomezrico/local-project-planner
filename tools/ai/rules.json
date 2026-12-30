@@ -33,7 +33,7 @@
       "limit": 0,
       "probe": {
         "bad": { ".beads/issues.jsonl": { "append": "{\"id\":\"bv-probe\",\"title\":\"Unlinked task\",\"status\":\"open\",\"issue_type\":\"task\",\"priority\":2}\n" } },
-        "good": { ".beads/issues.jsonl": { "append": "{\"id\":\"bv-probe\",\"title\":\"Linked task\",\"status\":\"open\",\"issue_type\":\"task\",\"priority\":2,\"spec_id\":\"architecture.md#third-party-adapter-isolation\"}\n" } }
+        "good": { ".beads/issues.jsonl": { "append": "{\"id\":\"bv-probe\",\"title\":\"Linked task\",\"status\":\"open\",\"issue_type\":\"task\",\"priority\":2,\"spec_id\":\"docs/specs/architecture.md#third-party-adapter-isolation\"}\n" } }
       },
       "tool": { "name": "bd", "version": "installed", "latest": "echo installed", "installed": "bd --version | head -n 1" },
       "sources": [{ "from": "docs/specs/tasks.md", "read": "2026-12-30" }],
@@ -141,6 +141,7 @@
       "statement": "Keep Biome lint rules and strict TypeScript type checks passing with zero errors.",
       "why": "Catches type errors, unused code, unsafe any, and accessibility defects before runtime.",
       "command": "pnpm exec biome lint && pnpm typecheck",
+      "finding": "lint/|error TS",
       "ok_codes": [0, 1, 2],
       "uses": ["biome.json", "tsconfig.base.json", "packages/shared/tsconfig.json", "packages/server/tsconfig.json", "packages/web/tsconfig.json"],
       "quick": "pnpm exec biome lint {files}",

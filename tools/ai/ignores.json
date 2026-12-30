@@ -29,6 +29,7 @@
     },
     "gitnexus": {
       "lists": "python3 tools/ai/graph_files.py",
+      "when": "test -r \"$HOME/.gitnexus/registry.json\"",
       "only": ["packages/*.ts", "packages/*.tsx"],
       "may_miss": {
         "packages/*/test/*": "Test files are indexed selectively by GitNexus"
