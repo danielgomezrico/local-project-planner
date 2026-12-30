@@ -1,0 +1,16 @@
+{
+  "layers": "tools/ai/layers.json",
+  "slices": {
+    "cli-server": ["packages/server/src/cli.ts", "packages/server/src/index.ts", "packages/server/src/server.ts"],
+    "web-workbench": ["packages/web/src/main.tsx", "packages/web/src/App.tsx", "packages/web/vite.config.ts"]
+  },
+  "outside": {
+    "tools/ai/*": "AI rule, spec, ignore, and verification engines, not product source",
+    "scripts/*": "Shell lifecycle and 1Password wrapper scripts",
+    "config/*": "Variable registry and vault metadata",
+    "packages/*/test/*": "Automated unit, property, boundary, and E2E test suites"
+  },
+  "not_real": {},
+  "judged": {},
+  "steps": []
+}
