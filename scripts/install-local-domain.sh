@@ -15,6 +15,21 @@ NODE_BIN="$(command -v node)"
 UID_NUM="$(id -u)"
 
 # 1. Map both IPv4 and IPv6 in /etc/hosts to avoid macOS mDNS 5s timeout on .local names
+# Repair any previously glued line where /etc/hosts lacked a trailing newline
+if grep -Eq "[^[:space:]]127\.0\.0\.1[[:space:]]+${DOMAIN}\b" /etc/hosts; then
+  echo "Repairing glued ${DOMAIN} entry in /etc/hosts (requires sudo)..."
+  sudo awk -v dom="$DOMAIN" '{
+    idx = index($0, "127.0.0.1 " dom)
+    if (idx > 1) {
+      print substr($0, 1, idx - 1)
+      print substr($0, idx)
+    } else {
+      print
+    }
+  }' /etc/hosts | sudo tee /etc/hosts.tmp >/dev/null
+  sudo mv /etc/hosts.tmp /etc/hosts
+fi
+
 NEED_V4=0
 NEED_V6=0
 grep -Eq "^127\.0\.0\.1[[:space:]].*\b${DOMAIN}\b" /etc/hosts || NEED_V4=1
@@ -22,13 +37,18 @@ grep -Eq "^::1[[:space:]].*\b${DOMAIN}\b" /etc/hosts || NEED_V6=1
 
 if [[ "$NEED_V4" -eq 1 || "$NEED_V6" -eq 1 ]]; then
   echo "Adding ${DOMAIN} to /etc/hosts (requires sudo)..."
+  # Ensure /etc/hosts ends with a newline before appending
+  if [[ -s /etc/hosts ]] && [[ -n "$(tail -c 1 /etc/hosts)" ]]; then
+    printf "\n" | sudo tee -a /etc/hosts >/dev/null
+  fi
   {
     [[ "$NEED_V4" -eq 1 ]] && printf "127.0.0.1 %s\n" "$DOMAIN"
     [[ "$NEED_V6" -eq 1 ]] && printf "::1 %s\n" "$DOMAIN"
   } | sudo tee -a /etc/hosts >/dev/null
-  sudo dscacheutil -flushcache || true
-  sudo killall -HUP mDNSResponder 2>/dev/null || true
 fi
+
+sudo dscacheutil -flushcache || true
+sudo killall -HUP mDNSResponder 2>/dev/null || true
 
 # 2. Forward loopback port 80 -> PORT via macOS pf anchor so http://tasks.local works without a port
 if [[ "$(uname -s)" == "Darwin" ]]; then

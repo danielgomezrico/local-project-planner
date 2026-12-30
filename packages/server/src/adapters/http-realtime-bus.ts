@@ -32,6 +32,7 @@ const MIME_TYPES: Record<string, string> = {
 
 export class NodeHttpRealtimeServer implements HttpRealtimeServerPort {
   private server: http.Server | null = null;
+  private ipv6Server: http.Server | null = null;
   private wss: WebSocketServer | null = null;
   private clients = new Set<WebSocket>();
 
@@ -48,7 +49,7 @@ export class NodeHttpRealtimeServer implements HttpRealtimeServerPort {
       void this.handleHttp(req, res);
     });
 
-    this.wss = new WebSocketServer({ server: this.server, path: '/ws' });
+    this.wss = new WebSocketServer({ noServer: true });
     this.wss.on('connection', (ws) => {
       this.clients.add(ws);
       const send = (msg: ServerPushMessage) => {
@@ -62,7 +63,21 @@ export class NodeHttpRealtimeServer implements HttpRealtimeServerPort {
       });
     });
 
-    return new Promise((resolve, reject) => {
+    const attachUpgrade = (srv: http.Server) => {
+      srv.on('upgrade', (req, socket, head) => {
+        const parsed = new URL(req.url ?? '/', 'http://127.0.0.1');
+        if (parsed.pathname !== '/ws' || !this.wss) {
+          socket.destroy();
+          return;
+        }
+        this.wss.handleUpgrade(req, socket, head, (ws) => {
+          this.wss!.emit('connection', ws, req);
+        });
+      });
+    };
+    attachUpgrade(this.server);
+
+    const bound = await new Promise<{ host: string; port: number }>((resolve, reject) => {
       this.server!.once('error', reject);
       this.server!.listen(port, host, () => {
         const addr = this.server!.address();
@@ -70,6 +85,23 @@ export class NodeHttpRealtimeServer implements HttpRealtimeServerPort {
         resolve({ host, port: boundPort });
       });
     });
+
+    // Also bind ::1 loopback when listening on 127.0.0.1 so IPv6 hosts entries (::1 tasks.local) connect cleanly
+    if (host === '127.0.0.1' && bound.port > 0) {
+      const v6 = http.createServer((req, res) => {
+        void this.handleHttp(req, res);
+      });
+      attachUpgrade(v6);
+      await new Promise<void>((resolve) => {
+        v6.once('error', () => resolve());
+        v6.listen(bound.port, '::1', () => {
+          this.ipv6Server = v6;
+          resolve();
+        });
+      });
+    }
+
+    return bound;
   }
 
   async stop(): Promise<void> {
@@ -80,6 +112,10 @@ export class NodeHttpRealtimeServer implements HttpRealtimeServerPort {
     if (this.wss) {
       await new Promise<void>((resolve) => this.wss!.close(() => resolve()));
       this.wss = null;
+    }
+    if (this.ipv6Server) {
+      await new Promise<void>((resolve) => this.ipv6Server!.close(() => resolve()));
+      this.ipv6Server = null;
     }
     if (this.server) {
       await new Promise<void>((resolve) => this.server!.close(() => resolve()));
