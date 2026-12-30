@@ -60,6 +60,8 @@ A Makefile in the root is the only door to the project. Each command is <thing>_
 
 Every process of the project is one command that an agent can run from start to end: setup of a new machine, run, build, tests, data migration, dependency updates, release, deploy, rollback, logs. No prompt, no step by hand, safe to run twice, exit code 0 only when it worked, and the last lines say what happened.
 
+- **automated-processes-makefile** (checked by a tool): Keep setup, build, run, install, test, and clean automated as non-interactive Makefile targets. Why: Every lifecycle process must be reproducible by an agent without manual steps.
+
 ## managed-variables
 
 Every environment variable and key comes from a variable manager: the one that the project uses, else 1Password. The repository holds only names and references. One script starts the process with its values, through a service account and with nobody to approve, and no agent sees one. One list in the repository names each variable, what it is for and where it lives.
@@ -93,6 +95,8 @@ Git, search, the code graph and each other tool that lists the files for an agen
 ## fast-feedback
 
 make check checks everything and make check_quick only the changed files. Hooks and CI run them. Each message says how to fix the problem.
+
+- **fast-feedback-hooks-and-ci** (checked by a tool): Wire make check into .githooks/pre-push and .github/workflows/ci.yml and expose make check_quick. Why: Checks run automatically on every edit, push, and pull request.
 
 ## one-format
 
@@ -206,6 +210,21 @@ Each third-party library, and each platform interface for network, storage and n
 
 Any code gets the instance it needs from one dependency injection container, a library or framework of the stack, and a test replaces any instance in one line. Everything is wired in one place.
 
+- **di-container-wiring** (checked by a tool): Construct adapters only in wiring/ and resolve them from ServiceContainer so tests can override any dependency in one line. Why: Eliminates module-level singletons and keeps components testable in isolation.
+
+  Wrong, `packages/web/src/components/probe_di.ts`:
+
+  ```ts
+  import { BrowserRealtimeClient } from "../adapters/realtime-client-adapter.js";
+  export const c = new BrowserRealtimeClient();
+  ```
+
+  Right, `packages/web/src/components/probe_di.ts`:
+
+  ```ts
+  export const c = "resolved-from-container";
+  ```
+
 ## short-logger
 
 One logger of ours, called by bare name from anywhere: d(...) for debug, w(...) for warning, e(...) for error. No class or object before the name. Where the lines go is decided in one place.
@@ -241,6 +260,8 @@ All product events go through one analytics abstraction with typed events. It se
 
 All errors, crashes and performance signals go through one monitoring abstraction. It sends to a list of services that share one interface; attaching or detaching a service is one line in the wiring. A service that fails never breaks the app or the other services.
 
+- **detachable-monitoring-contract** (checked by a tool): Route errors through reportError/MonitoringSink so attaching or detaching a sink is one line and failing sinks never break callers. Why: Guarantees fault-isolated observability across sinks.
+
 ## small-changes
 
 A usual change stays in few files, and an agent can read all that it needs for it in one go.
@@ -257,9 +278,28 @@ A usual change stays in few files, and an agent can read all that it needs for i
 
 Test data comes from Object Mothers. A test states only the values that it asserts on.
 
+- **object-mothers-contract** (checked by a tool): Build domain test fixtures via WorkspaceMother so tests state only the fields under assertion. Why: Keeps tests concise and resilient to domain model evolution.
+
 ## one-subject
 
 One subject factory in each test file builds the code under test with its fakes.
+
+- **one-subject-factory** (checked by a tool): Define one subject(...) factory per test file to construct the code under test with its fakes. Why: Centralizes test setup so constructor changes edit one function per test file.
+
+  Wrong, `packages/shared/test/probe_subj.test.ts`:
+
+  ```ts
+  import { it } from "vitest";
+  it("x", () => {});
+  ```
+
+  Right, `packages/shared/test/probe_subj.test.ts`:
+
+  ```ts
+  import { it } from "vitest";
+  function subject() { return 1; }
+  it("x", () => { subject(); });
+  ```
 
 ## no-sleeps
 
@@ -282,6 +322,8 @@ No test waits on real time, ever. Async code runs on simulated time that the tes
 ## property-tests
 
 Pure rules have property-based tests, each with one concrete example as anchor. Generators live in the mothers.
+
+- **property-tests-on-pure-rules** (checked by a tool): Cover pure domain rules with fast-check property-based tests and a concrete anchor example. Why: Finds edge cases in DAG analytics that hand-written examples miss.
 
 ## tests-catch-regressions
 
@@ -307,22 +349,48 @@ Tests fail when behavior breaks. Changed code is checked by breaking it on purpo
 
 Unit tests give an answer in seconds. The runner is the fastest living one of the stack: warm workers, incremental compile, all cores, failed tests first, only the affected tests on request.
 
+- **fast-unit-test-budget** (checked by a tool): Keep make test_unit fast (under 10s) by excluding slow external-process integration tests from the unit target. Why: Sub-second feedback lets agents iterate and verify on every edit.
+
+  Wrong, `packages/shared/test/probe_fail.test.ts`:
+
+  ```ts
+  import { expect, it } from "vitest";
+  it("fails", () => { expect(1).toBe(2); });
+  ```
+
+  Right, `packages/shared/test/probe_fail.test.ts`:
+
+  ```ts
+  import { expect, it } from "vitest";
+  it("passes", () => { expect(1).toBe(1); });
+  ```
+
 ## ui-robots
 
 End-to-end scenarios speak the language of the user through robots. Only robots know the screen.
+
+- **e2e-uses-robots** (checked by a tool): Write E2E scenarios in user language through VisualizerRobot rather than raw transport or selector calls. Why: Decouples scenarios from UI/transport mechanics.
 
 ## two-e2e-modes
 
 The same end-to-end scenarios run against a mocked backend and against a real one, chosen by one switch.
 
+- **dual-mode-e2e-switch** (checked by a tool): Run the same E2E scenarios against mock (make test_e2e) and real (make test_e2e_real) backends via E2E_MODE. Why: Proves mock and real implementations honor the same behavior.
+
 ## light-e2e
 
 End-to-end tests run with no window: a headless browser, a headless emulator or a plain process. Several runs work at the same time, each with its own port, data and session.
+
+- **light-parallel-e2e** (checked by a tool): Run E2E headless on ephemeral port: 0 with isolated mkdtemp state so parallel runs never collide. Why: Allows concurrent agent test runs without port or file contention.
 
 ## efficient-wire
 
 Client and backend exchange the fewest bytes and round trips, over a typed contract. The format is chosen by measuring the real payloads of this product.
 
+- **wire-payload-budget** (checked by a tool): Keep serialized and gzipped multi-project snapshot payloads within the measured wire budget. Why: Prevents payload bloat across WebSocket snapshot pushes.
+
 ## true-instructions
 
 The instruction files of agents hold only commands, prohibitions and surprises, and all of it is true.
+
+- **verified-agent-instructions** (checked by a tool): Keep CLAUDE.md and AGENTS.md minimal and verified so every named file path and make target exists. Why: Stale instruction files mislead agents and waste context tokens.

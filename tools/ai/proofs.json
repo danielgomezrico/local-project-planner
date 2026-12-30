@@ -1,0 +1,18 @@
+{
+  "bare-short-logger": "535ee6a1a531a77c",
+  "biome-format": "508467208171f968",
+  "biome-lint-and-tsc": "882213c4c40797db",
+  "decisions-specs-check": "b3a05e929a7a6341",
+  "makefile-only-door": "3d03342b1903e768",
+  "managed-variables-and-vault": "cbf8ac2055c1217b",
+  "max-file-lines": "4b19a8bca23cb8a5",
+  "no-code-comments": "b917057ebdc1f0da",
+  "no-skipped-or-focused-tests": "46fec71e2d03b26e",
+  "no-sleeps-in-tests": "43cbc1bf73f4e40a",
+  "no-suppressions": "5a3bcf104fe8f668",
+  "project-vault-scoping": "774e41ff1ba89283",
+  "readers-see-source": "62ab8dec7eba2127",
+  "strict-layer-boundaries": "3c6ed21666d1a25f",
+  "tasks-linked-to-specs": "4334d29668e06a77",
+  "wrapped-third-party-deps": "225236b37a833edf"
+}
