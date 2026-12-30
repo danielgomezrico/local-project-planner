@@ -71,9 +71,7 @@ lint_ignores: ## verify all file readers see source and hide bulk/secrets
 lint: lint_rules lint_specs lint_ignores ## run all static, rule, spec, and ignore checks
 
 test_unit: ## run fast unit, property, and boundary tests
-	pnpm --dir packages/shared exec vitest run
-	pnpm --dir packages/server exec vitest run test/agent-sessions.test.ts test/workspace-history-store.test.ts
-	pnpm --dir packages/web exec vitest run
+	./node_modules/.bin/vitest run packages/shared/test packages/server/test/agent-sessions.test.ts packages/server/test/workspace-history-store.test.ts packages/web/test
 
 test_e2e: ## run headless E2E scenarios in mock mode
 	E2E_MODE=mock pnpm --dir packages/server exec vitest run test/e2e/scenarios.e2e.test.ts
