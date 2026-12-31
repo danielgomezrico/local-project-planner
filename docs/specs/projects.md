@@ -96,6 +96,16 @@ The guide of the file is [CALLSIGN](../CALLSIGN.md): its keys, how to pick a sta
 - **How**: A test runs each YAML sample of the guide through `beads-viz project check`, so the guide and the schema cannot differ.
 - **How much**: One page to keep. A new key changes the schema and the guide in one commit.
 
+### An address on acme is internal
+
+- **What**: A deployment on a domain of acme or on a default address of Cloudflare gives the status `internal`, also when it is open to everybody.
+- **Why**: Such an address is a place to show the work. Six projects said `prod` with only that, and the list did not show which products have a real home.
+- **Who**: Dan, 2026-12-31.
+- **When**: 2026-12-31, accepted
+- **Where**: `docs/CALLSIGN.md`
+- **How**: The guide has the rule in "Pick the status". A domain of its own or a public page in a store makes it `beta` or `prod`.
+- **How much**: A project changes its status when it moves to its own domain, in the same commit.
+
 ### A project behind a link is a project
 
 - **What**: The scan follows links. A project that is found twice is listed once, by its real folder, else by its shortest path.

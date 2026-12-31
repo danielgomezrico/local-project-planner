@@ -64,6 +64,8 @@ Take the first line that is true, from the top:
 4. `wip`: it is being built, and nobody can use it yet.
 5. `idea`: nothing is built.
 
+**The address can lower it.** A place on a domain of acme (`acme.app`, `*.acme.workers.dev`) or on a default address of Cloudflare (`*.workers.dev`, `*.pages.dev`) is `internal`, also when everybody can open it. It becomes `beta` or `prod` with a domain of its own. The same goes for a build on an internal track of a store, such as TestFlight for the team.
+
 The status of the project is the status of its most advanced platform. Waiting for the review of a store is `wip`.
 
 ## Write it
