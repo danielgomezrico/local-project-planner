@@ -1,12 +1,12 @@
 # Project outline
 
-The web page shows one project at a time. The outline of its tickets is the main view; a board and the dependency chains show the same project in other forms.
+The web page shows one project at a time. The Overview says what it is and how far it is; the outline of its tickets, a board and the dependency chains show the same project in other forms. The first page lists all projects.
 
 ## Decisions
 
 ### One project on screen at a time
 
-- **What**: The page opens one project; no canvas draws all projects together.
+- **What**: Tickets show for one project at a time; no canvas draws all projects together. [The first page](projects.md#the-first-page-compares-the-projects) lists the projects without their tickets.
 - **Why**: One canvas with 22 projects and 1,191 tickets, 859 of them closed, made it impossible to tell projects apart or follow a hierarchy.
 - **Who**: dan, the reader of the page.
 - **When**: 2026-12-31, accepted
@@ -51,5 +51,5 @@ The web page shows one project at a time. The outline of its tickets is the main
 - **Who**: dan
 - **When**: 2026-12-31, accepted
 - **Where**: `packages/shared/src/page-address.ts` (`Page`, `parseAddress`, `formatAddress`), `packages/web/src/use-address.ts` (`useAddress`), `tools/ai/check_router.py` (`main`), `tools/ai/rules.json`
-- **How**: `Page` is a union, so a project page without its project does not compile. An address without a project opens the last one. All of it is after the `#`: [tickets never leave the computer](published-page.md#tickets-never-leave-the-computer).
+- **How**: `Page` is a union, so a project page without its project does not compile. An address without a project opens the list of all projects. All of it is after the `#`: [tickets never leave the computer](published-page.md#tickets-never-leave-the-computer).
 - **How much**: Two small files, no router library. The filters are not in the address.

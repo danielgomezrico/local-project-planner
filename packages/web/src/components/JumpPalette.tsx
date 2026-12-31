@@ -1,5 +1,6 @@
 import {
   type JumpResult,
+  projectTitle,
   searchJumpTargets,
   type TicketIndex,
   ticketState
@@ -82,8 +83,10 @@ export function JumpPalette({ index, currentProjectId, onPick, onClose }: JumpPa
               ) : (
                 <StateIcon state={ticketState(result.item)} />
               )}
-              <span>{result.kind === 'project' ? result.project.name : result.item.title}</span>
-              <small>{result.kind === 'project' ? 'Project' : result.project.name}</small>
+              <span>
+                {result.kind === 'project' ? projectTitle(result.project) : result.item.title}
+              </span>
+              <small>{result.kind === 'project' ? 'Project' : projectTitle(result.project)}</small>
             </button>
           ))}
         </div>

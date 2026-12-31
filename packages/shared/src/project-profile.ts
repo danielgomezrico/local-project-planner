@@ -70,6 +70,12 @@ export function checkProfile(content: unknown): ProfileRead {
     : { state: 'bad', error: result.error };
 }
 
-export function projectTitle(project: { name: string; profile?: ProjectProfile }): string {
+type Titled = { name: string; profile?: ProjectProfile };
+
+export function projectTitle(project: Titled): string {
   return project.profile?.name ?? project.name;
+}
+
+export function compareProjects(a: Titled, b: Titled): number {
+  return projectTitle(a).localeCompare(projectTitle(b));
 }

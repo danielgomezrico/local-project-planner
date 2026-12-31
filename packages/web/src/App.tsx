@@ -2,6 +2,7 @@ import {
   buildBoard,
   buildChains,
   buildOutline,
+  buildProjectProgress,
   buildTicketIndex,
   countStates,
   isContainer,
@@ -9,8 +10,9 @@ import {
   type Page,
   type ProjectView,
   projectTickets,
+  projectTitle,
   type ServiceContainer,
-  type TicketIndex
+  type WorkspaceSnapshot
 } from '@beads-viz/shared';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityList } from './components/ActivityList.js';
@@ -19,7 +21,9 @@ import { DependencyChains } from './components/DependencyChains.js';
 import { FolderMenu, shortPath } from './components/FolderMenu.js';
 import { JumpPalette } from './components/JumpPalette.js';
 import { type PanelTab, ProjectHeader } from './components/ProjectHeader.js';
+import { ProjectHome } from './components/ProjectHome.js';
 import { ProjectList } from './components/ProjectList.js';
+import { ProjectOverview } from './components/ProjectOverview.js';
 import { SidePanel } from './components/SidePanel.js';
 import { TicketBoard } from './components/TicketBoard.js';
 import { TicketDetails } from './components/TicketDetails.js';
@@ -31,19 +35,9 @@ import { useTicketOptions } from './use-ticket-options.js';
 import { useWorkspace } from './use-workspace.js';
 import { createAppContainer, REALTIME_CLIENT_TOKEN } from './wiring/app-container.js';
 
-const LAST_PROJECT_KEY = 'beads-viz:lastProject';
-
-function startProject(index: TicketIndex): string | null {
-  const last = window.localStorage.getItem(LAST_PROJECT_KEY);
-  if (last && index.projects.has(last)) return last;
-  const projects = [...index.projects.values()].filter((project) => !project.worktreeOf);
-  const first = projects.find((project) => index.itemsByProject.has(project.id)) ?? projects[0];
-  return first?.id ?? null;
-}
-
-function openedProject(page: Page, index: TicketIndex | null): string | null {
+function openedProject(page: Page, snapshot: WorkspaceSnapshot | null): string | null {
   if (page.name === 'project') return page.projectId;
-  return index && startProject(index);
+  return snapshot?.mode === 'single' ? (snapshot.projects[0]?.id ?? null) : null;
 }
 
 function ticketElement(uid: string): HTMLElement | null {
@@ -59,8 +53,9 @@ export function App({ container }: { container?: ServiceContainer } = {}) {
   const [page, navigate] = useAddress();
 
   const index = useMemo(() => snapshot && buildTicketIndex(snapshot), [snapshot]);
-  const projectId = openedProject(page, index);
-  const view = page.name === 'project' ? page.view : 'outline';
+  const projectId = openedProject(page, snapshot);
+  const isHome = page.name === 'home' && !projectId;
+  const view = page.name === 'project' ? page.view : 'overview';
   const ticketUid = page.name === 'project' ? page.ticketUid : undefined;
   const ticket = ticketUid ? index?.byUid.get(ticketUid) : undefined;
   const project = projectId ? index?.projects.get(projectId) : undefined;
@@ -72,10 +67,6 @@ export function App({ container }: { container?: ServiceContainer } = {}) {
   const [revealed, setRevealed] = useState<{ uid: string } | null>(null);
   const focusBeforeJump = useRef<Element | null>(null);
   const panelTab = chosenTab ?? (ticketUid ? 'details' : null);
-
-  useEffect(() => {
-    if (project) window.localStorage.setItem(LAST_PROJECT_KEY, project.id);
-  }, [project]);
 
   useEffect(() => {
     if (!revealed) return;
@@ -98,6 +89,12 @@ export function App({ container }: { container?: ServiceContainer } = {}) {
     goTo({ projectId: nextId, ticketUid: undefined });
   };
 
+  const openHome = () => {
+    setChosenTab(null);
+    setShowProjects(false);
+    navigate({ name: 'home' });
+  };
+
   const openTicket = (uid: string) => {
     setChosenTab(null);
     goTo({ ticketUid: uid });
@@ -107,6 +104,7 @@ export function App({ container }: { container?: ServiceContainer } = {}) {
     const item = index?.byUid.get(uid);
     if (!index || !item) return;
     const isInView = {
+      overview: false,
       outline: true,
       board: !isContainer(item),
       dependencies: index.waitsFor.has(uid) || index.unblocks.has(uid)
@@ -170,7 +168,7 @@ export function App({ container }: { container?: ServiceContainer } = {}) {
     const isOpened = await workspace.openFolder(path);
     if (isOpened) {
       setChosenTab(null);
-      navigate({ name: 'start' });
+      navigate({ name: 'home' });
     }
     return isOpened;
   };
@@ -197,11 +195,21 @@ export function App({ container }: { container?: ServiceContainer } = {}) {
         </Empty>
       );
     }
+    if (isHome) return <ProjectHome index={index} onOpenProject={openProject} />;
     if (!projectId || !project || !counts || !chains) {
       return (
         <Empty title="This project is not here">
           It is not in {shortPath(snapshot?.rootPath ?? '')}. Choose a project from the list.
         </Empty>
+      );
+    }
+    if (view === 'overview') {
+      return (
+        <ProjectOverview
+          project={project}
+          progress={buildProjectProgress(index, projectId)}
+          onOpenEpic={jumpTo}
+        />
       );
     }
     if (!hasItems) {
@@ -296,6 +304,8 @@ export function App({ container }: { container?: ServiceContainer } = {}) {
       <ProjectList
         index={index}
         currentProjectId={projectId}
+        isHome={isHome}
+        onOpenHome={openHome}
         onOpenProject={openProject}
         onJump={openJump}
         folderMenu={
@@ -318,10 +328,10 @@ export function App({ container }: { container?: ServiceContainer } = {}) {
       />
       <main>
         <ProjectHeader
-          name={project?.name ?? projectId ?? 'Beads Visualizer'}
+          name={isHome ? 'All projects' : project ? projectTitle(project) : (projectId ?? '')}
           project={project}
           counts={hasItems ? counts : null}
-          view={view}
+          view={isHome ? null : view}
           linkedCount={chains?.linkedCount ?? 0}
           panelTab={panelTab}
           contextCount={context.length}
@@ -329,7 +339,7 @@ export function App({ container }: { container?: ServiceContainer } = {}) {
           onTogglePanel={(tab) => (panelTab === tab ? closePanel() : setChosenTab(tab))}
           onOpenProjects={() => setShowProjects(true)}
         />
-        {hasItems && counts && view !== 'dependencies' && (
+        {hasItems && counts && (view === 'outline' || view === 'board') && (
           <TicketTools
             view={view}
             counts={counts}

@@ -68,3 +68,13 @@ links:
 - **Where**: `packages/server/src/project-commands.ts` (`runProjectCommand`), `packages/server/src/adapters/running-server.ts` (`fetchRunningSnapshot`)
 - **How**: `reportProjects` makes the same report from both snapshots.
 - **How much**: The server answers at once; a folder with 18 projects takes some seconds.
+
+### The first page compares the projects
+
+- **What**: An address without a project lists all projects by status, with their platforms, deployments and progress. A folder that is one project opens that project.
+- **Why**: The page opened the last project, so no place showed which projects are live, where, and what is left of each.
+- **Who**: dan
+- **When**: 2026-12-31, accepted
+- **Where**: `packages/web/src/components/ProjectHome.tsx` (`ProjectHome`), `packages/web/src/App.tsx` (`openedProject`), `packages/shared/src/page-address.ts` (`Page`)
+- **How**: The groups follow the order of `PROJECT_STATUSES`. A project with no file or a wrong file is in the last group with the reason. Worktree copies stay out.
+- **How much**: The last project is no longer remembered; Back and a saved link return to it.

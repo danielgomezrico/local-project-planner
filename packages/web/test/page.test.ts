@@ -1,10 +1,47 @@
 // @vitest-environment happy-dom
-import { emptyVisualHints, type WorkItemNode } from '@beads-viz/shared';
+import { emptyVisualHints, type ProjectProfile, type WorkItemNode } from '@beads-viz/shared';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { WorkspaceMother } from '../../shared/test/mothers/workspace-mother.js';
 import { PageRobot } from './robots/page-robot.js';
 
 const open: PageRobot[] = [];
+
+const details: ProjectProfile = {
+  name: 'Alpha shop',
+  status: 'prod',
+  platforms: { ios: 'wip' },
+  deployments: [
+    { name: 'Web', url: 'https://alpha.example/' },
+    { name: 'Staging', url: 'https://staging.alpha.example/' }
+  ]
+};
+
+function planned() {
+  const { projects, items } = workspace();
+  return WorkspaceMother.snapshot({
+    projects: [
+      { ...projects[0], profile: details },
+      { ...projects[1], profileError: 'status: Required' },
+      projects[2],
+      WorkspaceMother.project({
+        id: 'tea',
+        name: 'tea',
+        profile: { name: 'Tea clock', status: 'idea' }
+      }),
+      WorkspaceMother.project({ id: 'copy', name: 'copy', worktreeOf: 'alpha' })
+    ],
+    items: [
+      ...items,
+      WorkspaceMother.item({
+        id: 'a-9',
+        kind: 'epic',
+        title: 'Old site',
+        status: 'closed',
+        statusCategory: 'done'
+      })
+    ]
+  });
+}
 
 function workspace(change: Partial<WorkItemNode> = {}) {
   const ready = { ...emptyVisualHints(), isReadyFrontier: true };
@@ -30,8 +67,8 @@ function workspace(change: Partial<WorkItemNode> = {}) {
 
 const started = { status: 'in_progress', statusCategory: 'wip' } as const;
 
-async function subject(address = '/#project=alpha') {
-  const page = await PageRobot.open(workspace(), address);
+async function subject(address = '/#project=alpha&view=outline', snapshot = workspace()) {
+  const page = await PageRobot.open(snapshot, address);
   open.push(page);
   return page;
 }
@@ -101,12 +138,51 @@ describe('the page of one project', () => {
     expect(page.address).toContain('view=outline');
   });
 
-  it('returns to the last project when the address names none', async () => {
-    const first = await subject('/#project=beta');
-    await first.close();
-    open.pop();
-    const page = await subject('/');
-    expect(page.openProjectName).toBe('beta');
+  it('lists all projects by status when the address names none', async () => {
+    const page = await subject('/', planned());
+
+    expect(page.openProjectName).toBe('All projects');
+    expect(page.homeGroups()).toEqual({
+      Prod: ['alpha'],
+      Idea: ['tea'],
+      'No status yet': ['beta', 'broken']
+    });
+    expect(page.linksInView()).toEqual([
+      'https://alpha.example/',
+      'https://staging.alpha.example/'
+    ]);
+    expect(page.view.textContent).toContain('project.yaml is wrong. status: Required');
+
+    await page.clickButton('Alpha shop');
+    expect(page.address).toContain('project=alpha&view=overview');
+    await page.goBack();
+    expect(page.openProjectName).toBe('All projects');
+  });
+
+  it('opens the only project when the folder is one project', async () => {
+    const page = await subject('/', WorkspaceMother.snapshot());
+    expect(page.openProjectName).toBe('alpha');
+  });
+
+  it('shows the details and the epics of a project, and opens an epic in the outline', async () => {
+    const page = await subject('/#project=alpha', planned());
+
+    expect(page.openProjectName).toBe('Alpha shop');
+    expect(page.view.textContent).toContain('25% implemented');
+    expect(page.epics()).toEqual(['alpha:a-1', 'alpha:a-2']);
+    await page.clickButton('1 finished epic');
+    expect(page.epics()).toContain('alpha:a-9');
+
+    await page.clickEpic('alpha:a-2');
+    expect(page.address).toContain('view=outline');
+    expect(page.focusedTicket).toBe('alpha:a-2');
+    expect(page.shownTickets()).toContain('alpha:a-2.1');
+  });
+
+  it('shows an idea that has no tickets', async () => {
+    const page = await subject('/#project=tea', planned());
+    expect(page.openProjectName).toBe('Tea clock');
+    expect(page.view.textContent).toContain('No tickets yet');
   });
 
   it('jumps with the keyboard to a closed ticket of another project and shows it', async () => {

@@ -12,6 +12,7 @@ export {
   ArrowUp,
   Bot,
   ChevronRight,
+  ExternalLink,
   Folder,
   Menu,
   MessageSquare,

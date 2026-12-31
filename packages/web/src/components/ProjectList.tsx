@@ -1,8 +1,10 @@
 import {
+  compareProjects,
   countStates,
   openCount,
   type ProjectSummary,
   projectTickets,
+  projectTitle,
   type TicketIndex
 } from '@beads-viz/shared';
 import { type ReactNode, useState } from 'react';
@@ -14,6 +16,8 @@ export interface ProjectListProps {
   index: TicketIndex | null;
   currentProjectId: string | null;
   folderMenu: ReactNode;
+  isHome: boolean;
+  onOpenHome: () => void;
   onOpenProject: (projectId: string) => void;
   onJump: () => void;
 }
@@ -23,11 +27,13 @@ export function ProjectList(props: ProjectListProps) {
   const [openCopies, setOpenCopies] = useState<ReadonlySet<string>>(() => new Set());
   const [showEmpty, setShowEmpty] = useState(false);
 
-  const projects = [...(index?.projects.values() ?? [])];
+  const projects = [...(index?.projects.values() ?? [])].sort(compareProjects);
   const isMain = (project: ProjectSummary) => !project.worktreeOf;
   const hasTickets = (project: ProjectSummary) => Boolean(index?.itemsByProject.has(project.id));
-  const listed = projects.filter((project) => isMain(project) && hasTickets(project));
-  const empty = projects.filter((project) => isMain(project) && !hasTickets(project));
+  const isShown = (project: ProjectSummary) =>
+    hasTickets(project) || Boolean(project.profile ?? project.profileError);
+  const listed = projects.filter((project) => isMain(project) && isShown(project));
+  const empty = projects.filter((project) => isMain(project) && !isShown(project));
 
   const toggleCopies = (projectId: string) =>
     setOpenCopies((known) => {
@@ -54,6 +60,14 @@ export function ProjectList(props: ProjectListProps) {
         <Search size={14} aria-hidden="true" />
         Jump to a ticket
         <kbd>⌘K</kbd>
+      </button>
+      <button
+        type="button"
+        className="home-button"
+        aria-current={props.isHome ? 'page' : undefined}
+        onClick={props.onOpenHome}
+      >
+        All projects
       </button>
       <div className="projects__list">
         {!index &&
@@ -125,7 +139,7 @@ function ProjectEntry({ index, project, isCurrent, onOpen }: ProjectEntryProps) 
       onClick={onOpen}
     >
       <span className="project__name">
-        <span>{project.name}</span>
+        <span>{projectTitle(project)}</span>
         <em>{openCount(counts)} open</em>
       </span>
       <ProgressGlyph counts={counts} />
