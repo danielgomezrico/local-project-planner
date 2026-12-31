@@ -1,0 +1,101 @@
+import fs from 'node:fs/promises';
+import path from 'node:path';
+import {
+  PROGRESS_STAGE_NAMES,
+  PROGRESS_STAGES,
+  PROJECT_FILE,
+  type ProjectReport,
+  reportProjects,
+  type WorkspaceSnapshot
+} from '@beads-viz/shared';
+import { NodeProcessRunner } from './adapters/process-runner.js';
+import { fetchRunningSnapshot } from './adapters/running-server.js';
+import { BeadsCliTaskSource } from './adapters/task-sources/beads-cli-task-source.js';
+import { YamlProfileSource } from './adapters/yaml-profile-source.js';
+import { BeadsLiveMonitor } from './services/beads-live-monitor.js';
+
+export interface ProjectCommandContext {
+  print: (line: string) => void;
+  port: number;
+  readFolder?: (rootPath: string) => Promise<WorkspaceSnapshot>;
+}
+
+export async function runProjectCommand(
+  args: string[],
+  context: ProjectCommandContext
+): Promise<number | null> {
+  const [command, ...rest] = args;
+  const paths = rest.filter((arg) => !arg.startsWith('-'));
+  if (command === 'projects') {
+    await listProjects(paths[0], rest.includes('--json'), context);
+    return 0;
+  }
+  if (command === 'project') {
+    if (paths[0] === 'check') return checkProject(paths[1] ?? '.', context.print);
+    context.print('Use: beads-viz project check [folder]');
+    return 1;
+  }
+  return null;
+}
+
+async function listProjects(
+  folder: string | undefined,
+  asJson: boolean,
+  { print, port, readFolder = readFolderOnce }: ProjectCommandContext
+): Promise<void> {
+  const rootPath = path.resolve(folder ?? '.');
+  const running = await fetchRunningSnapshot(port);
+  const canUseRunning = running && (!folder || running.rootPath === rootPath);
+  const reports = reportProjects(canUseRunning ? running : await readFolder(rootPath));
+  if (asJson) print(JSON.stringify(reports, null, 2));
+  else for (const report of reports) print(lineOf(report));
+}
+
+function lineOf(report: ProjectReport): string {
+  const counts = PROGRESS_STAGES.map(
+    (stage) => `${report.tickets[stage]} ${PROGRESS_STAGE_NAMES[stage]}`
+  ).join(', ');
+  const progress =
+    report.percentImplemented === null ? 'no tickets' : `${report.percentImplemented}% (${counts})`;
+  const urls = (report.deployments ?? []).map((deployment) => deployment.url);
+  return [
+    `${report.name} [${report.status ?? 'no status'}]`,
+    progress,
+    ...urls,
+    ...report.problems
+  ].join(' | ');
+}
+
+async function checkProject(folder: string, print: (line: string) => void): Promise<number> {
+  const root = await folderOf(path.resolve(folder));
+  const read = await new YamlProfileSource().read(root);
+  const file = path.join(root, PROJECT_FILE);
+  if (read.state === 'good') {
+    print(`${file} is right: ${read.profile.name}, ${read.profile.status}`);
+    return 0;
+  }
+  print(read.state === 'missing' ? `${file} does not exist` : `${file} is wrong: ${read.error}`);
+  return 1;
+}
+
+async function folderOf(target: string): Promise<string> {
+  const isFile = await fs.stat(target).then(
+    (stat) => stat.isFile(),
+    () => false
+  );
+  return isFile ? path.dirname(target) : target;
+}
+
+async function readFolderOnce(rootPath: string): Promise<WorkspaceSnapshot> {
+  const monitor = new BeadsLiveMonitor({
+    rootPath,
+    taskSource: new BeadsCliTaskSource(new NodeProcessRunner()),
+    profileSource: new YamlProfileSource(),
+    fileWatcher: { watch: () => ({ close: async () => {} }) },
+    agentAdapters: [],
+    onUpdate: () => {}
+  });
+  const snapshot = await monitor.start();
+  await monitor.stop();
+  return snapshot;
+}

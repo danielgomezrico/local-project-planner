@@ -5,6 +5,7 @@ export * from './adapters/yaml-profile-source.js';
 export * from './ports/agent-session-port.js';
 export * from './ports/project-profile-port.js';
 export * from './ports/task-source-port.js';
+export * from './project-commands.js';
 export * from './server.js';
 export * from './services/beads-live-monitor.js';
 export * from './services/prompt-builder.js';
