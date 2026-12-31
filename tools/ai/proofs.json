@@ -1,4 +1,5 @@
 {
+  "automated-processes-makefile": "e1c50e6c1c4e56de",
   "bare-short-logger": "cabb325b25ef9b48",
   "biome-format": "79d5d843c2172b24",
   "biome-lint-and-tsc": "1e6627c3d93f5fa2",
@@ -10,6 +11,7 @@
   "fast-feedback-hooks-and-ci": "3ca39ceda1f1fad3",
   "fast-unit-test-budget": "aa5f941ee43df981",
   "light-parallel-e2e": "654f4dd152dd133b",
+  "makefile-only-door": "35fca651d6c4cdcf",
   "managed-variables-and-vault": "4ec5b1c72f023e5d",
   "max-file-lines": "630e8137f686274b",
   "no-code-comments": "84a76604a5632c44",
@@ -22,7 +24,7 @@
   "property-tests-on-pure-rules": "fe656a5784a2171d",
   "readers-see-source": "ea4a1449ae1d2cce",
   "strict-layer-boundaries": "f64da02d57152ab5",
-  "tasks-linked-to-specs": "690d92d302fa2403",
+  "tasks-linked-to-specs": "34b5aca1b490e805",
   "typed-page-address": "5dbc3a8d0bb3e90f",
   "verified-agent-instructions": "6e96b903465c07e4",
   "wire-payload-budget": "d77ed6ee48850d68",
