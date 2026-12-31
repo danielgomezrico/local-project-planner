@@ -835,6 +835,51 @@
       "reviewed": "2026-12-30"
     },
     {
+      "id": "typed-page-address",
+      "requirement": "typed-router",
+      "kind": "check",
+      "statement": "Navigate only with a Page object through useAddress. Page is a union in packages/shared/src/page-address.ts, so a page without its parameters does not compile.",
+      "why": "An address written as text breaks Back and saved links without a word when a parameter changes.",
+      "command": "python3 tools/ai/check_router.py",
+      "finding": "^.+:\\d+: navigate only with a Page object",
+      "ok_codes": [
+        0,
+        1
+      ],
+      "uses": [
+        "tools/ai/check_router.py",
+        "packages/web/src/use-address.ts",
+        "packages/shared/src/page-address.ts"
+      ],
+      "quick": "python3 tools/ai/check_router.py {files}",
+      "files": [
+        "packages/web/src/**/*.ts",
+        "packages/web/src/**/*.tsx"
+      ],
+      "limit": 0,
+      "probe": {
+        "bad": {
+          "packages/web/src/components/probe_router.ts": "export const open = () => window.history.pushState(null, '', '?project=alpha');\n"
+        },
+        "good": {
+          "packages/web/src/components/probe_router.ts": "import type { Page } from '@beads-viz/shared';\nexport const open = (navigate: (page: Page) => void) =>\n  navigate({ name: 'project', projectId: 'alpha', view: 'board' });\n"
+        }
+      },
+      "tool": {
+        "name": "check_router.py",
+        "version": "1.0.0",
+        "latest": "echo 1.0.0",
+        "installed": "echo 1.0.0"
+      },
+      "sources": [
+        {
+          "from": "packages/web/src/use-address.ts",
+          "read": "2026-12-31"
+        }
+      ],
+      "reviewed": "2026-12-31"
+    },
+    {
       "id": "detachable-monitoring-contract",
       "requirement": "detachable-monitoring",
       "kind": "check",
@@ -1277,7 +1322,6 @@
     }
   ],
   "exempt": {
-    "typed-router": "Single-screen architectural DAG canvas workbench with URL query filters only; no multi-page client router exists.",
     "detachable-analytics": "Local single-user developer CLI/workbench running on 127.0.0.1 with no product analytics or telemetry."
   },
   "pending": {},

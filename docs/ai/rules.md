@@ -248,7 +248,21 @@ One logger of ours, called by bare name from anywhere: d(...) for debug, w(...) 
 
 One router of ours does all navigation. It receives a page object, and that object has the parameters that its page requires, so a missing one does not compile or fails the type check. A navigation library, if any, stays inside.
 
-- Exempt: Single-screen architectural DAG canvas workbench with URL query filters only; no multi-page client router exists.
+- **typed-page-address** (checked by a tool): Navigate only with a Page object through useAddress. Page is a union in packages/shared/src/page-address.ts, so a page without its parameters does not compile. Why: An address written as text breaks Back and saved links without a word when a parameter changes.
+
+  Wrong, `packages/web/src/components/probe_router.ts`:
+
+  ```ts
+  export const open = () => window.history.pushState(null, '', '?project=alpha');
+  ```
+
+  Right, `packages/web/src/components/probe_router.ts`:
+
+  ```ts
+  import type { Page } from '@beads-viz/shared';
+  export const open = (navigate: (page: Page) => void) =>
+    navigate({ name: 'project', projectId: 'alpha', view: 'board' });
+  ```
 
 ## detachable-analytics
 

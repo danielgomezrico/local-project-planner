@@ -25,7 +25,9 @@
     "Why add IPv4 and IPv6 hosts entries?": "docs/specs/local-domain.md#dual-ipv4-and-ipv6-hosts-entries-with-newline-safety",
     "Why register rdr-anchor and filter anchor in pf.conf?": "docs/specs/local-domain.md#pf-redirect-anchor-plus-loopback-filter-pass-rule",
     "Why isolate third-party libraries in adapters?": "docs/specs/architecture.md#third-party-adapter-isolation",
-    "Why does ELK use lowest common ancestor edge placement?": "docs/specs/architecture.md#lowest-common-ancestor-edge-placement-in-elk"
+    "Why is there no graph layout library?": "docs/specs/outline.md#dependencies-are-chains-not-a-graph-with-a-camera",
+    "Why does a project keep old tickets when a read fails?": "docs/specs/realtime.md#a-failed-read-keeps-the-last-good-tickets-and-is-tried-again",
+    "Why can cards not be dragged on the board?": "docs/specs/outline.md#the-board-does-not-change-tickets"
   },
   "rules": ["CLAUDE.md", "AGENTS.md"],
   "runners": {

@@ -3,7 +3,7 @@ import re
 import sys
 from pathlib import Path
 
-RAW_NEW_RE = re.compile(r"\bnew\s+(?:BrowserRealtimeClient|ElkHierarchicalLayoutEngine)\s*\(")
+RAW_NEW_RE = re.compile(r"\bnew\s+(?:BrowserRealtimeClient)\s*\(")
 
 
 def main() -> int:
