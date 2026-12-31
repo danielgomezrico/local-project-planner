@@ -30,6 +30,7 @@ async function subject(files: Record<string, string>) {
       binaryExists: async () => true
     }),
     profileSource: new YamlProfileSource(),
+    lastCommitSource: { readAll: async () => new Map() },
     fileWatcher: { watch: () => ({ close: async () => {} }) },
     agentAdapters: [],
     onUpdate: () => {}

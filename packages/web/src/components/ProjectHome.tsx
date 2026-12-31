@@ -1,25 +1,59 @@
 import {
-  compareProjects,
   countStages,
+  lastTicketChange,
+  PROJECT_ORDER_NAMES,
   PROJECT_STATUS_NAMES,
   PROJECT_STATUSES,
+  type ProjectOrder,
   type ProjectSummary,
   projectTickets,
   projectTitle,
+  sortProjects,
   stageTotal,
   type TicketIndex
 } from '@beads-viz/shared';
-import { OutsideLink, PlatformList, StageBar, StagePercent } from '../adapters/project-marks.js';
+import { useMemo } from 'react';
+import {
+  OutsideLink,
+  PlatformList,
+  StageBar,
+  StagePercent,
+  StatusTag,
+  shownDay
+} from '../adapters/project-marks.js';
+import { useRowMotion } from '../adapters/row-motion.js';
 
 export interface ProjectHomeProps {
   index: TicketIndex;
+  order: ProjectOrder;
   onOpenProject: (projectId: string) => void;
 }
 
-export function ProjectHome({ index, onOpenProject }: ProjectHomeProps) {
-  const projects = [...index.projects.values()]
-    .filter((project) => !project.worktreeOf)
-    .sort(compareProjects);
+export function ProjectHome({ index, order, onOpenProject }: ProjectHomeProps) {
+  const homeRef = useRowMotion<HTMLDivElement>();
+  const projects = useMemo(
+    () => sortProjects(index, order).filter((project) => !project.worktreeOf),
+    [index, order]
+  );
+  const row = (project: ProjectSummary) => (
+    <HomeRow
+      key={project.id}
+      index={index}
+      project={project}
+      order={order}
+      onOpen={() => onOpenProject(project.id)}
+    />
+  );
+  if (order !== 'status') {
+    return (
+      <div ref={homeRef} className="home">
+        <section className="is-flat" aria-label={`By ${PROJECT_ORDER_NAMES[order].toLowerCase()}`}>
+          <ul>{projects.map(row)}</ul>
+        </section>
+      </div>
+    );
+  }
+
   const groups = [
     ...PROJECT_STATUSES.map((status) => ({
       name: PROJECT_STATUS_NAMES[status],
@@ -29,22 +63,13 @@ export function ProjectHome({ index, onOpenProject }: ProjectHomeProps) {
   ].filter((group) => group.projects.length > 0);
 
   return (
-    <div className="home">
+    <div ref={homeRef} className="home">
       {groups.map((group) => (
         <section key={group.name} aria-label={group.name}>
           <h2>
             {group.name} <span>{group.projects.length}</span>
           </h2>
-          <ul>
-            {group.projects.map((project) => (
-              <HomeRow
-                key={project.id}
-                index={index}
-                project={project}
-                onOpen={() => onOpenProject(project.id)}
-              />
-            ))}
-          </ul>
+          <ul>{group.projects.map(row)}</ul>
         </section>
       ))}
     </div>
@@ -54,19 +79,29 @@ export function ProjectHome({ index, onOpenProject }: ProjectHomeProps) {
 interface HomeRowProps {
   index: TicketIndex;
   project: ProjectSummary;
+  order: ProjectOrder;
   onOpen: () => void;
 }
 
-function HomeRow({ index, project, onOpen }: HomeRowProps) {
+function HomeRow({ index, project, order, onOpen }: HomeRowProps) {
   const counts = countStages(projectTickets(index, project.id));
   const total = stageTotal(counts);
   const { profile, profileError } = project;
+  const isByTicket = order === 'last-ticket-change';
+  const moment = isByTicket ? lastTicketChange(index, project.id) : project.lastCommitAt;
   return (
-    <li className="home-row" data-home-project={project.id}>
+    <li className="home-row" data-home-project={project.id} data-row={project.id}>
       <div className="home-row__name">
-        <button type="button" onClick={onOpen}>
-          {projectTitle(project)}
-        </button>
+        <div className="home-row__title">
+          <button type="button" onClick={onOpen}>
+            {projectTitle(project)}
+          </button>
+          {profile && order !== 'status' && <StatusTag status={profile.status} />}
+          <span className="home-row__moment">
+            {isByTicket ? 'Ticket changed' : 'Committed'}{' '}
+            {moment ? <time dateTime={moment}>{shownDay(moment)}</time> : 'never'}
+          </span>
+        </div>
         {profileError ? (
           <p className="is-wrong">project.yaml is wrong. {profileError}</p>
         ) : (

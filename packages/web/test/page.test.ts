@@ -65,6 +65,17 @@ function workspace(change: Partial<WorkItemNode> = {}) {
   });
 }
 
+function committed(days: Record<string, string>) {
+  const { projects, ...rest } = workspace();
+  return WorkspaceMother.snapshot({
+    ...rest,
+    projects: projects.map((project) => ({
+      ...project,
+      lastCommitAt: days[project.id] && `${days[project.id]}T10:00:00.000Z`
+    }))
+  });
+}
+
 const started = { status: 'in_progress', statusCategory: 'wip' } as const;
 
 async function subject(address = '/#project=alpha&view=outline', snapshot = workspace()) {
@@ -138,10 +149,37 @@ describe('the page of one project', () => {
     expect(page.address).toContain('view=outline');
   });
 
-  it('lists all projects by status when the address names none', async () => {
+  it('lists the project with the newest commit first, and follows a new commit', async () => {
+    const page = await subject('/', committed({ beta: '2026-12-31', alpha: '2026-12-30' }));
+    expect(page.homeGroups()).toEqual({ 'By last commit': ['beta', 'alpha', 'broken'] });
+    expect(page.listedProjects()).toEqual(['beta', 'alpha']);
+
+    await page.receiveUpdate(committed({ beta: '2026-12-30', alpha: '2026-12-31' }));
+
+    expect(page.homeGroups()).toEqual({ 'By last commit': ['alpha', 'beta', 'broken'] });
+    expect(page.listedProjects()).toEqual(['alpha', 'beta']);
+  });
+
+  it('sorts both lists by the chosen order and remembers it', async () => {
+    const snapshot = committed({ beta: '2026-12-31' });
+    const page = await subject('/', snapshot);
+
+    await page.clickButton('Open tickets');
+    expect(page.homeGroups()).toEqual({ 'By open tickets': ['alpha', 'beta', 'broken'] });
+    expect(page.listedProjects()).toEqual(['alpha', 'beta']);
+    await page.chooseInSidebar('last-commit');
+    expect(page.listedProjects()).toEqual(['beta', 'alpha']);
+    await page.chooseInSidebar('name');
+
+    const later = await subject('/', snapshot);
+    expect(later.homeGroups()).toEqual({ 'By name': ['alpha', 'beta', 'broken'] });
+  });
+
+  it('lists all projects by status when that order is chosen', async () => {
     const page = await subject('/', planned());
 
     expect(page.openProjectName).toBe('All projects');
+    await page.clickButton('Status');
     expect(page.homeGroups()).toEqual({
       Prod: ['alpha'],
       Idea: ['tea'],

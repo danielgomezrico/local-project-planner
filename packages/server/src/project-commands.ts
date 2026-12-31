@@ -8,6 +8,7 @@ import {
   reportProjects,
   type WorkspaceSnapshot
 } from '@beads-viz/shared';
+import { GitLastCommitSource } from './adapters/git-last-commit-source.js';
 import { NodeProcessRunner } from './adapters/process-runner.js';
 import { fetchRunningSnapshot } from './adapters/running-server.js';
 import { BeadsCliTaskSource } from './adapters/task-sources/beads-cli-task-source.js';
@@ -87,10 +88,12 @@ async function folderOf(target: string): Promise<string> {
 }
 
 async function readFolderOnce(rootPath: string): Promise<WorkspaceSnapshot> {
+  const runner = new NodeProcessRunner();
   const monitor = new BeadsLiveMonitor({
     rootPath,
-    taskSource: new BeadsCliTaskSource(new NodeProcessRunner()),
+    taskSource: new BeadsCliTaskSource(runner),
     profileSource: new YamlProfileSource(),
+    lastCommitSource: new GitLastCommitSource(runner),
     fileWatcher: { watch: () => ({ close: async () => {} }) },
     agentAdapters: [],
     onUpdate: () => {}

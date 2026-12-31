@@ -15,6 +15,7 @@ afterEach(async () => {
 const workspace = WorkspaceMother.snapshot({
   projects: [
     WorkspaceMother.project({
+      lastCommitAt: '2026-12-31T10:00:00.000Z',
       profile: {
         name: 'Alpha shop',
         status: 'beta',
@@ -56,6 +57,7 @@ describe('the project commands', () => {
       {
         name: 'Alpha shop',
         status: 'beta',
+        lastCommitAt: '2026-12-31T10:00:00.000Z',
         deployments: [{ url: 'https://alpha.example' }],
         tickets: { implemented: 1, planned: 1 },
         percentImplemented: 50,

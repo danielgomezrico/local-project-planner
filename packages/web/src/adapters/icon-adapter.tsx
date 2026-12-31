@@ -10,6 +10,7 @@ export {
   Activity,
   AlertTriangle,
   ArrowUp,
+  ArrowUpDown,
   Bot,
   ChevronRight,
   ExternalLink,

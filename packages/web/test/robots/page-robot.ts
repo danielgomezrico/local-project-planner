@@ -8,8 +8,9 @@ import { act, createElement } from 'react';
 import { createRoot } from 'react-dom/client';
 import { vi } from 'vitest';
 import { App } from '../../src/App.js';
+import { BrowserPreferenceStore } from '../../src/adapters/preference-store.js';
 import type { RealtimeClientPort } from '../../src/adapters/realtime-client-adapter.js';
-import { REALTIME_CLIENT_TOKEN } from '../../src/wiring/app-container.js';
+import { PREFERENCE_STORE_TOKEN, REALTIME_CLIENT_TOKEN } from '../../src/wiring/app-container.js';
 
 function fakeClient(first: WorkspaceSnapshot) {
   let push: (message: ServerPushMessage) => void = () => {};
@@ -41,7 +42,9 @@ export class PageRobot {
     vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
     window.history.replaceState(null, '', address);
     const { client, push } = fakeClient(snapshot);
-    const container = new ServiceContainer().register(REALTIME_CLIENT_TOKEN, () => client);
+    const container = new ServiceContainer()
+      .register(REALTIME_CLIENT_TOKEN, () => client)
+      .register(PREFERENCE_STORE_TOKEN, () => new BrowserPreferenceStore());
     const host = document.body.appendChild(document.createElement('div'));
     const root = createRoot(host);
     await act(async () => root.render(createElement(App, { container })));
@@ -105,6 +108,20 @@ export class PageRobot {
         )
       ])
     );
+  }
+
+  listedProjects(): string[] {
+    return [...this.host.querySelectorAll<HTMLElement>('.projects [data-project]')].map(
+      (entry) => entry.dataset.project ?? ''
+    );
+  }
+
+  async chooseInSidebar(order: string): Promise<void> {
+    const select = this.find('.projects select') as HTMLSelectElement;
+    await act(async () => {
+      select.value = order;
+      select.dispatchEvent(new Event('change', { bubbles: true }));
+    });
   }
 
   linksInView(): string[] {

@@ -102,6 +102,7 @@ export interface ProjectSummary {
   activeAgents: LiveAgentPresence[];
   hasRisk: boolean;
   worktreeOf?: string;
+  lastCommitAt?: string;
   error?: string;
   profile?: ProjectProfile;
   profileError?: string;
