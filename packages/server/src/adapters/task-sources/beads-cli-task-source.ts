@@ -15,6 +15,13 @@ import type {
   TaskSourcePort
 } from '../../ports/task-source-port.js';
 import type { ProcessRunnerPort } from '../process-runner.js';
+import {
+  hasBeadsDir,
+  isProjectDir,
+  LinkGate,
+  ProjectFolders,
+  realPath
+} from './project-folders.js';
 
 interface RawBeadDep {
   issue_id: string;
@@ -47,20 +54,6 @@ interface RawBeadIssue {
   dependencies?: RawBeadDep[];
 }
 
-const SKIP_DIRS = new Set([
-  '.git',
-  '.beads',
-  'node_modules',
-  'dist',
-  'build',
-  '.worktrees',
-  '.next',
-  '.turbo',
-  'coverage',
-  'target',
-  '.dart_tool'
-]);
-
 const KNOWN_KINDS = new Set<WorkItemKind>([
   'milestone',
   'epic',
@@ -78,6 +71,7 @@ const INFRA_TYPES = new Set(['agent', 'role', 'message', 'event', 'patrol']);
 
 export class BeadsCliTaskSource implements TaskSourcePort {
   readonly kind = 'beads' as const;
+  private readonly folders: ProjectFolders;
 
   constructor(
     private readonly runner: ProcessRunnerPort,
@@ -85,8 +79,11 @@ export class BeadsCliTaskSource implements TaskSourcePort {
       bdBin?: string;
       env?: NodeJS.ProcessEnv;
       maxScanDepth?: number;
+      links?: LinkGate;
     } = {}
-  ) {}
+  ) {
+    this.folders = new ProjectFolders(options.links ?? new LinkGate());
+  }
 
   async discoverProjects(
     rootPath: string
@@ -109,7 +106,7 @@ export class BeadsCliTaskSource implements TaskSourcePort {
       };
     }
 
-    const places = await findProjectPlaces(absRoot, this.options.maxScanDepth ?? 3);
+    const places = await this.folders.find(absRoot, this.options.maxScanDepth ?? 3);
     const named = await Promise.all(
       places.map(async ({ projectPath }) => ({
         projectPath,
@@ -334,70 +331,6 @@ function unusedId(id: string, used: ReadonlySet<string>): string {
   let candidate = id;
   for (let suffix = 2; used.has(candidate); suffix++) candidate = `${id}-${suffix}`;
   return candidate;
-}
-
-interface ProjectPlace {
-  projectPath: string;
-  realPath: string;
-}
-
-async function findProjectPlaces(root: string, depth: number): Promise<ProjectPlace[]> {
-  const realRoot = await realPath(root);
-  const places = await Promise.all(
-    (await findProjectPaths(root, depth)).map(async (projectPath) => ({
-      projectPath,
-      realPath: await realPath(projectPath)
-    }))
-  );
-  const isLinked = (place: ProjectPlace) =>
-    path.relative(root, place.projectPath) !== path.relative(realRoot, place.realPath);
-  const bestNameFirst = places.sort(
-    (a, b) =>
-      Number(isLinked(a)) - Number(isLinked(b)) ||
-      a.projectPath.split(path.sep).length - b.projectPath.split(path.sep).length ||
-      a.projectPath.localeCompare(b.projectPath)
-  );
-  const placeByRealPath = new Map<string, ProjectPlace>();
-  for (const place of bestNameFirst) {
-    if (!placeByRealPath.has(place.realPath)) placeByRealPath.set(place.realPath, place);
-  }
-  return [...placeByRealPath.values()];
-}
-
-function realPath(target: string): Promise<string> {
-  return fs.realpath(target).catch(() => target);
-}
-
-async function findProjectPaths(dir: string, depthLeft: number): Promise<string[]> {
-  if (depthLeft === 0) return [];
-  const entries = await fs.readdir(dir, { withFileTypes: true }).catch(() => []);
-  const nested = await Promise.all(
-    entries
-      .filter((entry) => entry.isDirectory() || entry.isSymbolicLink())
-      .filter((entry) => !SKIP_DIRS.has(entry.name) && !entry.name.startsWith('.'))
-      .map(async (entry) => {
-        const child = path.join(dir, entry.name);
-        return (await isProjectDir(child)) ? [child] : findProjectPaths(child, depthLeft - 1);
-      })
-  );
-  return nested.flat();
-}
-
-async function isProjectDir(dir: string): Promise<boolean> {
-  if (await hasBeadsDir(dir)) return true;
-  return fs.stat(path.join(dir, PROJECT_FILE)).then(
-    (stat) => stat.isFile(),
-    () => false
-  );
-}
-
-async function hasBeadsDir(dir: string): Promise<boolean> {
-  try {
-    const stat = await fs.stat(path.join(dir, '.beads'));
-    return stat.isDirectory();
-  } catch {
-    return false;
-  }
 }
 
 function slugify(input: string): string {

@@ -12,7 +12,7 @@ The guide of the file is [CALLSIGN](../CALLSIGN.md): its keys, how to pick a sta
 - **Why**: The status was free text in each README, so no tool could read it, and a second copy in the app would drift.
 - **Who**: dan, and the agents that change a project.
 - **When**: 2026-12-31, accepted
-- **Where**: `packages/shared/src/project-profile.ts` (`checkProfile`), `packages/server/src/adapters/yaml-profile-source.ts` (`YamlProfileSource`), `packages/server/src/adapters/task-sources/beads-cli-task-source.ts` (`isProjectDir`)
+- **Where**: `packages/shared/src/project-profile.ts` (`checkProfile`), `packages/server/src/adapters/yaml-profile-source.ts` (`YamlProfileSource`), `packages/server/src/adapters/task-sources/project-folders.ts` (`isProjectDir`)
 - **How**: One schema checks the file and refuses unknown keys. A bad file puts its error on the project and leaves the tickets visible. A worktree shows the file of its main checkout.
 - **How much**: One small file for each project. A folder with only this file is listed too, so an idea needs no tickets.
 
@@ -72,6 +72,6 @@ The guide of the file is [CALLSIGN](../CALLSIGN.md): its keys, how to pick a sta
 - **Why**: Part of `~/projects` lives on another drive behind links, and those projects were missing without a word.
 - **Who**: dan, and the agents that read the list.
 - **When**: 2026-12-31, accepted
-- **Where**: `packages/server/src/adapters/task-sources/beads-cli-task-source.ts` (`findProjectPlaces`)
-- **How**: Projects and worktree copies are compared by real path. A loop ends at the depth of the scan; a broken link is skipped.
-- **How much**: One more path lookup for each project. A drive that is not mounted takes its projects off the list until it is back.
+- **Where**: `packages/server/src/adapters/task-sources/project-folders.ts` (`ProjectFolders`, `LinkGate`)
+- **How**: Projects and worktree copies are compared by real path. A loop ends at the depth of the scan; a broken link is skipped. `LinkGate` opens links one at a time and gives up after 10 s, because an open question of macOS blocks the thread that asked, and four such threads stop the server.
+- **How much**: One more path lookup for each project. A drive that is not mounted takes its projects off the list until it is back. The same holds for a drive that macOS has not allowed `node` to read yet.
