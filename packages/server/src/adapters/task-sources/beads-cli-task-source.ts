@@ -108,48 +108,22 @@ export class BeadsCliTaskSource implements TaskSourcePort {
       };
     }
 
-    const found: DiscoveredProject[] = [];
-    const seenIds = new Set<string>();
-    const maxDepth = this.options.maxScanDepth ?? 3;
-
-    const scan = async (dir: string, depth: number) => {
-      if (depth > maxDepth) return;
-      let entries: import('node:fs').Dirent[] = [];
-      try {
-        entries = await fs.readdir(dir, { withFileTypes: true });
-      } catch {
-        return;
-      }
-
-      for (const entry of entries) {
-        if (!entry.isDirectory()) continue;
-        if (SKIP_DIRS.has(entry.name) || entry.name.startsWith('.')) continue;
-
-        const childPath = path.join(dir, entry.name);
-        if (await hasBeadsDir(childPath)) {
-          const relName = path.relative(absRoot, childPath);
-          let id = slugify(relName);
-          let suffix = 2;
-          while (seenIds.has(id)) {
-            id = `${slugify(relName)}-${suffix++}`;
-          }
-          seenIds.add(id);
-          found.push({
-            id,
-            name: relName,
-            path: childPath,
-            watchPaths: [path.join(childPath, '.beads')],
-            sourceKind: 'beads'
-          });
-
-          continue;
-        }
-        await scan(childPath, depth + 1);
-      }
-    };
-
-    await scan(absRoot, 1);
-    found.sort((a, b) => a.name.localeCompare(b.name));
+    const paths = await findProjectPaths(absRoot, this.options.maxScanDepth ?? 3);
+    const usedIds = new Set<string>();
+    const found = paths
+      .map((projectPath) => ({ projectPath, name: path.relative(absRoot, projectPath) }))
+      .sort((a, b) => a.name.localeCompare(b.name))
+      .map(({ projectPath, name }): DiscoveredProject => {
+        const id = unusedId(slugify(name), usedIds);
+        usedIds.add(id);
+        return {
+          id,
+          name,
+          path: projectPath,
+          watchPaths: [path.join(projectPath, '.beads')],
+          sourceKind: 'beads'
+        };
+      });
     const idByPath = new Map(found.map((p) => [p.path, p.id]));
     const projects = await Promise.all(
       found.map(async (project) => {
@@ -349,6 +323,27 @@ async function mainCheckoutOf(projectPath: string): Promise<string | null> {
   } catch {
     return null;
   }
+}
+
+function unusedId(id: string, used: ReadonlySet<string>): string {
+  let candidate = id;
+  for (let suffix = 2; used.has(candidate); suffix++) candidate = `${id}-${suffix}`;
+  return candidate;
+}
+
+async function findProjectPaths(dir: string, depthLeft: number): Promise<string[]> {
+  if (depthLeft === 0) return [];
+  const entries = await fs.readdir(dir, { withFileTypes: true }).catch(() => []);
+  const nested = await Promise.all(
+    entries
+      .filter((entry) => entry.isDirectory())
+      .filter((entry) => !SKIP_DIRS.has(entry.name) && !entry.name.startsWith('.'))
+      .map(async (entry) => {
+        const child = path.join(dir, entry.name);
+        return (await hasBeadsDir(child)) ? [child] : findProjectPaths(child, depthLeft - 1);
+      })
+  );
+  return nested.flat();
 }
 
 async function hasBeadsDir(dir: string): Promise<boolean> {

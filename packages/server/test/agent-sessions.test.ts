@@ -1,3 +1,6 @@
+import fs from 'node:fs/promises';
+import os from 'node:os';
+import path from 'node:path';
 import type { ChatStreamChunk } from '@beads-viz/shared';
 import { describe, expect, it } from 'vitest';
 import type {
@@ -102,5 +105,35 @@ describe('AgentSession adapters', () => {
     );
     expect(parsed.sessionId).toBe('cl-99');
     expect(parsed.text).toBe('Closed bd-99');
+  });
+
+  it('lists the newest Claude sessions and reads only the end of a long transcript', async () => {
+    const root = await fs.mkdtemp(path.join(os.tmpdir(), 'beads-viz-claude-'));
+    const dir = path.join(root, '-tmp-alpha');
+    await fs.mkdir(dir);
+    const writeSession = async (id: string, minutesAgo: number, lines: string[]) => {
+      const file = path.join(dir, `${id}.jsonl`);
+      await fs.writeFile(file, lines.join('\n'));
+      const time = new Date(Date.now() - minutesAgo * 60_000);
+      await fs.utimes(file, time, time);
+    };
+    const early = JSON.stringify({ summary: 'An early title' });
+    const filler = Array.from({ length: 11 }, () => JSON.stringify({ noise: 'x'.repeat(30_000) }));
+    await writeSession('long', 0, [early, ...filler]);
+    await writeSession('short', 5, [JSON.stringify({ summary: 'Work on alpha-a1' })]);
+    await Promise.all(
+      Array.from({ length: 40 }, (_, n) => writeSession(`old-${n}`, 100 + n, ['{}']))
+    );
+    const adapter = new ClaudeSessionAdapter(new FakeRunner([]), { projectsRootDir: root });
+
+    const sessions = await adapter.listSessions(['/tmp/alpha', '/tmp/no-sessions']);
+
+    await fs.rm(root, { recursive: true, force: true });
+    expect(sessions).toHaveLength(30);
+    expect(sessions.slice(0, 3).map((s) => [s.id, s.title, s.runState])).toEqual([
+      ['long', 'Claude long', 'running'],
+      ['short', 'Work on alpha-a1', 'idle'],
+      ['old-0', 'Claude old-0', 'idle']
+    ]);
   });
 });

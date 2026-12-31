@@ -7,14 +7,14 @@ export interface FileWatcherHandle {
 export interface FileWatcherPort {
   watch(
     paths: string[],
-    options: { debounceMs: number; onChange: (changedPath: string) => void }
+    options: { debounceMs: number; onChange: (changedPaths: string[]) => void }
   ): FileWatcherHandle;
 }
 
 export class ChokidarFileWatcher implements FileWatcherPort {
   watch(
     paths: string[],
-    options: { debounceMs: number; onChange: (changedPath: string) => void }
+    options: { debounceMs: number; onChange: (changedPaths: string[]) => void }
   ): FileWatcherHandle {
     if (paths.length === 0) {
       return { async close() {} };
@@ -28,14 +28,16 @@ export class ChokidarFileWatcher implements FileWatcherPort {
     });
 
     let timer: NodeJS.Timeout | null = null;
-    let lastPath = '';
+    const changedPaths = new Set<string>();
 
     const schedule = (filePath: string) => {
-      lastPath = filePath;
+      changedPaths.add(filePath);
       if (timer) clearTimeout(timer);
       timer = setTimeout(() => {
         timer = null;
-        options.onChange(lastPath);
+        const changed = [...changedPaths];
+        changedPaths.clear();
+        options.onChange(changed);
       }, options.debounceMs);
     };
 

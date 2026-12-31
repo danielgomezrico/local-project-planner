@@ -7,7 +7,17 @@ import type { ProcessRunnerPort } from '../process-runner.js';
 import { parseStreamJsonLine } from './agy-session-adapter.js';
 
 const ACTIVE_MTIME_WINDOW_MS = 25_000;
+const MAX_SESSIONS = 30;
+const SUMMARY_TAIL_BYTES = 256 * 1024;
 const BEAD_ID_RE = /\b([a-z][a-z0-9_-]{1,12}-[a-z0-9]{2,10}(?:\.\d+)*)\b/gi;
+
+interface SessionFile {
+  id: string;
+  filePath: string;
+  projectPath: string;
+  modifiedAt: Date;
+  size: number;
+}
 
 export class ClaudeSessionAdapter implements AgentSessionPort {
   readonly provider = 'claude' as const;
@@ -30,41 +40,43 @@ export class ClaudeSessionAdapter implements AgentSessionPort {
   }
 
   async listSessions(workspacePaths: string[]): Promise<DiscoveredAgentSession[]> {
-    const sessions: DiscoveredAgentSession[] = [];
     const now = Date.now();
+    const files = await Promise.all(workspacePaths.map((path) => this.sessionFiles(path)));
+    const newest = files
+      .flat()
+      .sort((a, b) => b.modifiedAt.getTime() - a.modifiedAt.getTime())
+      .slice(0, MAX_SESSIONS);
 
-    for (const wsPath of workspacePaths) {
-      const encoded = encodeClaudeProjectDir(wsPath);
-      const dir = path.join(this.claudeProjectsDir, encoded);
-      let entries: import('node:fs').Dirent[] = [];
-      try {
-        entries = await fs.readdir(dir, { withFileTypes: true });
-      } catch {
-        continue;
-      }
+    return Promise.all(
+      newest.map(async ({ id, filePath, projectPath, modifiedAt, size }) => ({
+        id,
+        provider: 'claude' as const,
+        title: await readSessionSummary(filePath, size, id),
+        runState:
+          now - modifiedAt.getTime() < ACTIVE_MTIME_WINDOW_MS
+            ? ('running' as const)
+            : ('idle' as const),
+        projectPath,
+        updatedAt: modifiedAt.toISOString()
+      }))
+    );
+  }
 
-      for (const entry of entries) {
-        if (!entry.isFile() || !entry.name.endsWith('.jsonl')) continue;
-        const fullPath = path.join(dir, entry.name);
-        try {
-          const stat = await fs.stat(fullPath);
-          const sessionId = entry.name.replace(/\.jsonl$/, '');
-          const isRunning = now - stat.mtimeMs < ACTIVE_MTIME_WINDOW_MS;
-          const title = await readSessionSummary(fullPath, sessionId);
-          sessions.push({
-            id: sessionId,
-            provider: 'claude',
-            title,
-            runState: isRunning ? 'running' : 'idle',
-            projectPath: wsPath,
-            updatedAt: stat.mtime.toISOString()
-          });
-        } catch {}
-      }
-    }
-
-    sessions.sort((a, b) => (b.updatedAt ?? '').localeCompare(a.updatedAt ?? ''));
-    return sessions.slice(0, 30);
+  private async sessionFiles(projectPath: string): Promise<SessionFile[]> {
+    const dir = path.join(this.claudeProjectsDir, encodeClaudeProjectDir(projectPath));
+    const names = await fs.readdir(dir).catch(() => []);
+    const files = await Promise.all(
+      names
+        .filter((name) => name.endsWith('.jsonl'))
+        .map(async (name): Promise<SessionFile[]> => {
+          const filePath = path.join(dir, name);
+          const stat = await fs.stat(filePath).catch(() => null);
+          if (!stat?.isFile()) return [];
+          const id = name.replace(/\.jsonl$/, '');
+          return [{ id, filePath, projectPath, modifiedAt: stat.mtime, size: stat.size }];
+        })
+    );
+    return files.flat();
   }
 
   async getActivePresences(workspacePaths: string[]): Promise<Map<string, LiveAgentPresence[]>> {
@@ -196,9 +208,24 @@ function encodeClaudeProjectDir(absPath: string): string {
   return path.resolve(absPath).replace(/[/\\]/g, '-');
 }
 
-async function readSessionSummary(filePath: string, fallbackId: string): Promise<string> {
+async function readTail(filePath: string, size: number): Promise<string> {
+  const length = Math.min(size, SUMMARY_TAIL_BYTES);
+  const file = await fs.open(filePath, 'r');
   try {
-    const content = await fs.readFile(filePath, 'utf8');
+    const { buffer, bytesRead } = await file.read(Buffer.alloc(length), 0, length, size - length);
+    return buffer.toString('utf8', 0, bytesRead);
+  } finally {
+    await file.close();
+  }
+}
+
+async function readSessionSummary(
+  filePath: string,
+  size: number,
+  fallbackId: string
+): Promise<string> {
+  try {
+    const content = await readTail(filePath, size);
     const lines = content.split('\n').filter(Boolean);
     for (let i = lines.length - 1; i >= Math.max(0, lines.length - 12); i--) {
       try {

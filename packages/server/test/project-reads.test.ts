@@ -2,7 +2,11 @@ import { configureLoggerSink, type WorkspaceSnapshot } from '@beads-viz/shared';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { WorkspaceMother } from '../../shared/test/mothers/workspace-mother.js';
 import { BeadsLiveMonitor } from '../src/index.js';
-import type { ProjectLoadResult, TaskSourcePort } from '../src/ports/task-source-port.js';
+import type {
+  DiscoveredProject,
+  ProjectLoadResult,
+  TaskSourcePort
+} from '../src/ports/task-source-port.js';
 
 const READ_AT = '2026-12-31T10:00:00Z';
 
@@ -24,31 +28,41 @@ function failedRead(): ProjectLoadResult {
   };
 }
 
-function subject(reads: ProjectLoadResult[]) {
-  const loadProject = vi.fn(async () => reads.shift() ?? goodRead());
+function subject(reads: ProjectLoadResult[], names = ['alpha']) {
+  const loadProject = vi.fn(async (_project: DiscoveredProject) => reads.shift() ?? goodRead());
   const taskSource: TaskSourcePort = {
     kind: 'beads',
     discoverProjects: async () => ({
       mode: 'multi',
-      projects: [
-        { id: 'alpha', name: 'alpha', path: '/tmp/alpha', watchPaths: [], sourceKind: 'beads' }
-      ]
+      projects: names.map((id) => ({
+        id,
+        name: id,
+        path: `/tmp/${id}`,
+        watchPaths: [],
+        sourceKind: 'beads'
+      }))
     }),
     loadProject
   };
+  let change: (paths: string[]) => void = () => {};
   const updates: { snapshot: WorkspaceSnapshot; eventCount: number }[] = [];
   const monitor = new BeadsLiveMonitor({
     rootPath: '/tmp',
     taskSource,
-    fileWatcher: { watch: () => ({ close: async () => {} }) },
+    fileWatcher: {
+      watch: (_paths, { onChange }) => {
+        change = onChange;
+        return { close: async () => {} };
+      }
+    },
     agentAdapters: [],
     pollIdleMs: 1_000,
     onUpdate: (snapshot, events) => updates.push({ snapshot, eventCount: events.length })
   });
-  return { monitor, loadProject, updates };
+  return { monitor, loadProject, updates, change: (paths: string[]) => change(paths) };
 }
 
-describe('BeadsLiveMonitor failed reads', () => {
+describe('BeadsLiveMonitor reads', () => {
   beforeEach(() => {
     vi.useFakeTimers();
     configureLoggerSink(() => {});
@@ -101,6 +115,19 @@ describe('BeadsLiveMonitor failed reads', () => {
 
     expect(updates.at(-1)?.snapshot.items).toHaveLength(2);
     expect(updates.map((u) => u.eventCount)).toEqual([0, 0]);
+    await monitor.stop();
+  });
+
+  it('reads every project that changed together, and not one with a longer name', async () => {
+    const { monitor, loadProject, change } = subject([], ['alpha', 'alpha-two', 'beta']);
+    await monitor.start();
+    await vi.advanceTimersByTimeAsync(400);
+    loadProject.mockClear();
+
+    change(['/tmp/alpha-two/.beads/x', '/tmp/beta/.beads/x']);
+    await vi.advanceTimersByTimeAsync(1);
+
+    expect(loadProject.mock.calls.map(([project]) => project.id)).toEqual(['alpha-two', 'beta']);
     await monitor.stop();
   });
 });

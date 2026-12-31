@@ -10,7 +10,7 @@
 
 - **Summary:** Watches `.beads/` directories with bounded `bd` concurrency and per-project caching, pushes live transitions over WebSocket, and surfaces them in the Live Activity Rail.
 - **Files:** `packages/server/src/ports/task-source-port.ts`, `packages/server/src/adapters/process-runner.ts`, `packages/server/src/adapters/file-watcher.ts`, `packages/server/src/adapters/http-realtime-bus.ts`, `packages/server/src/adapters/task-sources/beads-cli-task-source.ts`, `packages/server/src/services/beads-live-monitor.ts`, `packages/server/src/server.ts`, `packages/server/src/cli.ts`, `packages/server/src/index.ts`, `packages/web/src/adapters/realtime-client-adapter.ts`, `packages/web/src/components/LiveActivityRail.tsx`, `packages/web/src/App.tsx`
-- **Tests:** `packages/server/test/beads-live-monitor.test.ts` "discovers multiple bd projects, builds hierarchy + hints, and emits live transitions", `packages/server/test/failed-reads.test.ts` "keeps the last good tickets and the time of that read when a later read fails", `packages/server/test/worktree-discovery.test.ts` "names the main project of each worktree and leaves other projects alone", `make test_e2e`
+- **Tests:** `packages/server/test/beads-live-monitor.test.ts` "discovers multiple bd projects, builds hierarchy + hints, and emits live transitions", `packages/server/test/project-reads.test.ts` "keeps the last good tickets and the time of that read when a later read fails", `packages/server/test/worktree-discovery.test.ts` "names the main project of each worktree and leaves other projects alone", `make test_e2e`
 
 ### Embedded Claude and AGY agent chat workbench
 

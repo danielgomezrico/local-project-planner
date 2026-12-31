@@ -360,17 +360,15 @@ export class BeadsLiveMonitor {
     const watchPaths = discovered.projects.flatMap((p) => p.watchPaths);
     this.watcherHandle = this.options.fileWatcher.watch(watchPaths, {
       debounceMs: this.options.debounceMs ?? 120,
-      onChange: (changedPath) => {
-        const matched = this.discoveredProjects.find((p) =>
-          changedPath.startsWith(`${p.path}${path.sep}`)
-        );
+      onChange: (changedPaths) => {
         const syncIsRecent = this.inFlightSync || Date.now() < this.suppressWatchUntil;
-        if (syncIsRecent && (!matched || this.lastLoadedIds.has(matched.id))) return;
-        if (matched) {
-          this.dirtyProjectIds.add(matched.id);
-        } else {
-          for (const p of this.discoveredProjects) this.dirtyProjectIds.add(p.id);
-        }
+        const changed = this.discoveredProjects.filter(
+          (p) =>
+            !(syncIsRecent && this.lastLoadedIds.has(p.id)) &&
+            changedPaths.some((changedPath) => changedPath.startsWith(`${p.path}${path.sep}`))
+        );
+        if (changed.length === 0) return;
+        for (const p of changed) this.dirtyProjectIds.add(p.id);
         void this.syncNow(false, false);
       }
     });
