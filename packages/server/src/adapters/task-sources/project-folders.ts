@@ -1,6 +1,6 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
-import { PROJECT_FILE } from '@beads-viz/shared';
+import { PROJECT_FILE, w } from '@beads-viz/shared';
 
 const SKIP_DIRS = new Set([
   '.git',
@@ -52,8 +52,8 @@ export class LinkGate {
     let timer: NodeJS.Timeout | undefined;
     const tooLate = new Promise<boolean>((resolve) => {
       timer = setTimeout(() => {
-        console.warn(
-          `[warn] ${link} does not open. Linked projects are left out until it does; macOS may be asking for access to its drive.`
+        w(
+          `${link} does not open. Linked projects are left out until it does; macOS may be asking for access to its drive.`
         );
         resolve(false);
       }, this.maxWaitMs);
