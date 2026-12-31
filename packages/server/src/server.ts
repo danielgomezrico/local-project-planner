@@ -45,6 +45,7 @@ export interface VisualizerServerConfig {
   host?: string;
   port?: number;
   staticDir?: string;
+  localDomain?: string;
   pollActiveMs?: number;
   pollIdleMs?: number;
   staleLeaseMs?: number;
@@ -84,6 +85,7 @@ export async function startVisualizerServer(
   const activeTurns = new Map<string, AbortController>();
   let turnCounter = 0;
 
+  const localDomain = config.localDomain ?? 'tasks.local';
   let httpServer!: HttpRealtimeServerPort;
 
   const monitor = new BeadsLiveMonitor({
@@ -123,6 +125,7 @@ export async function startVisualizerServer(
 
   httpServer = new NodeHttpRealtimeServer({
     staticDir: config.staticDir,
+    localDomain,
     onClientConnect: (send) => {
       const snap = monitor.getSnapshot();
       const navigation = historyStore.getNavigationState(monitor.getRootPath());
@@ -218,6 +221,11 @@ export async function startVisualizerServer(
       if (ctx.method === 'GET' && ctx.pathname === '/api/sessions') {
         const sessionsPayload = await listAllSessions();
         ctx.sendJson(200, sessionsPayload);
+        return true;
+      }
+
+      if (ctx.pathname.startsWith('/api/chat/') && !ctx.isLocalPage) {
+        ctx.sendJson(403, { error: `Agents start only from http://${localDomain}` });
         return true;
       }
 

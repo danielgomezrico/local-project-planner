@@ -129,6 +129,8 @@ cat > "$PLIST_PATH" <<EOF
     <string>${HOST}</string>
     <string>--port</string>
     <string>${PORT}</string>
+    <string>--domain</string>
+    <string>${DOMAIN}</string>
   </array>
   <key>EnvironmentVariables</key>
   <dict>

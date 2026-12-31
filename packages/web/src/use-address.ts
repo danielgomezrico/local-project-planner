@@ -15,11 +15,11 @@ function subscribe(onChange: () => void): () => void {
 export type Navigate = (page: Page, mode?: 'push' | 'replace') => void;
 
 export function useAddress(): [Page, Navigate] {
-  const search = useSyncExternalStore(subscribe, () => window.location.search);
-  const page = useMemo(() => parseAddress(search), [search]);
+  const hash = useSyncExternalStore(subscribe, () => window.location.hash);
+  const page = useMemo(() => parseAddress(hash), [hash]);
   const navigate = useCallback<Navigate>((next, mode = 'push') => {
     const address = formatAddress(next);
-    if (address === window.location.search) return;
+    if (address === window.location.hash) return;
     const url = `${window.location.pathname}${address}`;
     if (mode === 'push') window.history.pushState(null, '', url);
     else window.history.replaceState(null, '', url);

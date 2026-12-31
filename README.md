@@ -4,8 +4,10 @@ Live outline, board, dependency chains and agent chat for single-project and mul
 
 ## Status
 
-- **Stage:** WIP
-- **Deployed:** nowhere
+- **Stage:** Prod
+- **Deployed:**
+  - Page: https://danielgomezrico.github.io/beads-visualizer/ (GitHub Pages, no tickets in it)
+  - Server: each computer that runs `make install`, at http://tasks.local
 
 ## Quick Start
 
@@ -32,6 +34,14 @@ Check status or remove local routing/daemon:
 make status
 make uninstall
 ```
+
+## Publish the page
+
+```bash
+make deploy
+```
+
+Checks, builds and publishes the page on GitHub Pages. Only code is published: the page reads your tickets from the server on your own computer, so that server must run. Chrome asks once to reach apps on this device. Safari blocks the connection. Agents start only from http://tasks.local.
 
 ## Architecture
 

@@ -51,5 +51,5 @@ The web page shows one project at a time. The outline of its tickets is the main
 - **Who**: dan
 - **When**: 2026-12-31, accepted
 - **Where**: `packages/shared/src/page-address.ts` (`Page`, `parseAddress`, `formatAddress`), `packages/web/src/use-address.ts` (`useAddress`), `tools/ai/check_router.py` (`main`), `tools/ai/rules.json`
-- **How**: `Page` is a union, so a project page without its project does not compile. An address without a project opens the last one.
+- **How**: `Page` is a union, so a project page without its project does not compile. An address without a project opens the last one. All of it is after the `#`: [tickets never leave the computer](published-page.md#tickets-never-leave-the-computer).
 - **How much**: Two small files, no router library. The filters are not in the address.

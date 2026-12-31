@@ -27,6 +27,8 @@
     "Why isolate third-party libraries in adapters?": "docs/specs/architecture.md#third-party-adapter-isolation",
     "Why is there no graph layout library?": "docs/specs/outline.md#dependencies-are-chains-not-a-graph-with-a-camera",
     "Why does a project keep old tickets when a read fails?": "docs/specs/realtime.md#a-failed-read-keeps-the-last-good-tickets-and-is-tried-again",
+    "Why can other sites not use the local server?": "docs/specs/published-page.md#only-our-own-page-may-talk-to-the-local-server",
+    "Where does the published page get its tickets?": "docs/specs/published-page.md#tickets-never-leave-the-computer",
     "Why can cards not be dragged on the board?": "docs/specs/outline.md#the-board-does-not-change-tickets"
   },
   "rules": ["CLAUDE.md", "AGENTS.md"],

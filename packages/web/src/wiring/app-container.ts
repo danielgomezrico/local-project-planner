@@ -1,4 +1,4 @@
-import { createServiceToken, ServiceContainer } from '@beads-viz/shared';
+import { createServiceToken, LOCAL_SERVER_URL, ServiceContainer } from '@beads-viz/shared';
 import {
   BrowserRealtimeClient,
   type RealtimeClientPort
@@ -7,5 +7,9 @@ import {
 export const REALTIME_CLIENT_TOKEN = createServiceToken<RealtimeClientPort>('RealtimeClientPort');
 
 export function createAppContainer(): ServiceContainer {
-  return new ServiceContainer().register(REALTIME_CLIENT_TOKEN, () => new BrowserRealtimeClient());
+  const serverUrl = import.meta.env.MODE === 'pages' ? LOCAL_SERVER_URL : '';
+  return new ServiceContainer().register(
+    REALTIME_CLIENT_TOKEN,
+    () => new BrowserRealtimeClient(serverUrl)
+  );
 }

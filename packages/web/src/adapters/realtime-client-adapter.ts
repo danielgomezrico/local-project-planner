@@ -36,6 +36,11 @@ export interface RealtimeClientPort {
   cancelChatTurn(turnId: string): Promise<void>;
 }
 
+const NO_LOCAL_SERVER =
+  'This page reads your projects from the Beads Visualizer server on this computer, and it does not answer. ' +
+  'Start it with make run. If the browser asks to reach apps on this device, allow it. ' +
+  'Safari blocks this connection: use Chrome or Firefox.';
+
 export class BrowserRealtimeClient implements RealtimeClientPort {
   constructor(private readonly baseUrl = '') {}
 
@@ -144,6 +149,8 @@ export class BrowserRealtimeClient implements RealtimeClientPort {
     const res = await fetch(`${this.baseUrl}${url}`, {
       headers: { 'Content-Type': 'application/json' },
       ...init
+    }).catch((error: unknown) => {
+      throw this.baseUrl ? new Error(NO_LOCAL_SERVER) : error;
     });
     const body = (await res.json()) as T & { error?: string };
     if (!res.ok) {

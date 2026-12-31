@@ -1,13 +1,15 @@
 import fs from 'node:fs/promises';
 import http, { type IncomingMessage, type ServerResponse } from 'node:http';
 import path from 'node:path';
-import type { ServerPushMessage } from '@beads-viz/shared';
+import { PUBLISHED_PAGE_ORIGIN, type ServerPushMessage } from '@beads-viz/shared';
 import { WebSocket, WebSocketServer } from 'ws';
+import { requestAccess } from './request-access.js';
 
 export interface RouteContext {
   method: string;
   pathname: string;
   searchParams: URLSearchParams;
+  isLocalPage: boolean;
   readJsonBody: () => Promise<unknown>;
   sendJson: (status: number, payload: unknown) => void;
 }
@@ -39,6 +41,7 @@ export class NodeHttpRealtimeServer implements HttpRealtimeServerPort {
   constructor(
     private readonly options: {
       staticDir?: string;
+      localDomain: string;
       onApiRequest: (ctx: RouteContext) => Promise<boolean>;
       onClientConnect: (send: (msg: ServerPushMessage) => void) => void;
     }
@@ -66,7 +69,8 @@ export class NodeHttpRealtimeServer implements HttpRealtimeServerPort {
     const attachUpgrade = (srv: http.Server) => {
       srv.on('upgrade', (req, socket, head) => {
         const parsed = new URL(req.url ?? '/', 'http://127.0.0.1');
-        if (parsed.pathname !== '/ws' || !this.wss) {
+        const access = requestAccess(req.headers, this.options.localDomain);
+        if (parsed.pathname !== '/ws' || !this.wss || access === 'refused') {
           socket.destroy();
           return;
         }
@@ -136,9 +140,18 @@ export class NodeHttpRealtimeServer implements HttpRealtimeServerPort {
   }
 
   private async handleHttp(req: IncomingMessage, res: ServerResponse): Promise<void> {
-    res.setHeader('Access-Control-Allow-Origin', '*');
-    res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
-    res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
+    const access = requestAccess(req.headers, this.options.localDomain);
+    res.setHeader('Vary', 'Origin');
+    if (access === 'refused') {
+      res.writeHead(403, { 'Content-Type': 'text/plain; charset=utf-8' });
+      res.end('This site may not use the Beads Visualizer server');
+      return;
+    }
+    if (access === 'published') {
+      res.setHeader('Access-Control-Allow-Origin', PUBLISHED_PAGE_ORIGIN);
+      res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
+      res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
+    }
 
     if (req.method === 'OPTIONS') {
       res.writeHead(204);
@@ -158,6 +171,7 @@ export class NodeHttpRealtimeServer implements HttpRealtimeServerPort {
           method: req.method ?? 'GET',
           pathname: parsedUrl.pathname,
           searchParams: parsedUrl.searchParams,
+          isLocalPage: access === 'local',
           readJsonBody: () => readJsonBody(req),
           sendJson
         });

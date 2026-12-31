@@ -30,7 +30,7 @@ function workspace(change: Partial<WorkItemNode> = {}) {
 
 const started = { status: 'in_progress', statusCategory: 'wip' } as const;
 
-async function subject(address = '/?project=alpha') {
+async function subject(address = '/#project=alpha') {
   const page = await PageRobot.open(workspace(), address);
   open.push(page);
   return page;
@@ -77,7 +77,7 @@ describe('the page of one project', () => {
   });
 
   it('moves a board card to its new column and keeps the focus on it', async () => {
-    const page = await subject('/?project=alpha&view=board');
+    const page = await subject('/#project=alpha&view=board');
     expect(page.columnOf('alpha:a-1.1')).toBe('Ready');
     await page.clickTicket('alpha:a-1.1');
 
@@ -102,7 +102,7 @@ describe('the page of one project', () => {
   });
 
   it('returns to the last project when the address names none', async () => {
-    const first = await subject('/?project=beta');
+    const first = await subject('/#project=beta');
     await first.close();
     open.pop();
     const page = await subject('/');
@@ -110,7 +110,7 @@ describe('the page of one project', () => {
   });
 
   it('jumps with the keyboard to a closed ticket of another project and shows it', async () => {
-    const page = await subject('/?project=beta&view=board');
+    const page = await subject('/#project=beta&view=board');
     await page.pressKey('k', { metaKey: true });
     await page.typeInJump('old logo');
     await page.pressKey('Enter');
@@ -136,7 +136,7 @@ describe('the page of one project', () => {
   });
 
   it('draws the dependencies of the project from left to right', async () => {
-    const page = await subject('/?project=alpha&view=dependencies');
+    const page = await subject('/#project=alpha&view=dependencies');
     expect(page.shownTickets()).toEqual(['alpha:a-1.1', 'alpha:a-1.2']);
     expect(page.ticket('alpha:a-1.2').style.left).toBe('268px');
   });

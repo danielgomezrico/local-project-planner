@@ -56,7 +56,7 @@ export class PageRobot {
   }
 
   get address(): string {
-    return window.location.search;
+    return window.location.hash;
   }
 
   get panelTitle(): string | null {

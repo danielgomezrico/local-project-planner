@@ -11,11 +11,13 @@ function parseArgs(argv: string[]): {
   rememberLastWorkspace: boolean;
   port: number;
   host: string;
+  localDomain: string | undefined;
 } {
   let explicitPath: string | undefined;
   let defaultWorkspace = process.cwd();
   let port = Number(process.env.PORT ?? 4310);
   let host = process.env.HOST ?? '127.0.0.1';
+  let localDomain: string | undefined;
 
   for (let i = 0; i < argv.length; i += 1) {
     const arg = argv[i];
@@ -23,6 +25,8 @@ function parseArgs(argv: string[]): {
       port = Number(argv[++i] ?? port);
     } else if (arg === '--host') {
       host = argv[++i] ?? host;
+    } else if (arg === '--domain') {
+      localDomain = argv[++i];
     } else if (arg === '--default-workspace') {
       defaultWorkspace = path.resolve(argv[++i] ?? defaultWorkspace);
     } else if (!arg.startsWith('-')) {
@@ -34,12 +38,15 @@ function parseArgs(argv: string[]): {
     rootPath: explicitPath ?? defaultWorkspace,
     rememberLastWorkspace: !explicitPath,
     port,
-    host
+    host,
+    localDomain
   };
 }
 
 async function main() {
-  const { rootPath, rememberLastWorkspace, port, host } = parseArgs(process.argv.slice(2));
+  const { rootPath, rememberLastWorkspace, port, host, localDomain } = parseArgs(
+    process.argv.slice(2)
+  );
   const candidateWebDist = path.resolve(__dirname, '../../web/dist');
   const staticDir = fs.existsSync(candidateWebDist) ? candidateWebDist : undefined;
 
@@ -48,7 +55,8 @@ async function main() {
     rememberLastWorkspace,
     host,
     port,
-    staticDir
+    staticDir,
+    localDomain
   });
 
   process.stdout.write(

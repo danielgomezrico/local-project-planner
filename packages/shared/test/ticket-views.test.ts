@@ -131,7 +131,7 @@ describe('ticket views of one project', () => {
     } as const;
     expect(parseAddress(formatAddress(page))).toEqual(page);
     expect(parseAddress('')).toEqual({ name: 'start' });
-    expect(parseAddress('?project=alpha&view=canvas')).toEqual({
+    expect(parseAddress('#project=alpha&view=canvas')).toEqual({
       name: 'project',
       projectId: 'alpha',
       view: 'outline'

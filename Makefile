@@ -10,7 +10,7 @@ REPO_DIR := $(CURDIR)
 SPECS := python3 tools/ai/specs
 RULES := python3 tools/ai/rules
 
-.PHONY: help setup install uninstall clean run build test test_unit test_e2e test_e2e_real format lint lint_rules lint_specs lint_ignores check check_quick check_change deps_update secrets_check secrets_run specs_ask specs_why specs_log specs_show specs_tests tasks_list tasks_save tasks_load rules_prove rules_due status
+.PHONY: help setup install uninstall clean run build test test_unit test_e2e test_e2e_real format lint lint_rules lint_specs lint_ignores check check_quick check_change deps_update secrets_check secrets_run specs_ask specs_why specs_log specs_show specs_tests tasks_list tasks_save tasks_load rules_prove rules_due status deploy
 
 help: ## list all project commands
 	@awk 'BEGIN {FS = ":.*## "} /^[a-zA-Z0-9_-]+:.*## / {printf "  make %-18s %s\n", $$1, $$2}' $(MAKEFILE_LIST)
@@ -48,6 +48,9 @@ run: ## run server in foreground at http://tasks.local
 	@echo "Opening http://$(DOMAIN) (http://$(HOST):$(PORT)) watching $(WORKSPACE)"
 	@exec node "$(REPO_DIR)/packages/server/dist/cli.js" --default-workspace "$(WORKSPACE)" --host "$(HOST)" --port "$(PORT)"
 
+deploy: check ## publish the page, without tickets, on GitHub Pages
+	@bash "$(REPO_DIR)/scripts/deploy-pages.sh"
+
 status: ## check LaunchAgent, /etc/hosts, and localhost health
 	@echo "LaunchAgent:"
 	@launchctl list "$(PLIST_LABEL)" >/dev/null 2>&1 && echo "  running ($(PLIST_LABEL))" || echo "  stopped"
@@ -71,7 +74,7 @@ lint_ignores: ## verify all file readers see source and hide bulk/secrets
 lint: lint_rules lint_specs lint_ignores ## run all static, rule, spec, and ignore checks
 
 test_unit: ## run fast unit, property, and boundary tests
-	./node_modules/.bin/vitest run packages/shared/test packages/server/test/agent-sessions.test.ts packages/server/test/workspace-history-store.test.ts packages/server/test/project-reads.test.ts packages/server/test/worktree-discovery.test.ts packages/web/test
+	./node_modules/.bin/vitest run packages/shared/test packages/server/test/agent-sessions.test.ts packages/server/test/workspace-history-store.test.ts packages/server/test/project-reads.test.ts packages/server/test/worktree-discovery.test.ts packages/server/test/request-access.test.ts packages/web/test
 
 test_e2e: ## run headless E2E scenarios in mock mode
 	E2E_MODE=mock ./node_modules/.bin/vitest run packages/server/test/e2e/scenarios.e2e.test.ts
