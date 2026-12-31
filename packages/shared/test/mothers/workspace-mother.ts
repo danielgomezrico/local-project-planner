@@ -94,6 +94,62 @@ export const WorkspaceMother = {
     };
   },
 
+  hierarchyArbitrary() {
+    const kindArb = fc.constantFrom<WorkItemKind>('milestone', 'epic', 'feature', 'task', 'bug');
+    const statusArb = fc.constantFrom(
+      ['open', 'ready'] as const,
+      ['open', 'blocked'] as const,
+      ['in_progress', 'wip'] as const,
+      ['deferred', 'deferred'] as const,
+      ['closed', 'done'] as const
+    );
+    return fc
+      .integer({ min: 1, max: 14 })
+      .chain((count) =>
+        fc.record({
+          specs: fc.array(
+            fc.record({
+              kind: kindArb,
+              status: statusArb,
+              priority: fc.integer({ min: 0, max: 4 }),
+              parent: fc.option(fc.integer({ min: 0, max: count - 1 })),
+              title: fc.constantFrom('Alpha card', 'Beta deck', 'Gamma photo')
+            }),
+            { minLength: count, maxLength: count }
+          ),
+          links: fc.array(
+            fc.tuple(
+              fc.integer({ min: 0, max: count - 1 }),
+              fc.integer({ min: 0, max: count - 1 })
+            ),
+            { maxLength: count * 2 }
+          )
+        })
+      )
+      .map(({ specs, links }) => {
+        const items = specs.map(({ kind, status, priority, parent, title }, position) =>
+          WorkspaceMother.item({
+            id: `shop-${position}`,
+            kind,
+            title,
+            priority,
+            status: status[0],
+            statusCategory: status[1],
+            parentUid: parent === null ? undefined : `alpha:shop-${parent}`,
+            hints: { ...emptyVisualHints(), isReadyFrontier: status[1] === 'ready' }
+          })
+        );
+        const toEdges = (pairs: (readonly [number, number])[]) =>
+          pairs.map(([from, to]) => WorkspaceMother.edge(items[from].uid, items[to].uid));
+        const snapshotWith = (pairs: (readonly [number, number])[]) =>
+          WorkspaceMother.snapshot({ items, edges: toEdges(pairs) });
+        return {
+          anyLinks: snapshotWith(links),
+          forwardLinks: snapshotWith(links.filter(([from, to]) => from < to))
+        };
+      });
+  },
+
   dagArbitrary() {
     const kindArb = fc.constantFrom<WorkItemKind>('task', 'bug', 'feature', 'story');
     const statusArb = fc.constantFrom('open', 'in_progress', 'closed');
