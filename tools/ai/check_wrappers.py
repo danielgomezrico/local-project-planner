@@ -8,6 +8,7 @@ WRAPPED_LIBS = (
     "elkjs",
     "chokidar",
     "ws",
+    "yaml",
     "zod",
     "lucide-react",
     "node:child_process",

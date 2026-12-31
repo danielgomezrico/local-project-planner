@@ -15,7 +15,8 @@
   "dependencies": {
     "@beads-viz/shared": "workspace:*",
     "chokidar": "^4.0.3",
-    "ws": "^8.18.1"
+    "ws": "^8.18.1",
+    "yaml": "^2.9.1"
   },
   "devDependencies": {
     "@types/node": "^22.14.0",

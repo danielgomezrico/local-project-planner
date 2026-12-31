@@ -5,7 +5,7 @@ import type { RealtimeTransitionEvent, WorkspaceSnapshot } from '@beads-viz/shar
 import { afterEach, describe, expect, it } from 'vitest';
 import { ChokidarFileWatcher } from '../src/adapters/file-watcher.js';
 import { NodeProcessRunner } from '../src/adapters/process-runner.js';
-import { BeadsCliTaskSource, BeadsLiveMonitor } from '../src/index.js';
+import { BeadsCliTaskSource, BeadsLiveMonitor, YamlProfileSource } from '../src/index.js';
 
 const tempDirs: string[] = [];
 
@@ -93,6 +93,7 @@ describe('BeadsLiveMonitor multi-project real-time integration', () => {
     const monitor = new BeadsLiveMonitor({
       rootPath: root,
       taskSource: new BeadsCliTaskSource(runner, { env }),
+      profileSource: new YamlProfileSource(),
       fileWatcher: new ChokidarFileWatcher(),
       agentAdapters: [],
       debounceMs: 80,

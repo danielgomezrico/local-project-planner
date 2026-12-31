@@ -2,6 +2,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { runProjectCommand } from './project-commands.js';
 import { startVisualizerServer } from './server.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -44,6 +45,14 @@ function parseArgs(argv: string[]): {
 }
 
 async function main() {
+  const exitCode = await runProjectCommand(process.argv.slice(2), {
+    print: (line) => process.stdout.write(`${line}\n`),
+    port: Number(process.env.PORT ?? 4310)
+  });
+  if (exitCode !== null) {
+    process.exitCode = exitCode;
+    return;
+  }
   const { rootPath, rememberLastWorkspace, port, host, localDomain } = parseArgs(
     process.argv.slice(2)
   );

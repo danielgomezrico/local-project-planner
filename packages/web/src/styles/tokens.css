@@ -12,6 +12,7 @@
   --color-muted: oklch(51% 0.018 258);
   --color-running: oklch(52% 0.19 258);
   --color-ready: oklch(52% 0.12 152);
+  --color-planned: oklch(76% 0.035 254);
   --color-blocked: oklch(53% 0.19 27);
   --color-warning: oklch(53% 0.12 70);
   --color-scrim: oklch(23% 0.026 262 / 0.28);

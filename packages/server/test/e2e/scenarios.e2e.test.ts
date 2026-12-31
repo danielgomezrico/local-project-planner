@@ -105,7 +105,14 @@ async function createRealDriver(rootDir: string, childDir: string): Promise<Visu
       return {
         mode: isChild ? 'single' : 'multi',
         projects: [
-          { id: 'alpha', name: 'alpha', path: childDir, watchPaths: [], sourceKind: 'beads' }
+          {
+            id: 'alpha',
+            name: 'alpha',
+            path: childDir,
+            watchPaths: [],
+            sourceKind: 'beads',
+            hasTickets: true
+          }
         ]
       };
     },

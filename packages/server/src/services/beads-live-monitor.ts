@@ -4,6 +4,7 @@ import {
   type DependencyEdge,
   diffWorkspaceSnapshots,
   type LiveAgentPresence,
+  PROJECT_FILE,
   type ProjectSummary,
   type RealtimeTransitionEvent,
   type WorkItemNode,
@@ -12,6 +13,7 @@ import {
 } from '@beads-viz/shared';
 import type { FileWatcherHandle, FileWatcherPort } from '../adapters/file-watcher.js';
 import type { AgentSessionPort } from '../ports/agent-session-port.js';
+import type { ProjectProfilePort } from '../ports/project-profile-port.js';
 import type {
   DiscoveredProject,
   ProjectLoadResult,
@@ -21,6 +23,7 @@ import type {
 export interface LiveMonitorOptions {
   rootPath: string;
   taskSource: TaskSourcePort;
+  profileSource: ProjectProfilePort;
   fileWatcher: FileWatcherPort;
   agentAdapters: AgentSessionPort[];
   debounceMs?: number;
@@ -184,7 +187,11 @@ export class BeadsLiveMonitor {
       if (cached) {
         loadResults.push({
           ...cached,
-          project: { ...cached.project, worktreeOf: proj.worktreeOf }
+          project: {
+            ...cached.project,
+            worktreeOf: proj.worktreeOf,
+            ...(await this.readProfile(proj))
+          }
         });
       }
     }
@@ -321,6 +328,15 @@ export class BeadsLiveMonitor {
     return this.currentSnapshot;
   }
 
+  private async readProfile(
+    project: DiscoveredProject
+  ): Promise<Pick<ProjectSummary, 'profile' | 'profileError'>> {
+    const main = this.discoveredProjects.find(({ id }) => id === project.worktreeOf) ?? project;
+    const read = await this.options.profileSource.read(main.path);
+    if (read.state === 'good') return { profile: read.profile };
+    return read.state === 'bad' ? { profileError: read.error } : {};
+  }
+
   private storeRead(res: ProjectLoadResult): void {
     const { id, error } = res.project;
     if (!error) {
@@ -345,8 +361,12 @@ export class BeadsLiveMonitor {
       this.watcherHandle = null;
     }
     const discovered = await this.options.taskSource.discoverProjects(this.rootPath);
+    const hadTickets = new Map(this.discoveredProjects.map((p) => [p.id, p.hasTickets]));
     this.mode = discovered.mode;
     this.discoveredProjects = discovered.projects;
+    for (const { id, hasTickets } of discovered.projects) {
+      if (hadTickets.has(id) && hadTickets.get(id) !== hasTickets) this.dirtyProjectIds.add(id);
+    }
     this.lastRediscoveryAt = Date.now();
 
     const activeIds = new Set(discovered.projects.map((p) => p.id));
@@ -361,13 +381,16 @@ export class BeadsLiveMonitor {
     this.watcherHandle = this.options.fileWatcher.watch(watchPaths, {
       debounceMs: this.options.debounceMs ?? 120,
       onChange: (changedPaths) => {
+        const isProfile = (changedPath: string) =>
+          this.discoveredProjects.some((p) => changedPath === path.join(p.path, PROJECT_FILE));
+        const ticketPaths = changedPaths.filter((changedPath) => !isProfile(changedPath));
         const syncIsRecent = this.inFlightSync || Date.now() < this.suppressWatchUntil;
         const changed = this.discoveredProjects.filter(
           (p) =>
             !(syncIsRecent && this.lastLoadedIds.has(p.id)) &&
-            changedPaths.some((changedPath) => changedPath.startsWith(`${p.path}${path.sep}`))
+            ticketPaths.some((changedPath) => changedPath.startsWith(`${p.path}${path.sep}`))
         );
-        if (changed.length === 0) return;
+        if (changed.length === 0 && ticketPaths.length === changedPaths.length) return;
         for (const p of changed) this.dirtyProjectIds.add(p.id);
         void this.syncNow(false, false);
       }
@@ -397,6 +420,7 @@ export class BeadsLiveMonitor {
           this.lastRediscoveryAt = Date.now();
           if (projectListKey(latest.projects) !== projectListKey(this.discoveredProjects)) {
             await this.rediscoverAndWatch();
+            await this.syncNow(false, false);
           }
         }
 
@@ -448,7 +472,7 @@ export class BeadsLiveMonitor {
 }
 
 function projectListKey(projects: DiscoveredProject[]): string {
-  return projects.map((p) => `${p.path}>${p.worktreeOf ?? ''}`).join('|');
+  return projects.map((p) => `${p.path}>${p.worktreeOf ?? ''}>${p.hasTickets}`).join('|');
 }
 
 async function runWithConcurrency<T, R>(
@@ -479,6 +503,7 @@ function computeSnapshotHash(snapshot: WorkspaceSnapshot): string {
       p.doneCount,
       p.inProgressCount,
       p.error ?? '',
+      p.profile ?? p.profileError ?? '',
       p.worktreeOf ?? ''
     ]),
     i: snapshot.items.map((i) => [

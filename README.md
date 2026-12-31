@@ -1,13 +1,6 @@
 # Beads Visualizer
 
-Live outline, board, dependency chains and agent chat for single-project and multi-project Beads (`.beads`) workspaces.
-
-## Status
-
-- **Stage:** Prod
-- **Deployed:**
-  - Page: https://danielgomezrico.github.io/beads-visualizer/ (GitHub Pages, no tickets in it)
-  - Server: each computer that runs `make install`, at http://tasks.local
+All your projects on one page: what each one is, where it runs and how far it is. Then the live outline, board, dependency chains and agent chat of each project. Tickets come from Beads (`.beads`), details from the `project.yaml` of each project.
 
 ## Quick Start
 
@@ -35,6 +28,29 @@ make status
 make uninstall
 ```
 
+## Describe a project
+
+Put a `project.yaml` in the root of its repository. Only `name` and `status` are required, and an idea needs no tickets.
+
+```yaml
+name: Banjen
+summary: Tuner for a 4 string banjo
+status: prod # idea, wip, internal, beta or prod
+platforms:
+  android: prod
+deployments:
+  - name: Google Play
+    platform: android
+    url: https://play.google.com/store/apps/details?id=com.makingiants.android.banjotuner
+```
+
+The full guide, for people and agents: [CALLSIGN](docs/CALLSIGN.md).
+
+```bash
+beads-viz project check .    # is the file right?
+beads-viz projects --json    # details and progress of all projects, for agents
+```
+
 ## Publish the page
 
 ```bash
@@ -45,6 +61,6 @@ Checks, builds and publishes the page on GitHub Pages. Only code is published: t
 
 ## Architecture
 
-- `packages/shared`: Domain types, schema validation adapter, DAG analytics (critical path, transitive bottleneck counts, cycle detection, ready frontier, rollup hints), real-time snapshot differ, and the pure logic of the outline, board, chains, jump and page address.
-- `packages/server`: Local Node/TypeScript daemon with `.beads/**` watcher, adaptive delta poller, WebSocket/HTTP realtime bus, `TaskSourcePort` (`BeadsCliTaskSource`), and `AgentSessionPort` (`AgySessionAdapter`, `ClaudeSessionAdapter`).
-- `packages/web`: React page of one project at a time: project list, ticket outline, board, dependency chains, and a side panel with details, streaming Claude/AGY chat and live activity.
+- `packages/shared`: Domain types, schema validation adapter, DAG analytics (critical path, transitive bottleneck counts, cycle detection, ready frontier, rollup hints), real-time snapshot differ, and the pure logic of the outline, board, chains, jump and page address, project details and progress.
+- `packages/server`: Local Node/TypeScript daemon with `.beads/**` watcher, adaptive delta poller, WebSocket/HTTP realtime bus, `TaskSourcePort` (`BeadsCliTaskSource`), `ProjectProfilePort` (`YamlProfileSource`), and `AgentSessionPort` (`AgySessionAdapter`, `ClaudeSessionAdapter`).
+- `packages/web`: React page: all projects, and for one project its overview, ticket outline, board, dependency chains, and a side panel with details, streaming Claude/AGY chat and live activity.

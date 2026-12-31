@@ -96,6 +96,31 @@ export class PageRobot {
     await act(async () => this.find(`[data-project="${id}"]`).click());
   }
 
+  homeGroups(): Record<string, string[]> {
+    return Object.fromEntries(
+      [...this.view.querySelectorAll('section')].map((section) => [
+        section.getAttribute('aria-label') ?? '',
+        [...section.querySelectorAll<HTMLElement>('[data-home-project]')].map(
+          (row) => row.dataset.homeProject ?? ''
+        )
+      ])
+    );
+  }
+
+  linksInView(): string[] {
+    return [...this.view.querySelectorAll('a')].map((link) => link.href);
+  }
+
+  epics(): string[] {
+    return [...this.view.querySelectorAll<HTMLElement>('[data-epic]')].map(
+      (row) => row.dataset.epic ?? ''
+    );
+  }
+
+  async clickEpic(uid: string): Promise<void> {
+    await act(async () => this.find(`.view [data-epic="${uid}"]`).click());
+  }
+
   async clickButton(name: string): Promise<void> {
     const button = [...this.host.querySelectorAll('button')].find((candidate) =>
       [candidate.textContent?.trim(), candidate.getAttribute('aria-label')].includes(name)

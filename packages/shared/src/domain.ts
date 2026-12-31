@@ -1,3 +1,5 @@
+import type { ProjectProfile } from './project-profile.js';
+
 export type WorkItemKind =
   | 'milestone'
   | 'epic'
@@ -101,6 +103,8 @@ export interface ProjectSummary {
   hasRisk: boolean;
   worktreeOf?: string;
   error?: string;
+  profile?: ProjectProfile;
+  profileError?: string;
 }
 
 export interface WorkspaceSnapshot {

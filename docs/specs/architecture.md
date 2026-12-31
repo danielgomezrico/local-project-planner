@@ -6,7 +6,7 @@ Beads Visualizer is a three-package TypeScript monorepo (`shared`, `server`, `we
 
 ### Third-party adapter isolation
 
-- **What:** Every third-party library (`chokidar`, `ws`, `zod`, `lucide-react`) and OS/browser primitive (`node:child_process`, `fetch`, `WebSocket`) is imported only inside `*/adapters/*`.
+- **What:** Every third-party library (`chokidar`, `ws`, `zod`, `yaml`, `lucide-react`) and OS/browser primitive (`node:child_process`, `fetch`, `WebSocket`) is imported only inside `*/adapters/*`.
 - **Why:** Prevents vendor types from leaking into domain logic or UI components so libraries can be swapped or faked in unit tests in one file.
 - **Who:** dan
 - **When:** 2026-12-30, accepted

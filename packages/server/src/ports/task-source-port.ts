@@ -6,6 +6,7 @@ export interface DiscoveredProject {
   path: string;
   watchPaths: string[];
   sourceKind: 'beads';
+  hasTickets: boolean;
   worktreeOf?: string;
 }
 

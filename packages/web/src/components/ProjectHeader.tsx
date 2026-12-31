@@ -8,6 +8,7 @@ import {
 import { Activity, AlertTriangle, Menu, MessageSquare } from '../adapters/icon-adapter.js';
 
 const VIEW_NAMES: Record<ProjectView, string> = {
+  overview: 'Overview',
   outline: 'Outline',
   board: 'Board',
   dependencies: 'Dependencies'
@@ -19,7 +20,7 @@ export interface ProjectHeaderProps {
   name: string;
   project: ProjectSummary | undefined;
   counts: StateCounts | null;
-  view: ProjectView;
+  view: ProjectView | null;
   linkedCount: number;
   panelTab: PanelTab | null;
   contextCount: number;
@@ -77,19 +78,21 @@ export function ProjectHeader(props: ProjectHeaderProps) {
           by itself.
         </p>
       )}
-      <nav className="tabs" aria-label="Views">
-        {PROJECT_VIEWS.map((name) => (
-          <button
-            key={name}
-            type="button"
-            aria-current={view === name ? 'page' : undefined}
-            onClick={() => props.onChangeView(name)}
-          >
-            {VIEW_NAMES[name]}
-            {name === 'dependencies' && linkedCount > 0 && ` ${linkedCount}`}
-          </button>
-        ))}
-      </nav>
+      {view && (
+        <nav className="tabs" aria-label="Views">
+          {PROJECT_VIEWS.map((name) => (
+            <button
+              key={name}
+              type="button"
+              aria-current={view === name ? 'page' : undefined}
+              onClick={() => props.onChangeView(name)}
+            >
+              {VIEW_NAMES[name]}
+              {name === 'dependencies' && linkedCount > 0 && ` ${linkedCount}`}
+            </button>
+          ))}
+        </nav>
+      )}
     </header>
   );
 }

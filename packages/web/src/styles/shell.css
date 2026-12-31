@@ -49,6 +49,9 @@
 .jump-button:hover { border-color: var(--color-muted); }
 .jump-button kbd { margin-left: auto; font: 12px var(--font-mono); }
 
+.home-button { display: block; width: calc(100% - 16px); margin: 0 8px 4px; padding: 7px 8px; border-radius: 6px; font-weight: 500; transition: background 0.12s; }
+.home-button:hover { background: oklch(94% 0.009 252); }
+.home-button[aria-current] { background: var(--color-selected); }
 .projects__list { flex: 1; padding: 0 8px 16px; overflow: auto; }
 .project { display: block; width: 100%; padding: 8px; border-radius: 6px; transition: background 0.12s; }
 .project:hover { background: oklch(94% 0.009 252); }
