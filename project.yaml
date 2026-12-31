@@ -1,0 +1,15 @@
+name: Beads Visualizer
+summary: Every project with its details, progress and tickets, live
+status: prod
+kind: web
+platforms:
+  web: prod
+deployments:
+  - name: Page
+    platform: web
+    url: https://danielgomezrico.github.io/beads-visualizer/
+    host: GitHub Pages
+    note: Only code. It reads the tickets from the server on the computer that opens it.
+  - name: Server
+    url: http://tasks.local
+    host: each computer that runs make install
