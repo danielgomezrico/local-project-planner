@@ -80,6 +80,17 @@ describe('the project commands', () => {
     expect(missing.output).toContain('does not exist');
   });
 
+  it('accepts every sample of the CALLSIGN guide', async () => {
+    const guide = await fs.readFile(new URL('../../../docs/CALLSIGN.md', import.meta.url), 'utf8');
+    const samples = [...guide.matchAll(/```yaml\n([\s\S]*?)```/g)].map(([, sample]) => sample);
+
+    expect(samples).toHaveLength(2);
+    for (const sample of samples) {
+      const result = await subject('project', 'check', await folderWith(sample));
+      expect(result).toMatchObject({ exitCode: 0 });
+    }
+  });
+
   it('leaves every other argument to the server', async () => {
     expect((await subject('--port', '4310')).exitCode).toBeNull();
     expect((await subject('/tmp/projects')).exitCode).toBeNull();

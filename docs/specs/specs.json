@@ -30,6 +30,7 @@
     "Why can other sites not use the local server?": "docs/specs/published-page.md#only-our-own-page-may-talk-to-the-local-server",
     "Where does the published page get its tickets?": "docs/specs/published-page.md#tickets-never-leave-the-computer",
     "Where do the details of a project live?": "docs/specs/projects.md#the-details-of-a-project-live-in-its-own-repository",
+    "How does an agent write project.yaml?": "docs/specs/projects.md#one-guide-describes-the-file-for-all-projects",
     "What counts as backlog?": "docs/specs/projects.md#progress-has-four-stages-and-blocked-work-is-planned-work",
     "Why can cards not be dragged on the board?": "docs/specs/outline.md#the-board-does-not-change-tickets"
   },

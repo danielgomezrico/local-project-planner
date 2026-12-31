@@ -44,7 +44,7 @@ deployments:
     url: https://play.google.com/store/apps/details?id=com.makingiants.android.banjotuner
 ```
 
-All keys: [`docs/specs/projects.md`](docs/specs/projects.md#the-file).
+The full guide, for people and agents: [CALLSIGN](docs/CALLSIGN.md).
 
 ```bash
 beads-viz project check .    # is the file right?

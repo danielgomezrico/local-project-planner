@@ -17,7 +17,7 @@ What each project is, where it runs and how far it is.
 - **What**: `beads-viz projects --json` prints the details and the progress of all projects. `beads-viz project check` says if a file is right.
 - **State**: ready
 - **Where**: `packages/server/src/project-commands.ts`, `packages/server/src/adapters/running-server.ts`, `packages/shared/src/project-report.ts`
-- **Tests**: `packages/server/test/project-commands.test.ts` "prints the details and the progress of each project as JSON, without worktree copies", `packages/server/test/project-commands.test.ts` "checks one project.yaml and fails with the reason"
+- **Tests**: `packages/server/test/project-commands.test.ts` "prints the details and the progress of each project as JSON, without worktree copies", `packages/server/test/project-commands.test.ts` "checks one project.yaml and fails with the reason", `packages/server/test/project-commands.test.ts` "accepts every sample of the CALLSIGN guide"
 - **Spec**: [Projects](../projects.md#the-commands-ask-the-running-server-first)
 
 ## Progress of milestones and epics
@@ -25,7 +25,7 @@ What each project is, where it runs and how far it is.
 - **Id**: `projects.progress`
 - **What**: The Overview tab shows the details of the project, then each milestone with its epics, each with a bar of implemented, in progress, planned and backlog tickets. Finished epics are folded. A click on an epic opens it in the outline.
 - **State**: ready
-- **Where**: `packages/shared/src/project-progress.ts`, `packages/web/src/components/ProjectOverview.tsx`, `packages/web/src/components/ProjectFacts.tsx`, `packages/web/src/components/StageBar.tsx`, `packages/web/src/styles/projects.css`
+- **Where**: `packages/shared/src/project-progress.ts`, `packages/web/src/components/ProjectOverview.tsx`, `packages/web/src/adapters/project-marks.tsx`, `packages/web/src/styles/projects.css`
 - **Tests**: `packages/shared/test/project-progress.test.ts` "counts each ticket in one stage of one epic on any hierarchy", `packages/shared/test/project-progress.test.ts` "puts blocked work in planned, and deferred or P4 work in the backlog", `packages/web/test/page.test.ts` "shows the details and the epics of a project, and opens an epic in the outline", `packages/web/test/page.test.ts` "shows an idea that has no tickets"
 - **Spec**: [Projects](../projects.md#progress-has-four-stages-and-blocked-work-is-planned-work)
 

@@ -2,30 +2,7 @@
 
 A project is a folder with tickets, with a `project.yaml`, or with both. The file says what the project is and where it runs; the tickets say how far it is.
 
-## The file
-
-```yaml
-name: Banjen
-summary: Banjo tuner
-status: prod
-kind: app
-platforms:
-  android: prod
-  ios: prod
-deployments:
-  - name: Web
-    platform: web
-    url: https://banjen.app
-    host: Cloudflare Workers
-links:
-  repo: https://github.com/example/banjen
-```
-
-- `name` and `status` are required. An unknown key is an error, so that a typing mistake is seen.
-- `status`, and each platform: `idea`, `wip`, `internal`, `beta` or `prod`. `prod` means that its users can get it now.
-- `kind`: `app`, `web`, `extension`, `library`, `cli` or `service`.
-- A deployment has a `name` and a `url`; `platform`, `host`, `access` (who can open it) and `note` are optional.
-- No secrets: say where a key lives, never its value.
+The guide of the file is [CALLSIGN](../CALLSIGN.md): its keys, how to pick a status, and how an agent writes it for any project.
 
 ## Decisions
 
@@ -78,3 +55,13 @@ links:
 - **Where**: `packages/web/src/components/ProjectHome.tsx` (`ProjectHome`), `packages/web/src/App.tsx` (`openedProject`), `packages/shared/src/page-address.ts` (`Page`)
 - **How**: The groups follow the order of `PROJECT_STATUSES`. A project with no file or a wrong file is in the last group with the reason. Worktree copies stay out.
 - **How much**: The last project is no longer remembered; Back and a saved link return to it.
+
+### One guide describes the file for all projects
+
+- **What**: `docs/CALLSIGN.md` is the only description of `project.yaml`. The global rules of the agents, the README and this spec point to it.
+- **Why**: Each README wrote its status in its own form. An agent in another repository needs one page that says what to write, where to find it and what to leave out.
+- **Who**: The agents that document a project.
+- **When**: 2026-12-31, accepted
+- **Where**: `docs/CALLSIGN.md`, `packages/server/test/project-commands.test.ts`
+- **How**: A test runs each YAML sample of the guide through `beads-viz project check`, so the guide and the schema cannot differ.
+- **How much**: One page to keep. A new key changes the schema and the guide in one commit.
