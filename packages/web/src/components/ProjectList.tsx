@@ -1,14 +1,18 @@
 import {
-  compareProjects,
   countStates,
   openCount,
+  orderMoment,
+  type ProjectOrder,
   type ProjectSummary,
   projectTickets,
   projectTitle,
+  sortProjects,
   type TicketIndex
 } from '@beads-viz/shared';
-import { type ReactNode, useState } from 'react';
+import { type ReactNode, useMemo, useState } from 'react';
 import { ChevronRight, ProgressGlyph, Search, StateIcon } from '../adapters/icon-adapter.js';
+import { shownDay } from '../adapters/project-marks.js';
+import { useRowMotion } from '../adapters/row-motion.js';
 
 const LISTED_STATES = ['running', 'ready', 'blocked'] as const;
 
@@ -17,17 +21,20 @@ export interface ProjectListProps {
   currentProjectId: string | null;
   folderMenu: ReactNode;
   isHome: boolean;
+  order: ProjectOrder;
+  orderChoice: ReactNode;
   onOpenHome: () => void;
   onOpenProject: (projectId: string) => void;
   onJump: () => void;
 }
 
 export function ProjectList(props: ProjectListProps) {
-  const { index, currentProjectId, folderMenu, onOpenProject, onJump } = props;
+  const { index, currentProjectId, folderMenu, order, onOpenProject, onJump } = props;
   const [openCopies, setOpenCopies] = useState<ReadonlySet<string>>(() => new Set());
   const [showEmpty, setShowEmpty] = useState(false);
+  const listRef = useRowMotion<HTMLDivElement>();
 
-  const projects = [...(index?.projects.values() ?? [])].sort(compareProjects);
+  const projects = useMemo(() => (index ? sortProjects(index, order) : []), [index, order]);
   const isMain = (project: ProjectSummary) => !project.worktreeOf;
   const hasTickets = (project: ProjectSummary) => Boolean(index?.itemsByProject.has(project.id));
   const isShown = (project: ProjectSummary) =>
@@ -48,6 +55,7 @@ export function ProjectList(props: ProjectListProps) {
         key={project.id}
         index={index}
         project={project}
+        order={order}
         isCurrent={project.id === currentProjectId}
         onOpen={() => onOpenProject(project.id)}
       />
@@ -61,15 +69,18 @@ export function ProjectList(props: ProjectListProps) {
         Jump to a ticket
         <kbd>⌘K</kbd>
       </button>
-      <button
-        type="button"
-        className="home-button"
-        aria-current={props.isHome ? 'page' : undefined}
-        onClick={props.onOpenHome}
-      >
-        All projects
-      </button>
-      <div className="projects__list">
+      <div className="projects__head">
+        <button
+          type="button"
+          className="home-button"
+          aria-current={props.isHome ? 'page' : undefined}
+          onClick={props.onOpenHome}
+        >
+          All projects
+        </button>
+        {props.orderChoice}
+      </div>
+      <div ref={listRef} className="projects__list">
         {!index &&
           ['a', 'b', 'c', 'd', 'e'].map((key) => (
             <div key={key} className="skeleton skeleton--project" />
@@ -79,7 +90,7 @@ export function ProjectList(props: ProjectListProps) {
           const isOpen =
             openCopies.has(project.id) || copies.some((copy) => copy.id === currentProjectId);
           return (
-            <div key={project.id}>
+            <div key={project.id} data-row={project.id}>
               {entry(project)}
               {copies.length > 0 && (
                 <button
@@ -124,11 +135,13 @@ export function ProjectList(props: ProjectListProps) {
 interface ProjectEntryProps {
   index: TicketIndex;
   project: ProjectSummary;
+  order: ProjectOrder;
   isCurrent: boolean;
   onOpen: () => void;
 }
 
-function ProjectEntry({ index, project, isCurrent, onOpen }: ProjectEntryProps) {
+function ProjectEntry({ index, project, order, isCurrent, onOpen }: ProjectEntryProps) {
+  const moment = orderMoment(index, project, order);
   const counts = countStates(projectTickets(index, project.id));
   return (
     <button
@@ -151,6 +164,7 @@ function ProjectEntry({ index, project, isCurrent, onOpen }: ProjectEntryProps) 
           </span>
         ))}
         {project.error && <span className="project__stale">not up to date</span>}
+        {moment && !project.error && <time dateTime={moment}>{shownDay(moment)}</time>}
       </span>
     </button>
   );

@@ -48,13 +48,33 @@ The guide of the file is [CALLSIGN](../CALLSIGN.md): its keys, how to pick a sta
 
 ### The first page compares the projects
 
-- **What**: An address without a project lists all projects by status, with their platforms, deployments and progress. A folder that is one project opens that project.
+- **What**: An address without a project lists all projects with their status, platforms, deployments and progress, in [the chosen order](#the-project-with-the-newest-commit-is-first). A folder that is one project opens that project.
 - **Why**: The page opened the last project, so no place showed which projects are live, where, and what is left of each.
 - **Who**: dan
 - **When**: 2026-12-31, accepted
 - **Where**: `packages/web/src/components/ProjectHome.tsx` (`ProjectHome`), `packages/web/src/App.tsx` (`openedProject`), `packages/shared/src/page-address.ts` (`Page`)
-- **How**: The groups follow the order of `PROJECT_STATUSES`. A project with no file or a wrong file is in the last group with the reason. Worktree copies stay out.
+- **How**: Only the order by status makes groups, in the order of `PROJECT_STATUSES`. There a project with no file or a wrong file is in the last group with the reason. Worktree copies stay out.
 - **How much**: The last project is no longer remembered; Back and a saved link return to it.
+
+### The project with the newest commit is first
+
+- **What**: The first page and the sidebar share one order: last commit, last ticket change, status, open tickets, percent done or name. Last commit is the default, and the browser remembers another choice.
+- **Why**: The work moves between about 40 projects, and a fixed order by name or status hid the one that was edited last.
+- **Who**: dan
+- **When**: 2026-12-31, accepted
+- **Where**: `packages/shared/src/project-order.ts` (`sortProjects`), `packages/web/src/use-project-order.ts` (`useProjectOrder`), `packages/web/src/adapters/preference-store.ts` (`BrowserPreferenceStore`), `packages/web/src/components/ProjectOrderChoice.tsx` (`ProjectOrderTools`, `ProjectOrderSelect`)
+- **How**: One list without groups, because groups by status would put an old project in production above the newest one. What has no value is last; equal projects go by name. A live update may move a row, but not the scroll or the focus.
+- **How much**: The order is not in the address, so a saved link does not carry it. There is no reverse order.
+
+### The last commit is the newest one of all local branches
+
+- **What**: `lastCommitAt` is the newest commit of any local branch, asked from `git` at the start, on each full read and once a minute.
+- **Why**: Features are built in worktrees on their own branch, so the open branch of the main folder can look idle for days.
+- **Who**: dan; the agents that read `lastCommitAt` in `beads-viz projects --json`.
+- **When**: 2026-12-31, accepted
+- **Where**: `packages/server/src/adapters/git-last-commit-source.ts` (`GitLastCommitSource`), `packages/server/src/services/beads-live-monitor.ts` (`BeadsLiveMonitor`)
+- **How**: A project that is a folder inside a larger repository counts only the commits of its folder. The variables `GIT_*` are left out, because inside a git hook they point to another repository. When `git` gives no answer in 5 s, the last known date stays.
+- **How much**: One `git log -1` for each project each minute, six at a time. Fetched work that is only on a remote branch, and changes without a commit, do not count.
 
 ### One guide describes the file for all projects
 

@@ -21,6 +21,19 @@ export function StatusTag({ status }: { status: ProjectStatus }) {
   return <span className={`status-tag is-${status}`}>{PROJECT_STATUS_NAMES[status]}</span>;
 }
 
+export function shownDay(iso: string, now = new Date()): string {
+  const moment = new Date(iso);
+  if (moment.toDateString() === now.toDateString()) {
+    return moment.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: false });
+  }
+  const isThisYear = moment.getFullYear() === now.getFullYear();
+  return moment.toLocaleDateString([], {
+    month: 'short',
+    day: 'numeric',
+    ...(isThisYear ? {} : { year: 'numeric' })
+  });
+}
+
 export function OutsideLink({ url, children }: { url: string; children: ReactNode }) {
   return (
     <a className="outside-link" href={url} target="_blank" rel="noreferrer" title={url}>

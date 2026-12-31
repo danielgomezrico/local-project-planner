@@ -2,6 +2,7 @@ import { configureLoggerSink, type WorkspaceSnapshot } from '@beads-viz/shared';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { WorkspaceMother } from '../../shared/test/mothers/workspace-mother.js';
 import { BeadsLiveMonitor } from '../src/index.js';
+import type { LastCommitPort } from '../src/ports/last-commit-port.js';
 import type { ProjectProfilePort } from '../src/ports/project-profile-port.js';
 import type {
   DiscoveredProject,
@@ -49,12 +50,14 @@ function subject(reads: ProjectLoadResult[], names = ['alpha']) {
   const profileSource = {
     read: vi.fn<ProjectProfilePort['read']>(async () => ({ state: 'missing' }))
   };
+  const lastCommitSource = { readAll: vi.fn<LastCommitPort['readAll']>(async () => new Map()) };
   let change: (paths: string[]) => void = () => {};
   const updates: { snapshot: WorkspaceSnapshot; eventCount: number }[] = [];
   const monitor = new BeadsLiveMonitor({
     rootPath: '/tmp',
     taskSource,
     profileSource,
+    lastCommitSource,
     fileWatcher: {
       watch: (_paths, { onChange }) => {
         change = onChange;
@@ -69,6 +72,7 @@ function subject(reads: ProjectLoadResult[], names = ['alpha']) {
     monitor,
     loadProject,
     profileSource,
+    lastCommitSource,
     updates,
     change: (paths: string[]) => change(paths)
   };
@@ -174,6 +178,40 @@ describe('BeadsLiveMonitor reads', () => {
 
     expect(snapshot.projects[0]).toMatchObject({ profileError: 'status: Required', totalCount: 2 });
     expect(snapshot.items).toHaveLength(2);
+    await monitor.stop();
+  });
+
+  it('shows a new commit within a minute, without a read of the tickets', async () => {
+    const { monitor, loadProject, lastCommitSource, updates } = subject([]);
+    lastCommitSource.readAll.mockResolvedValue(
+      new Map([['/tmp/alpha', '2026-12-30T10:00:00.000Z']])
+    );
+    const first = await monitor.start();
+    expect(first.projects[0].lastCommitAt).toBe('2026-12-30T10:00:00.000Z');
+    loadProject.mockClear();
+
+    lastCommitSource.readAll.mockResolvedValue(
+      new Map([['/tmp/alpha', '2026-12-31T10:00:00.000Z']])
+    );
+    await vi.advanceTimersByTimeAsync(62_000);
+
+    expect(updates.at(-1)?.snapshot.projects[0].lastCommitAt).toBe('2026-12-31T10:00:00.000Z');
+    expect(loadProject).not.toHaveBeenCalled();
+    await monitor.stop();
+  });
+
+  it('keeps the last known commit when git gives no answer', async () => {
+    const { monitor, lastCommitSource } = subject([]);
+    lastCommitSource.readAll.mockResolvedValue(
+      new Map([['/tmp/alpha', '2026-12-30T10:00:00.000Z']])
+    );
+    await monitor.start();
+    lastCommitSource.readAll.mockResolvedValue(new Map());
+
+    const after = await monitor.syncNow(true);
+
+    expect(after.projects[0].lastCommitAt).toBe('2026-12-30T10:00:00.000Z');
+    expect(after.items).toHaveLength(2);
     await monitor.stop();
   });
 

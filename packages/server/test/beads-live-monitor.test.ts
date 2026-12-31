@@ -94,6 +94,7 @@ describe('BeadsLiveMonitor multi-project real-time integration', () => {
       rootPath: root,
       taskSource: new BeadsCliTaskSource(runner, { env }),
       profileSource: new YamlProfileSource(),
+      lastCommitSource: { readAll: async () => new Map() },
       fileWatcher: new ChokidarFileWatcher(),
       agentAdapters: [],
       debounceMs: 80,

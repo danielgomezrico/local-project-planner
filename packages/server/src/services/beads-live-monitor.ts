@@ -12,7 +12,9 @@ import {
   w
 } from '@beads-viz/shared';
 import type { FileWatcherHandle, FileWatcherPort } from '../adapters/file-watcher.js';
+import { runWithConcurrency } from '../adapters/run-with-concurrency.js';
 import type { AgentSessionPort } from '../ports/agent-session-port.js';
+import type { LastCommitPort } from '../ports/last-commit-port.js';
 import type { ProjectProfilePort } from '../ports/project-profile-port.js';
 import type {
   DiscoveredProject,
@@ -24,6 +26,7 @@ export interface LiveMonitorOptions {
   rootPath: string;
   taskSource: TaskSourcePort;
   profileSource: ProjectProfilePort;
+  lastCommitSource: LastCommitPort;
   fileWatcher: FileWatcherPort;
   agentAdapters: AgentSessionPort[];
   debounceMs?: number;
@@ -54,6 +57,7 @@ export class BeadsLiveMonitor {
   private inFlightSync: Promise<WorkspaceSnapshot> | null = null;
   private suppressWatchUntil = 0;
   private stopped = false;
+  private lastCommits = new Map<string, string | null>();
 
   private revision = 0;
   private lastHash = '';
@@ -180,6 +184,7 @@ export class BeadsLiveMonitor {
       );
       for (const res of freshResults) this.storeRead(res);
     }
+    if (reloadAll) await this.refreshLastCommits();
 
     const loadResults: ProjectLoadResult[] = [];
     for (const proj of this.discoveredProjects) {
@@ -190,6 +195,7 @@ export class BeadsLiveMonitor {
           project: {
             ...cached.project,
             worktreeOf: proj.worktreeOf,
+            lastCommitAt: this.lastCommits.get(proj.path) ?? undefined,
             ...(await this.readProfile(proj))
           }
         });
@@ -328,6 +334,16 @@ export class BeadsLiveMonitor {
     return this.currentSnapshot;
   }
 
+  private async refreshLastCommits(): Promise<boolean> {
+    let hasNew = false;
+    const read = await this.options.lastCommitSource.readAll(this.getProjectPaths());
+    for (const [projectPath, moment] of read) {
+      if ((this.lastCommits.get(projectPath) ?? null) !== moment) hasNew = true;
+      this.lastCommits.set(projectPath, moment);
+    }
+    return hasNew;
+  }
+
   private async readProfile(
     project: DiscoveredProject
   ): Promise<Pick<ProjectSummary, 'profile' | 'profileError'>> {
@@ -418,10 +434,11 @@ export class BeadsLiveMonitor {
         ) {
           const latest = await this.options.taskSource.discoverProjects(this.rootPath);
           this.lastRediscoveryAt = Date.now();
-          if (projectListKey(latest.projects) !== projectListKey(this.discoveredProjects)) {
-            await this.rediscoverAndWatch();
-            await this.syncNow(false, false);
-          }
+          const isNewList =
+            projectListKey(latest.projects) !== projectListKey(this.discoveredProjects);
+          if (isNewList) await this.rediscoverAndWatch();
+          const hasNewCommits = await this.refreshLastCommits();
+          if (isNewList || hasNewCommits) await this.syncNow(false, false);
         }
 
         if (this.currentSnapshot) {
@@ -475,26 +492,6 @@ function projectListKey(projects: DiscoveredProject[]): string {
   return projects.map((p) => `${p.path}>${p.worktreeOf ?? ''}>${p.hasTickets}`).join('|');
 }
 
-async function runWithConcurrency<T, R>(
-  items: T[],
-  limit: number,
-  worker: (item: T) => Promise<R>
-): Promise<R[]> {
-  const results = new Array<R>(items.length);
-  let nextIdx = 0;
-
-  const runWorker = async () => {
-    while (nextIdx < items.length) {
-      const idx = nextIdx++;
-      results[idx] = await worker(items[idx]);
-    }
-  };
-
-  const workerCount = Math.min(Math.max(1, limit), items.length);
-  await Promise.all(Array.from({ length: workerCount }, () => runWorker()));
-  return results;
-}
-
 function computeSnapshotHash(snapshot: WorkspaceSnapshot): string {
   return JSON.stringify({
     p: snapshot.projects.map((p) => [
@@ -504,7 +501,8 @@ function computeSnapshotHash(snapshot: WorkspaceSnapshot): string {
       p.inProgressCount,
       p.error ?? '',
       p.profile ?? p.profileError ?? '',
-      p.worktreeOf ?? ''
+      p.worktreeOf ?? '',
+      p.lastCommitAt ?? ''
     ]),
     i: snapshot.items.map((i) => [
       i.uid,

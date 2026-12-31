@@ -23,6 +23,7 @@ import { JumpPalette } from './components/JumpPalette.js';
 import { type PanelTab, ProjectHeader } from './components/ProjectHeader.js';
 import { ProjectHome } from './components/ProjectHome.js';
 import { ProjectList } from './components/ProjectList.js';
+import { ProjectOrderSelect, ProjectOrderTools } from './components/ProjectOrderChoice.js';
 import { ProjectOverview } from './components/ProjectOverview.js';
 import { SidePanel } from './components/SidePanel.js';
 import { TicketBoard } from './components/TicketBoard.js';
@@ -31,9 +32,14 @@ import { TicketOutline } from './components/TicketOutline.js';
 import { TicketTools } from './components/TicketTools.js';
 import { useAddress } from './use-address.js';
 import { useAgentChat } from './use-agent-chat.js';
+import { useProjectOrder } from './use-project-order.js';
 import { useTicketOptions } from './use-ticket-options.js';
 import { useWorkspace } from './use-workspace.js';
-import { createAppContainer, REALTIME_CLIENT_TOKEN } from './wiring/app-container.js';
+import {
+  createAppContainer,
+  PREFERENCE_STORE_TOKEN,
+  REALTIME_CLIENT_TOKEN
+} from './wiring/app-container.js';
 
 function openedProject(page: Page, snapshot: WorkspaceSnapshot | null): string | null {
   if (page.name === 'project') return page.projectId;
@@ -51,6 +57,7 @@ export function App({ container }: { container?: ServiceContainer } = {}) {
   const workspace = useWorkspace(client, chat.receive);
   const { snapshot, folders, changedUids, loadError } = workspace;
   const [page, navigate] = useAddress();
+  const [order, changeOrder] = useProjectOrder(services.resolve(PREFERENCE_STORE_TOKEN));
 
   const index = useMemo(() => snapshot && buildTicketIndex(snapshot), [snapshot]);
   const projectId = openedProject(page, snapshot);
@@ -195,7 +202,7 @@ export function App({ container }: { container?: ServiceContainer } = {}) {
         </Empty>
       );
     }
-    if (isHome) return <ProjectHome index={index} onOpenProject={openProject} />;
+    if (isHome) return <ProjectHome index={index} order={order} onOpenProject={openProject} />;
     if (!projectId || !project || !counts || !chains) {
       return (
         <Empty title="This project is not here">
@@ -305,6 +312,8 @@ export function App({ container }: { container?: ServiceContainer } = {}) {
         index={index}
         currentProjectId={projectId}
         isHome={isHome}
+        order={order}
+        orderChoice={<ProjectOrderSelect order={order} onChangeOrder={changeOrder} />}
         onOpenHome={openHome}
         onOpenProject={openProject}
         onJump={openJump}
@@ -339,6 +348,9 @@ export function App({ container }: { container?: ServiceContainer } = {}) {
           onTogglePanel={(tab) => (panelTab === tab ? closePanel() : setChosenTab(tab))}
           onOpenProjects={() => setShowProjects(true)}
         />
+        {isHome && index && index.projects.size > 0 && (
+          <ProjectOrderTools order={order} onChangeOrder={changeOrder} />
+        )}
         {hasItems && counts && (view === 'outline' || view === 'board') && (
           <TicketTools
             view={view}

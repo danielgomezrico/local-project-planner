@@ -32,8 +32,17 @@ What each project is, where it runs and how far it is.
 ## All projects on one page
 
 - **Id**: `projects.home`
-- **What**: The first page lists all projects by status, each with its platforms, deployments and progress.
+- **What**: The first page lists all projects, each with its status, last commit, platforms, deployments and progress.
 - **State**: ready
 - **Where**: `packages/web/src/components/ProjectHome.tsx`
-- **Tests**: `packages/web/test/page.test.ts` "lists all projects by status when the address names none", `packages/web/test/page.test.ts` "opens the only project when the folder is one project"
+- **Tests**: `packages/web/test/page.test.ts` "lists all projects by status when that order is chosen", `packages/web/test/page.test.ts` "opens the only project when the folder is one project"
 - **Spec**: [Projects](../projects.md#the-first-page-compares-the-projects)
+
+## Order of the projects
+
+- **Id**: `projects.order`
+- **What**: The first page and the sidebar sort the projects by last commit, last ticket change, status, open tickets, percent done or name. The newest commit is first until another order is chosen, and the choice is remembered.
+- **State**: ready
+- **Where**: `packages/shared/src/project-order.ts`, `packages/server/src/ports/last-commit-port.ts`, `packages/server/src/adapters/git-last-commit-source.ts`, `packages/server/src/adapters/run-with-concurrency.ts`, `packages/web/src/use-project-order.ts`, `packages/web/src/adapters/preference-store.ts`, `packages/web/src/adapters/row-motion.ts`, `packages/web/src/components/ProjectOrderChoice.tsx`
+- **Tests**: `packages/shared/test/project-order.test.ts` "puts the project with the newest commit first, and one without commits last", `packages/shared/test/project-order.test.ts` "keeps every project once, and equal ones by name, in any order", `packages/server/test/last-commits.test.ts` "is the newest commit of any local branch, not only of the open one", `packages/server/test/last-commits.test.ts` "counts only the commits of its own folder inside a larger repository", `packages/server/test/project-reads.test.ts` "shows a new commit within a minute, without a read of the tickets", `packages/web/test/page.test.ts` "lists the project with the newest commit first, and follows a new commit", `packages/web/test/page.test.ts` "sorts both lists by the chosen order and remembers it"
+- **Spec**: [Projects](../projects.md#the-project-with-the-newest-commit-is-first)

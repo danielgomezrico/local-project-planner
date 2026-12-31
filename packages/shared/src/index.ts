@@ -5,6 +5,7 @@ export * from './graph-analytics.js';
 export * from './logger/index.js';
 export * from './monitoring/index.js';
 export * from './page-address.js';
+export * from './project-order.js';
 export * from './project-profile.js';
 export * from './project-progress.js';
 export * from './project-report.js';

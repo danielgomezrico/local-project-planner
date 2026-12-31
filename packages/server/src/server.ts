@@ -3,6 +3,7 @@ import { type ChatTurnRequest, type DiscoveredAgentSession, v } from '@beads-viz
 import { AgySessionAdapter } from './adapters/agent-sessions/agy-session-adapter.js';
 import { ClaudeSessionAdapter } from './adapters/agent-sessions/claude-session-adapter.js';
 import { ChokidarFileWatcher, type FileWatcherPort } from './adapters/file-watcher.js';
+import { GitLastCommitSource } from './adapters/git-last-commit-source.js';
 import {
   type HttpRealtimeServerPort,
   NodeHttpRealtimeServer
@@ -11,6 +12,7 @@ import { NodeProcessRunner, type ProcessRunnerPort } from './adapters/process-ru
 import { BeadsCliTaskSource } from './adapters/task-sources/beads-cli-task-source.js';
 import { YamlProfileSource } from './adapters/yaml-profile-source.js';
 import type { AgentSessionPort } from './ports/agent-session-port.js';
+import type { LastCommitPort } from './ports/last-commit-port.js';
 import type { ProjectProfilePort } from './ports/project-profile-port.js';
 import type { TaskSourcePort } from './ports/task-source-port.js';
 import { BeadsLiveMonitor } from './services/beads-live-monitor.js';
@@ -55,6 +57,7 @@ export interface VisualizerServerConfig {
   fileWatcher?: FileWatcherPort;
   taskSource?: TaskSourcePort;
   profileSource?: ProjectProfilePort;
+  lastCommitSource?: LastCommitPort;
   agentAdapters?: AgentSessionPort[];
 }
 
@@ -95,6 +98,7 @@ export async function startVisualizerServer(
     rootPath: initialRootPath,
     taskSource,
     profileSource: config.profileSource ?? new YamlProfileSource(),
+    lastCommitSource: config.lastCommitSource ?? new GitLastCommitSource(runner),
     fileWatcher,
     agentAdapters,
     pollActiveMs: config.pollActiveMs ?? Number(process.env.POLL_ACTIVE_MS ?? 2000),

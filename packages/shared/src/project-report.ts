@@ -6,6 +6,7 @@ import { buildTicketIndex, projectTickets } from './ticket-index.js';
 export interface ProjectReport extends Partial<ProjectProfile> {
   name: string;
   path: string;
+  lastCommitAt?: string;
   tickets: StageCounts;
   percentImplemented: number | null;
   problems: string[];
@@ -21,6 +22,7 @@ export function reportProjects(snapshot: WorkspaceSnapshot): ProjectReport[] {
         ...project.profile,
         name: projectTitle(project),
         path: project.path,
+        lastCommitAt: project.lastCommitAt,
         tickets,
         percentImplemented: percentImplemented(tickets),
         problems: [
