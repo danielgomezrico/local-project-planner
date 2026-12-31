@@ -10,6 +10,7 @@ import {
   parseAddress,
   searchJumpTargets,
   shortTicketId,
+  ticketFlags,
   type WorkItemNode
 } from '../src/index.js';
 import { WorkspaceMother } from './mothers/workspace-mother.js';
@@ -108,6 +109,17 @@ describe('ticket views of one project', () => {
     const index = subject();
     const refunds = index.byUid.get('alpha:shop-1.2');
     expect(refunds && shortTicketId(index, refunds)).toBe('1.2');
+  });
+
+  it('says what an open ticket waits for and how many it unblocks', () => {
+    const index = subject();
+    const textsOf = (uid: string) => {
+      const item = index.byUid.get(uid);
+      return item ? ticketFlags(index, item).map((flag) => flag.text) : null;
+    };
+    expect(textsOf('alpha:shop-1.2')).toEqual(['unblocks 1']);
+    expect(textsOf('alpha:shop-1.3')).toEqual(['waits for 1.2']);
+    expect(textsOf('alpha:shop-1.1')).toEqual([]);
   });
 
   it('reads back every address that it writes and falls back on unknown ones', () => {

@@ -1,0 +1,143 @@
+import {
+  countStates,
+  openCount,
+  type ProjectSummary,
+  projectTickets,
+  type TicketIndex
+} from '@beads-viz/shared';
+import { type ReactNode, useState } from 'react';
+import { ChevronRight, ProgressGlyph, Search, StateIcon } from '../adapters/icon-adapter.js';
+
+const LISTED_STATES = ['running', 'ready', 'blocked'] as const;
+
+export interface ProjectListProps {
+  index: TicketIndex | null;
+  currentProjectId: string | null;
+  folderMenu: ReactNode;
+  onOpenProject: (projectId: string) => void;
+  onJump: () => void;
+}
+
+export function ProjectList(props: ProjectListProps) {
+  const { index, currentProjectId, folderMenu, onOpenProject, onJump } = props;
+  const [openCopies, setOpenCopies] = useState<ReadonlySet<string>>(() => new Set());
+  const [showEmpty, setShowEmpty] = useState(false);
+
+  const projects = [...(index?.projects.values() ?? [])];
+  const isMain = (project: ProjectSummary) => !project.worktreeOf;
+  const hasTickets = (project: ProjectSummary) => Boolean(index?.itemsByProject.has(project.id));
+  const listed = projects.filter((project) => isMain(project) && hasTickets(project));
+  const empty = projects.filter((project) => isMain(project) && !hasTickets(project));
+
+  const toggleCopies = (projectId: string) =>
+    setOpenCopies((known) => {
+      const next = new Set(known);
+      if (!next.delete(projectId)) next.add(projectId);
+      return next;
+    });
+
+  const entry = (project: ProjectSummary) =>
+    index && (
+      <ProjectEntry
+        key={project.id}
+        index={index}
+        project={project}
+        isCurrent={project.id === currentProjectId}
+        onOpen={() => onOpenProject(project.id)}
+      />
+    );
+
+  return (
+    <nav className="projects" aria-label="Projects">
+      {folderMenu}
+      <button type="button" className="jump-button" onClick={onJump}>
+        <Search size={14} aria-hidden="true" />
+        Jump to a ticket
+        <kbd>⌘K</kbd>
+      </button>
+      <div className="projects__list">
+        {!index &&
+          ['a', 'b', 'c', 'd', 'e'].map((key) => (
+            <div key={key} className="skeleton skeleton--project" />
+          ))}
+        {listed.map((project) => {
+          const copies = projects.filter((copy) => copy.worktreeOf === project.id);
+          const isOpen =
+            openCopies.has(project.id) || copies.some((copy) => copy.id === currentProjectId);
+          return (
+            <div key={project.id}>
+              {entry(project)}
+              {copies.length > 0 && (
+                <button
+                  type="button"
+                  className="fold-button"
+                  aria-expanded={isOpen}
+                  onClick={() => toggleCopies(project.id)}
+                >
+                  <ChevronRight size={13} className="chevron" aria-hidden="true" />
+                  {copies.length} worktree {copies.length > 1 ? 'copies' : 'copy'}
+                </button>
+              )}
+              {isOpen && <div className="projects__copies">{copies.map(entry)}</div>}
+            </div>
+          );
+        })}
+        {empty.length > 0 && (
+          <div className="projects__empty">
+            <button
+              type="button"
+              className="fold-button"
+              aria-expanded={showEmpty}
+              onClick={() => setShowEmpty(!showEmpty)}
+            >
+              <ChevronRight size={13} className="chevron" aria-hidden="true" />
+              {empty.length} with nothing to show
+            </button>
+            {showEmpty &&
+              empty.map((project) => (
+                <p key={project.id} className="projects__reason">
+                  {project.name}
+                  <small>{project.error ?? 'No tickets yet'}</small>
+                </p>
+              ))}
+          </div>
+        )}
+      </div>
+    </nav>
+  );
+}
+
+interface ProjectEntryProps {
+  index: TicketIndex;
+  project: ProjectSummary;
+  isCurrent: boolean;
+  onOpen: () => void;
+}
+
+function ProjectEntry({ index, project, isCurrent, onOpen }: ProjectEntryProps) {
+  const counts = countStates(projectTickets(index, project.id));
+  return (
+    <button
+      type="button"
+      className="project"
+      data-project={project.id}
+      aria-current={isCurrent ? 'page' : undefined}
+      onClick={onOpen}
+    >
+      <span className="project__name">
+        <span>{project.name}</span>
+        <em>{openCount(counts)} open</em>
+      </span>
+      <ProgressGlyph counts={counts} />
+      <span className="project__counts">
+        {LISTED_STATES.filter((state) => counts[state] > 0).map((state) => (
+          <span key={state}>
+            <StateIcon state={state} />
+            {counts[state]}
+          </span>
+        ))}
+        {project.error && <span className="project__stale">not up to date</span>}
+      </span>
+    </button>
+  );
+}

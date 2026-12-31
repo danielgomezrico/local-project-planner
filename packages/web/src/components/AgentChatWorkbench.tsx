@@ -1,15 +1,6 @@
-import type { DiscoveredAgentSession, WorkspaceSnapshot } from '@beads-viz/shared';
+import type { DiscoveredAgentSession, WorkItemNode } from '@beads-viz/shared';
 import { type FormEvent, useState } from 'react';
-import {
-  Bot,
-  Play,
-  RefreshCw,
-  Send,
-  Sparkles,
-  Square,
-  Terminal,
-  X
-} from '../adapters/icon-adapter.js';
+import { Bot, Play, RefreshCw, Send, Sparkles, Square, X } from '../adapters/icon-adapter.js';
 
 export interface ChatTurnRecord {
   id: string;
@@ -23,10 +14,15 @@ export interface ChatTurnRecord {
   timestamp: string;
 }
 
+export interface ChatTurnParams {
+  provider: 'agy' | 'claude';
+  sessionId?: string;
+  mode: 'execute' | 'preview';
+  prompt: string;
+}
+
 export interface AgentChatWorkbenchProps {
-  snapshot: WorkspaceSnapshot | null;
-  selectedUids: ReadonlySet<string>;
-  selectedProjectIds: ReadonlySet<string>;
+  context: WorkItemNode[];
   sessions: DiscoveredAgentSession[];
   availability: { agy: boolean; claude: boolean };
   turns: ChatTurnRecord[];
@@ -34,14 +30,8 @@ export interface AgentChatWorkbenchProps {
   onRemoveSelectedUid: (uid: string) => void;
   onClearContext: () => void;
   onRefreshSessions: () => void;
-  onSendTurn: (params: {
-    provider: 'agy' | 'claude';
-    sessionId?: string;
-    mode: 'execute' | 'preview';
-    prompt: string;
-  }) => void;
+  onSendTurn: (params: ChatTurnParams) => void;
   onCancelTurn: (turnId: string) => void;
-  onClose: () => void;
 }
 
 const QUICK_PROMPTS = [
@@ -52,9 +42,7 @@ const QUICK_PROMPTS = [
 
 export function AgentChatWorkbench(props: AgentChatWorkbenchProps) {
   const {
-    snapshot,
-    selectedUids,
-    selectedProjectIds,
+    context,
     sessions,
     availability,
     turns,
@@ -63,8 +51,7 @@ export function AgentChatWorkbench(props: AgentChatWorkbenchProps) {
     onClearContext,
     onRefreshSessions,
     onSendTurn,
-    onCancelTurn,
-    onClose
+    onCancelTurn
   } = props;
 
   const [provider, setProvider] = useState<'agy' | 'claude'>('agy');
@@ -74,7 +61,6 @@ export function AgentChatWorkbench(props: AgentChatWorkbenchProps) {
   const [prompt, setPrompt] = useState<string>('');
 
   const providerSessions = sessions.filter((s) => s.provider === provider);
-  const selectedNodes = (snapshot?.items ?? []).filter((i) => selectedUids.has(i.uid));
 
   const resolvedSessionId =
     sessionChoice === 'new'
@@ -96,27 +82,12 @@ export function AgentChatWorkbench(props: AgentChatWorkbenchProps) {
   };
 
   return (
-    <aside className="chat-dock" aria-label="Agent chat workbench">
-      <div className="chat-dock__header">
-        <div className="chat-dock__title">
-          <Terminal size={15} />
-          <span>Agent task workbench</span>
-        </div>
-        <button
-          type="button"
-          className="graphite-btn"
-          onClick={onClose}
-          aria-label="Hide chat panel"
-        >
-          <X size={13} />
-        </button>
-      </div>
-
+    <section className="chat" aria-label="Agent chat">
       <div className="chat-controls">
         <div className="chat-controls__row">
           <button
             type="button"
-            className={`graphite-btn${provider === 'agy' ? ' is-active' : ''}`}
+            className={`chat-button${provider === 'agy' ? ' is-active' : ''}`}
             onClick={() => {
               setProvider('agy');
               setSessionChoice('new');
@@ -127,7 +98,7 @@ export function AgentChatWorkbench(props: AgentChatWorkbenchProps) {
           </button>
           <button
             type="button"
-            className={`graphite-btn${provider === 'claude' ? ' is-active' : ''}`}
+            className={`chat-button${provider === 'claude' ? ' is-active' : ''}`}
             onClick={() => {
               setProvider('claude');
               setSessionChoice('new');
@@ -139,7 +110,7 @@ export function AgentChatWorkbench(props: AgentChatWorkbenchProps) {
 
           <button
             type="button"
-            className={`graphite-btn${mode === 'execute' ? ' is-active' : ''}`}
+            className={`chat-button${mode === 'execute' ? ' is-active' : ''}`}
             onClick={() => setMode(mode === 'execute' ? 'preview' : 'execute')}
             title="Toggle between executing bd mutations directly or previewing a plan"
           >
@@ -150,7 +121,7 @@ export function AgentChatWorkbench(props: AgentChatWorkbenchProps) {
 
         <div className="chat-controls__row">
           <select
-            className="graphite-select"
+            className="chat-field"
             aria-label="Target agent session"
             value={sessionChoice}
             onChange={(e) => setSessionChoice(e.target.value)}
@@ -166,7 +137,7 @@ export function AgentChatWorkbench(props: AgentChatWorkbenchProps) {
           </select>
           <button
             type="button"
-            className="graphite-btn"
+            className="chat-button"
             onClick={onRefreshSessions}
             aria-label="Refresh discovered sessions"
             title="Refresh discovered sessions"
@@ -178,7 +149,7 @@ export function AgentChatWorkbench(props: AgentChatWorkbenchProps) {
         {sessionChoice === 'custom' && (
           <input
             type="text"
-            className="graphite-input"
+            className="chat-field"
             placeholder={`Paste ${provider.toUpperCase()} conversation / session ID`}
             value={customSessionId}
             onChange={(e) => setCustomSessionId(e.target.value)}
@@ -186,11 +157,11 @@ export function AgentChatWorkbench(props: AgentChatWorkbenchProps) {
         )}
 
         <div className="context-chips">
-          {selectedNodes.length === 0 && selectedProjectIds.size === 0 ? (
-            <span className="context-chip">Scope: entire workspace</span>
+          {context.length === 0 ? (
+            <span className="context-chip">All projects</span>
           ) : (
             <>
-              {selectedNodes.map((n) => (
+              {context.map((n) => (
                 <span key={n.uid} className="context-chip">
                   <span>{n.id}</span>
                   <button
@@ -202,11 +173,9 @@ export function AgentChatWorkbench(props: AgentChatWorkbenchProps) {
                   </button>
                 </span>
               ))}
-              {selectedNodes.length > 0 && (
-                <button type="button" className="graphite-btn" onClick={onClearContext}>
-                  Clear
-                </button>
-              )}
+              <button type="button" className="chat-button" onClick={onClearContext}>
+                Clear
+              </button>
             </>
           )}
         </div>
@@ -220,9 +189,8 @@ export function AgentChatWorkbench(props: AgentChatWorkbenchProps) {
               <span>{provider.toUpperCase()}</span>
             </div>
             <div className="chat-msg__body">
-              Select any project, milestone, epic, or tasks on the canvas (Cmd/Ctrl+Click to
-              multi-select), describe the task changes you want, and dispatch directly into an AGY
-              or Claude session. The graph updates live as bd mutates.
+              Open a ticket and choose “Add to agent chat”, then say what to change. The agent works
+              in an AGY or Claude session, and this page shows each change as it happens.
             </div>
           </div>
         ) : (
@@ -258,7 +226,7 @@ export function AgentChatWorkbench(props: AgentChatWorkbenchProps) {
       <form className="chat-composer" onSubmit={handleSubmit}>
         <div className="chat-quick-prompts">
           {QUICK_PROMPTS.map((q) => (
-            <button key={q} type="button" className="graphite-btn" onClick={() => setPrompt(q)}>
+            <button key={q} type="button" className="chat-button" onClick={() => setPrompt(q)}>
               {q.slice(0, 34)}…
             </button>
           ))}
@@ -276,24 +244,24 @@ export function AgentChatWorkbench(props: AgentChatWorkbenchProps) {
           }}
         />
         <div className="chat-composer__footer">
-          <span className="bp-metric-text">Cmd+Enter to send</span>
+          <span>Cmd+Enter to send</span>
           {activeTurnId ? (
             <button
               type="button"
-              className="graphite-btn"
+              className="chat-button"
               onClick={() => onCancelTurn(activeTurnId)}
             >
               <Square size={12} />
               <span>Stop turn</span>
             </button>
           ) : (
-            <button type="submit" className="graphite-btn is-active" disabled={!prompt.trim()}>
+            <button type="submit" className="chat-button is-active" disabled={!prompt.trim()}>
               <Send size={12} />
               <span>Send to {provider.toUpperCase()}</span>
             </button>
           )}
         </div>
       </form>
-    </aside>
+    </section>
   );
 }

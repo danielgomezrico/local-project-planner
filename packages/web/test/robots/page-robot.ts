@@ -1,0 +1,146 @@
+import {
+  type RealtimeTransitionEvent,
+  type ServerPushMessage,
+  ServiceContainer,
+  type WorkspaceSnapshot
+} from '@beads-viz/shared';
+import { act, createElement } from 'react';
+import { createRoot } from 'react-dom/client';
+import { vi } from 'vitest';
+import { App } from '../../src/App.js';
+import type { RealtimeClientPort } from '../../src/adapters/realtime-client-adapter.js';
+import { REALTIME_CLIENT_TOKEN } from '../../src/wiring/app-container.js';
+
+function fakeClient(first: WorkspaceSnapshot) {
+  let push: (message: ServerPushMessage) => void = () => {};
+  const client: RealtimeClientPort = {
+    connect({ onMessage, onConnectionChange }) {
+      push = onMessage;
+      onConnectionChange('live');
+      return () => {};
+    },
+    fetchSnapshot: async () => ({ snapshot: first, recentEvents: [] }),
+    switchWorkspace: async () => ({ snapshot: first }),
+    navigateUp: async () => ({ snapshot: first }),
+    triggerRefresh: async () => ({ snapshot: first }),
+    fetchSessions: async () => ({ sessions: [], availability: { agy: true, claude: true } }),
+    sendChatTurn: async () => ({ turnId: 'turn-1' }),
+    cancelChatTurn: async () => {}
+  };
+  return { client, push: (message: ServerPushMessage) => push(message) };
+}
+
+export class PageRobot {
+  private constructor(
+    private readonly host: HTMLElement,
+    private readonly push: (message: ServerPushMessage) => void,
+    readonly close: () => Promise<void>
+  ) {}
+
+  static async open(snapshot: WorkspaceSnapshot, address = '/'): Promise<PageRobot> {
+    vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
+    window.history.replaceState(null, '', address);
+    const { client, push } = fakeClient(snapshot);
+    const container = new ServiceContainer().register(REALTIME_CLIENT_TOKEN, () => client);
+    const host = document.body.appendChild(document.createElement('div'));
+    const root = createRoot(host);
+    await act(async () => root.render(createElement(App, { container })));
+    return new PageRobot(host, push, async () => {
+      await act(async () => root.unmount());
+      host.remove();
+    });
+  }
+
+  get view(): HTMLElement {
+    return this.find('.view');
+  }
+
+  get address(): string {
+    return window.location.search;
+  }
+
+  get panelTitle(): string | null {
+    return this.host.querySelector('.has-panel .details h2')?.textContent ?? null;
+  }
+
+  get focusedTicket(): string | undefined {
+    return (document.activeElement as HTMLElement | null)?.dataset.uid;
+  }
+
+  get openProjectName(): string | null {
+    return this.find('h1').textContent;
+  }
+
+  shownTickets(): string[] {
+    return [...this.view.querySelectorAll<HTMLElement>('[data-uid]')]
+      .filter((element) => !element.closest('[inert]'))
+      .map((element) => element.dataset.uid ?? '');
+  }
+
+  ticket(uid: string): HTMLElement {
+    return this.find(`.view [data-uid="${uid}"]`);
+  }
+
+  columnOf(uid: string): string | null | undefined {
+    return this.ticket(uid).closest('ul')?.getAttribute('aria-label');
+  }
+
+  async clickTicket(uid: string): Promise<void> {
+    await act(async () => {
+      this.ticket(uid).focus();
+      this.ticket(uid).click();
+    });
+  }
+
+  async clickProject(id: string): Promise<void> {
+    await act(async () => this.find(`[data-project="${id}"]`).click());
+  }
+
+  async clickButton(name: string): Promise<void> {
+    const button = [...this.host.querySelectorAll('button')].find((candidate) =>
+      [candidate.textContent?.trim(), candidate.getAttribute('aria-label')].includes(name)
+    );
+    if (!button) throw new Error(`No button "${name}"`);
+    await act(async () => button.click());
+  }
+
+  async pressKey(key: string, options: KeyboardEventInit = {}): Promise<void> {
+    await act(async () => {
+      (document.activeElement ?? document.body).dispatchEvent(
+        new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true, ...options })
+      );
+    });
+  }
+
+  async typeInJump(text: string): Promise<void> {
+    const input = this.find('.palette input') as HTMLInputElement;
+    const setValue = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set;
+    await act(async () => {
+      setValue?.call(input, text);
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+  }
+
+  async goBack(): Promise<void> {
+    await act(async () => {
+      const arrived = new Promise((resolve) =>
+        window.addEventListener('popstate', resolve, { once: true })
+      );
+      window.history.back();
+      await arrived;
+    });
+  }
+
+  async receiveUpdate(
+    snapshot: WorkspaceSnapshot,
+    events: RealtimeTransitionEvent[] = []
+  ): Promise<void> {
+    await act(async () => this.push({ type: 'snapshot.update', snapshot, events }));
+  }
+
+  private find(selector: string): HTMLElement {
+    const element = this.host.querySelector<HTMLElement>(selector);
+    if (!element) throw new Error(`Nothing on the page matches ${selector}`);
+    return element;
+  }
+}

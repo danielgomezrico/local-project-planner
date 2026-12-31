@@ -11,6 +11,20 @@ export const TICKET_STATES = ['running', 'ready', 'blocked', 'set-aside', 'close
 export type TicketState = (typeof TICKET_STATES)[number];
 export type StateCounts = Record<TicketState, number>;
 
+export const TICKET_STATE_NAMES: Record<TicketState, string> = {
+  running: 'Running',
+  ready: 'Ready',
+  blocked: 'Blocked',
+  'set-aside': 'Set aside',
+  closed: 'Closed'
+};
+
+export interface TicketFlag {
+  text: string;
+  tone: 'plain' | 'warning' | 'blocked';
+  isMinor: boolean;
+}
+
 export interface TicketIndex {
   byUid: ReadonlyMap<string, WorkItemNode>;
   projects: ReadonlyMap<string, ProjectSummary>;
@@ -25,7 +39,7 @@ export interface TicketIndex {
 
 export function ticketState(item: WorkItemNode): TicketState {
   if (isItemClosed(item)) return 'closed';
-  if (item.status === 'in_progress' || item.liveAgents.length > 0) return 'running';
+  if (item.status === 'in_progress') return 'running';
   if (item.statusCategory === 'blocked') return 'blocked';
   return item.hints.isReadyFrontier ? 'ready' : 'set-aside';
 }
@@ -51,6 +65,31 @@ export function projectTickets(index: TicketIndex, projectId: string): WorkItemN
 export function shortTicketId(index: TicketIndex, item: WorkItemNode): string {
   const prefix = index.idPrefixByProject.get(item.projectId);
   return prefix && item.id.startsWith(prefix) ? item.id.slice(prefix.length) : item.id;
+}
+
+export function ticketFlags(index: TicketIndex, item: WorkItemNode): TicketFlag[] {
+  const state = ticketState(item);
+  if (state === 'closed') return [];
+  const isOpen = (other: WorkItemNode) => ticketState(other) !== 'closed';
+  const waits = (index.waitsFor.get(item.uid) ?? []).filter(isOpen);
+  const unblocks = (index.unblocks.get(item.uid) ?? []).filter(isOpen);
+  const flags: TicketFlag[] = [];
+  if (item.hints.isStaleInProgress) {
+    flags.push({ text: 'no recent update', tone: 'warning', isMinor: true });
+  }
+  if (state === 'set-aside') {
+    const text = isContainer(item) ? 'no tickets yet' : item.status;
+    flags.push({ text, tone: 'plain', isMinor: false });
+  }
+  if (waits.length > 0) {
+    const others = waits.length > 1 ? ` +${waits.length - 1}` : '';
+    const text = `waits for ${shortTicketId(index, waits[0])}${others}`;
+    flags.push({ text, tone: 'blocked', isMinor: false });
+  }
+  if (unblocks.length > 0) {
+    flags.push({ text: `unblocks ${unblocks.length}`, tone: 'plain', isMinor: true });
+  }
+  return flags;
 }
 
 export function compareTickets(a: WorkItemNode, b: WorkItemNode): number {
