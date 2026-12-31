@@ -1,6 +1,8 @@
 import {
+  type Deployment,
   type EpicProgress,
   type MilestoneProgress,
+  type ProjectProfile,
   type ProjectProgress,
   type ProjectSummary,
   percentImplemented,
@@ -10,8 +12,15 @@ import {
 } from '@beads-viz/shared';
 import { type ReactNode, useState } from 'react';
 import { AlertTriangle, ChevronRight } from '../adapters/icon-adapter.js';
-import { ProjectFacts } from './ProjectFacts.js';
-import { StageBar, StageLegend, StagePercent } from './StageBar.js';
+import {
+  OutsideLink,
+  PlatformList,
+  StageBar,
+  StageLegend,
+  StagePercent,
+  StatusTag,
+  shownName
+} from '../adapters/project-marks.js';
 
 export interface ProjectOverviewProps {
   project: ProjectSummary;
@@ -150,5 +159,65 @@ function Cells({ counts, empty }: CellsProps) {
       </span>
       <StagePercent counts={counts} />
     </>
+  );
+}
+
+function DeploymentEntry({ deployment }: { deployment: Deployment }) {
+  const place = [deployment.host, deployment.access].filter(Boolean).join(', ');
+  return (
+    <li>
+      <OutsideLink url={deployment.url}>{deployment.name}</OutsideLink>
+      <span className="facts__address">{deployment.url.replace(/^https?:\/\/|\/$/g, '')}</span>
+      {place && <span>{place}</span>}
+      {deployment.note && <p>{deployment.note}</p>}
+    </li>
+  );
+}
+
+function ProjectFacts({ profile }: { profile: ProjectProfile }) {
+  const { status, kind, summary, platforms, deployments = [], links = {} } = profile;
+  return (
+    <section aria-label="Details">
+      {summary && <p className="facts__summary">{summary}</p>}
+      <dl className="facts">
+        <dt>Status</dt>
+        <dd>
+          <StatusTag status={status} />
+          {kind && <span className="facts__kind">{shownName(kind)}</span>}
+        </dd>
+        {platforms && (
+          <>
+            <dt>Platforms</dt>
+            <dd>
+              <PlatformList platforms={platforms} />
+            </dd>
+          </>
+        )}
+        <dt>Deployed</dt>
+        <dd>
+          {deployments.length === 0 && 'Nowhere'}
+          <ul className="facts__deployments">
+            {deployments.map((deployment) => (
+              <DeploymentEntry
+                key={`${deployment.name} ${deployment.url}`}
+                deployment={deployment}
+              />
+            ))}
+          </ul>
+        </dd>
+        {Object.keys(links).length > 0 && (
+          <>
+            <dt>Links</dt>
+            <dd className="facts__links">
+              {Object.entries(links).map(([name, url]) => (
+                <OutsideLink key={name} url={url}>
+                  {shownName(name)}
+                </OutsideLink>
+              ))}
+            </dd>
+          </>
+        )}
+      </dl>
+    </section>
   );
 }

@@ -1,10 +1,47 @@
 import {
   PROGRESS_STAGE_NAMES,
   PROGRESS_STAGES,
+  PROJECT_STATUS_NAMES,
+  type ProjectProfile,
+  type ProjectStatus,
   percentImplemented,
   type StageCounts,
   stageTotal
 } from '@beads-viz/shared';
+import type { ReactNode } from 'react';
+import { ExternalLink } from './icon-adapter.js';
+
+const SPECIAL_NAMES: Record<string, string> = { cli: 'CLI', ios: 'iOS', macos: 'macOS' };
+
+export function shownName(key: string): string {
+  return SPECIAL_NAMES[key] ?? key.charAt(0).toUpperCase() + key.slice(1);
+}
+
+export function StatusTag({ status }: { status: ProjectStatus }) {
+  return <span className={`status-tag is-${status}`}>{PROJECT_STATUS_NAMES[status]}</span>;
+}
+
+export function OutsideLink({ url, children }: { url: string; children: ReactNode }) {
+  return (
+    <a className="outside-link" href={url} target="_blank" rel="noreferrer" title={url}>
+      {children}
+      <ExternalLink size={12} aria-hidden="true" />
+    </a>
+  );
+}
+
+export function PlatformList({ platforms }: Pick<ProjectProfile, 'platforms'>) {
+  return (
+    <ul className="platforms">
+      {Object.entries(platforms ?? {}).map(([platform, status]) => (
+        <li key={platform}>
+          {shownName(platform)}
+          <StatusTag status={status} />
+        </li>
+      ))}
+    </ul>
+  );
+}
 
 function describe(counts: StageCounts): string {
   return PROGRESS_STAGES.filter((stage) => counts[stage] > 0)

@@ -9,8 +9,7 @@ import {
   stageTotal,
   type TicketIndex
 } from '@beads-viz/shared';
-import { OutsideLink, PlatformList } from './ProjectFacts.js';
-import { StageBar, StagePercent } from './StageBar.js';
+import { OutsideLink, PlatformList, StageBar, StagePercent } from '../adapters/project-marks.js';
 
 export interface ProjectHomeProps {
   index: TicketIndex;
