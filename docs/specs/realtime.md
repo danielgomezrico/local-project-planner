@@ -16,13 +16,23 @@
 
 ### Suppress self-triggered filesystem watch events
 
-- **What:** `ChokidarFileWatcher` ignores `LOCK`, `*.lock`, and `*.tmp` files at depth 2, and `BeadsLiveMonitor` ignores watch events during an active sync plus a 300ms cooldown window.
+- **What:** `ChokidarFileWatcher` ignores `LOCK`, `*.lock`, and `*.tmp` files at depth 2, and `BeadsLiveMonitor` ignores watch events of the projects that it just read, during a sync and for 300ms after it. Events of other projects mark them for the next read.
 - **Why:** Read-only `bd` invocations touch Dolt lock files inside `.beads/`, which otherwise trigger an infinite watch-sync feedback loop.
 - **Who:** dan
 - **When:** 2026-12-30, accepted
 - **Where:** `packages/server/src/adapters/file-watcher.ts` (`ChokidarFileWatcher`), `packages/server/src/services/beads-live-monitor.ts` (`BeadsLiveMonitor`)
 - **How:** Ignore lock globs in `ChokidarFileWatcher.watch` and set `suppressWatchUntil = Date.now() + 300` in `syncNow`.
 - **How much:** Eliminates continuous background disk I/O while keeping external agent edits visible within ~420ms.
+
+### A failed read keeps the last good tickets and is tried again
+
+- **What:** When `bd` fails or is stopped at its time limit, `BeadsLiveMonitor` keeps the tickets and the time of the last good read, puts the error on the project, and reads it again after 5 s, doubling up to 5 min.
+- **Why:** One read stopped at 15 s on a busy machine replaced a project by 0 tickets until one of its files changed. On 2026-12-31 this hid 7 projects and 700 tickets for up to a day.
+- **Who:** dan, the reader of the page.
+- **When:** 2026-12-31, accepted
+- **Where:** `packages/server/src/services/beads-live-monitor.ts` (`BeadsLiveMonitor`), `packages/server/src/adapters/process-runner.ts` (`NodeProcessRunner`), `packages/shared/src/snapshot-differ.ts` (`diffWorkspaceSnapshots`)
+- **How:** `storeRead` merges the error into the cached result and sets the time of the next try; the poll marks due projects. The first good read of a project sends no created events.
+- **How much:** A project that always fails costs one `bd` call in 5 min.
 
 ### Start HTTP server before initial multi-project scan completes
 

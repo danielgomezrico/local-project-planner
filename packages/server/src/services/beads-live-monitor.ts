@@ -7,7 +7,8 @@ import {
   type ProjectSummary,
   type RealtimeTransitionEvent,
   type WorkItemNode,
-  type WorkspaceSnapshot
+  type WorkspaceSnapshot,
+  w
 } from '@beads-viz/shared';
 import type { FileWatcherHandle, FileWatcherPort } from '../adapters/file-watcher.js';
 import type { AgentSessionPort } from '../ports/agent-session-port.js';
@@ -33,6 +34,8 @@ const UNBLOCK_HIGHLIGHT_MS = 8_000;
 const MAX_RECENT_EVENTS = 120;
 const MAX_CONCURRENT_BD_LOADS = 3;
 const REDISCOVERY_INTERVAL_MS = 60_000;
+const RETRY_FIRST_MS = 5_000;
+const RETRY_MAX_MS = 300_000;
 
 export class BeadsLiveMonitor {
   private rootPath: string;
@@ -40,6 +43,8 @@ export class BeadsLiveMonitor {
   private discoveredProjects: DiscoveredProject[] = [];
   private projectCache = new Map<string, ProjectLoadResult>();
   private dirtyProjectIds = new Set<string>();
+  private failedReads = new Map<string, { attempts: number; retryAt: number }>();
+  private lastLoadedIds = new Set<string>();
   private lastRediscoveryAt = 0;
   private watcherHandle: FileWatcherHandle | null = null;
   private pollTimer: NodeJS.Timeout | null = null;
@@ -104,6 +109,7 @@ export class BeadsLiveMonitor {
     this.recentEvents = [];
     this.projectCache.clear();
     this.dirtyProjectIds.clear();
+    this.failedReads.clear();
     this.justUnblockedUntil.clear();
     this.transientAgentOverlays.clear();
     await this.rediscoverAndWatch();
@@ -164,19 +170,23 @@ export class BeadsLiveMonitor {
       this.dirtyProjectIds.delete(proj.id);
     }
 
+    this.lastLoadedIds = new Set(toLoad.map((proj) => proj.id));
     if (toLoad.length > 0) {
       const freshResults = await runWithConcurrency(toLoad, MAX_CONCURRENT_BD_LOADS, (proj) =>
         this.options.taskSource.loadProject(proj)
       );
-      for (const res of freshResults) {
-        this.projectCache.set(res.project.id, res);
-      }
+      for (const res of freshResults) this.storeRead(res);
     }
 
     const loadResults: ProjectLoadResult[] = [];
     for (const proj of this.discoveredProjects) {
       const cached = this.projectCache.get(proj.id);
-      if (cached) loadResults.push(cached);
+      if (cached) {
+        loadResults.push({
+          ...cached,
+          project: { ...cached.project, worktreeOf: proj.worktreeOf }
+        });
+      }
     }
 
     const allItems: WorkItemNode[] = [];
@@ -311,6 +321,24 @@ export class BeadsLiveMonitor {
     return this.currentSnapshot;
   }
 
+  private storeRead(res: ProjectLoadResult): void {
+    const { id, error } = res.project;
+    if (!error) {
+      this.failedReads.delete(id);
+      this.projectCache.set(id, res);
+      return;
+    }
+    const attempts = (this.failedReads.get(id)?.attempts ?? 0) + 1;
+    const delayMs = Math.min(RETRY_FIRST_MS * 2 ** (attempts - 1), RETRY_MAX_MS);
+    this.failedReads.set(id, { attempts, retryAt: Date.now() + delayMs });
+    const lastGood = this.projectCache.get(id);
+    this.projectCache.set(
+      id,
+      lastGood ? { ...lastGood, project: { ...lastGood.project, error } } : res
+    );
+    w(`Read of ${res.project.path} failed (${attempts}): ${error}`);
+  }
+
   private async rediscoverAndWatch(): Promise<void> {
     if (this.watcherHandle) {
       await this.watcherHandle.close();
@@ -325,13 +353,19 @@ export class BeadsLiveMonitor {
     for (const cachedId of this.projectCache.keys()) {
       if (!activeIds.has(cachedId)) this.projectCache.delete(cachedId);
     }
+    for (const failedId of this.failedReads.keys()) {
+      if (!activeIds.has(failedId)) this.failedReads.delete(failedId);
+    }
 
     const watchPaths = discovered.projects.flatMap((p) => p.watchPaths);
     this.watcherHandle = this.options.fileWatcher.watch(watchPaths, {
       debounceMs: this.options.debounceMs ?? 120,
       onChange: (changedPath) => {
-        if (this.inFlightSync || Date.now() < this.suppressWatchUntil) return;
-        const matched = this.discoveredProjects.find((p) => changedPath.startsWith(p.path));
+        const matched = this.discoveredProjects.find((p) =>
+          changedPath.startsWith(`${p.path}${path.sep}`)
+        );
+        const syncIsRecent = this.inFlightSync || Date.now() < this.suppressWatchUntil;
+        if (syncIsRecent && (!matched || this.lastLoadedIds.has(matched.id))) return;
         if (matched) {
           this.dirtyProjectIds.add(matched.id);
         } else {
@@ -363,7 +397,7 @@ export class BeadsLiveMonitor {
         ) {
           const latest = await this.options.taskSource.discoverProjects(this.rootPath);
           this.lastRediscoveryAt = Date.now();
-          if (latest.projects.length !== this.discoveredProjects.length) {
+          if (projectListKey(latest.projects) !== projectListKey(this.discoveredProjects)) {
             await this.rediscoverAndWatch();
           }
         }
@@ -374,6 +408,9 @@ export class BeadsLiveMonitor {
               this.dirtyProjectIds.add(p.id);
             }
           }
+        }
+        for (const [id, failed] of this.failedReads) {
+          if (failed.retryAt <= Date.now()) this.dirtyProjectIds.add(id);
         }
         if (
           this.dirtyProjectIds.size > 0 ||
@@ -412,6 +449,10 @@ export class BeadsLiveMonitor {
   }
 }
 
+function projectListKey(projects: DiscoveredProject[]): string {
+  return projects.map((p) => `${p.path}>${p.worktreeOf ?? ''}`).join('|');
+}
+
 async function runWithConcurrency<T, R>(
   items: T[],
   limit: number,
@@ -439,7 +480,8 @@ function computeSnapshotHash(snapshot: WorkspaceSnapshot): string {
       p.totalCount,
       p.doneCount,
       p.inProgressCount,
-      p.error ?? ''
+      p.error ?? '',
+      p.worktreeOf ?? ''
     ]),
     i: snapshot.items.map((i) => [
       i.uid,

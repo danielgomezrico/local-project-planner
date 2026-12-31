@@ -150,7 +150,15 @@ export class BeadsCliTaskSource implements TaskSourcePort {
 
     await scan(absRoot, 1);
     found.sort((a, b) => a.name.localeCompare(b.name));
-    return { mode: 'multi', projects: found };
+    const idByPath = new Map(found.map((p) => [p.path, p.id]));
+    const projects = await Promise.all(
+      found.map(async (project) => {
+        const mainPath = await mainCheckoutOf(project.path);
+        const worktreeOf = mainPath ? idByPath.get(mainPath) : undefined;
+        return worktreeOf ? { ...project, worktreeOf } : project;
+      })
+    );
+    return { mode: 'multi', projects };
   }
 
   async loadProject(project: DiscoveredProject): Promise<ProjectLoadResult> {
@@ -329,6 +337,18 @@ export class BeadsCliTaskSource implements TaskSourcePort {
 
 export function makeUid(projectId: string, beadId: string): string {
   return `${projectId}:${beadId}`;
+}
+
+async function mainCheckoutOf(projectPath: string): Promise<string | null> {
+  try {
+    const pointer = await fs.readFile(path.join(projectPath, '.git'), 'utf8');
+    const gitDir = pointer.match(/^gitdir:\s*(.+)$/m)?.[1];
+    if (!gitDir) return null;
+    const segments = path.resolve(projectPath, gitDir).split(`${path.sep}.git${path.sep}worktrees`);
+    return segments.length === 2 ? segments[0] : null;
+  } catch {
+    return null;
+  }
 }
 
 async function hasBeadsDir(dir: string): Promise<boolean> {

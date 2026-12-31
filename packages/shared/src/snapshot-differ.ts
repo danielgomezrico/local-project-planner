@@ -20,12 +20,20 @@ export function diffWorkspaceSnapshots(
 
   const prevMap = new Map<string, WorkItemNode>(prev.items.map((item) => [item.uid, item]));
   const timestamp = next.generatedAt;
+  const firstReadIds = new Set(
+    prev.projects.filter((p) => p.error && p.totalCount === 0).map((p) => p.id)
+  );
+  const knownIds = new Set(prev.projects.map((p) => p.id));
+  for (const p of next.projects) {
+    if (!knownIds.has(p.id)) firstReadIds.add(p.id);
+  }
 
   for (const cur of next.items) {
     const old = prevMap.get(cur.uid);
     const primaryAgent = cur.liveAgents[0];
 
     if (!old) {
+      if (firstReadIds.has(cur.projectId)) continue;
       events.push({
         id: nextEventId(timestamp),
         kind: 'task.created',

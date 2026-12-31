@@ -99,6 +99,7 @@ export interface ProjectSummary {
   blockedCount: number;
   activeAgents: LiveAgentPresence[];
   hasRisk: boolean;
+  worktreeOf?: string;
   error?: string;
 }
 

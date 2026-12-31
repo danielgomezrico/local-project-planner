@@ -2,6 +2,7 @@ import { execFile, spawn } from 'node:child_process';
 import { promisify } from 'node:util';
 
 const execFileAsync = promisify(execFile);
+const DEFAULT_TIMEOUT_MS = 20_000;
 
 export interface ExecResult {
   stdout: string;
@@ -42,7 +43,7 @@ export class NodeProcessRunner implements ProcessRunnerPort {
       const { stdout, stderr } = await execFileAsync(command, args, {
         cwd: options.cwd,
         env: options.env ?? process.env,
-        timeout: options.timeoutMs ?? 20_000,
+        timeout: options.timeoutMs ?? DEFAULT_TIMEOUT_MS,
         maxBuffer: 20 * 1024 * 1024
       });
       return { stdout, stderr, exitCode: 0 };
@@ -50,12 +51,17 @@ export class NodeProcessRunner implements ProcessRunnerPort {
       const e = err as {
         stdout?: string;
         stderr?: string;
-        code?: number | string;
+        code?: number | string | null;
+        killed?: boolean;
         message?: string;
       };
+      const limitSeconds = (options.timeoutMs ?? DEFAULT_TIMEOUT_MS) / 1000;
+      const reason = e.killed
+        ? `${command} gave no answer in ${limitSeconds} s and was stopped`
+        : e.stderr?.trim() || e.message || 'Process failed';
       return {
         stdout: typeof e.stdout === 'string' ? e.stdout : '',
-        stderr: typeof e.stderr === 'string' ? e.stderr : (e.message ?? 'Process failed'),
+        stderr: reason,
         exitCode: typeof e.code === 'number' ? e.code : 1
       };
     }
