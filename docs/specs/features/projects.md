@@ -38,6 +38,15 @@ What each project is, where it runs and how far it is.
 - **Tests**: `packages/web/test/page.test.ts` "lists all projects by status when that order is chosen", `packages/web/test/page.test.ts` "opens the only project when the folder is one project"
 - **Spec**: [Projects](../projects.md#the-first-page-compares-the-projects)
 
+## The project standard when there is no project
+
+- **Id**: `projects.standard`
+- **What**: Opened in a folder without any project, or without a server that answers, the page explains the project standard: what a project is, the smallest `project.yaml` to copy, each key next to its sample, how to pick the status, and how tickets count the progress. The first project replaces it by itself.
+- **State**: ready
+- **Where**: `packages/shared/src/project-standard.ts`, `packages/web/src/components/ProjectStandard.tsx`, `packages/web/src/adapters/copy-button.tsx`, `packages/web/src/adapters/clipboard.ts`, `packages/web/src/styles/standard.css`
+- **Tests**: `packages/shared/test/project-standard.test.ts` "has the samples, the keys and the statuses of the CALLSIGN guide, word for word", `packages/web/test/page.test.ts` "explains the project standard in a folder without projects, until one appears", `packages/web/test/page.test.ts` "explains the project standard under the error when no server answers", `packages/web/test/page.test.ts` "copies the smallest project.yaml, and says so", `packages/web/test/page.test.ts` "copies also at an address where the browser has no clipboard"
+- **Spec**: [Projects](../projects.md#a-page-without-projects-explains-the-standard)
+
 ## Order of the projects
 
 - **Id**: `projects.order`

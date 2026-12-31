@@ -16,8 +16,8 @@ Only `name` and `status` are required. An idea with no code and no tickets still
 ## The full answer
 
 ```yaml
-name: Banjen
-summary: Tuner for a 4 string banjo
+name: Tea Clock
+summary: Steep any tea for the right time
 status: prod
 kind: app
 platforms:
@@ -27,18 +27,18 @@ platforms:
 deployments:
   - name: Google Play
     platform: android
-    url: https://play.google.com/store/apps/details?id=com.example.banjen
+    url: https://play.google.com/store/apps/details?id=com.example.teaclock
   - name: Web
     platform: web
-    url: https://banjen.example
+    url: https://teaclock.example
     host: Cloudflare Workers
   - name: Staging
     platform: web
-    url: https://staging.banjen.example
-    access: the team, with the key in 1Password (proj-banjen/staging)
+    url: https://staging.teaclock.example
+    access: the team, with the key in 1Password (proj-tea-clock/staging)
     note: Reset each night
 links:
-  repo: https://github.com/example/banjen
+  repo: https://github.com/example/tea-clock
   design: https://www.figma.com/file/example
 ```
 

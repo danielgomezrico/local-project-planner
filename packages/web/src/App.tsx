@@ -25,6 +25,7 @@ import { ProjectHome } from './components/ProjectHome.js';
 import { ProjectList } from './components/ProjectList.js';
 import { ProjectOrderSelect, ProjectOrderTools } from './components/ProjectOrderChoice.js';
 import { ProjectOverview } from './components/ProjectOverview.js';
+import { ProjectStandard } from './components/ProjectStandard.js';
 import { SidePanel } from './components/SidePanel.js';
 import { TicketBoard } from './components/TicketBoard.js';
 import { TicketDetails } from './components/TicketDetails.js';
@@ -61,7 +62,8 @@ export function App({ container }: { container?: ServiceContainer } = {}) {
 
   const index = useMemo(() => snapshot && buildTicketIndex(snapshot), [snapshot]);
   const projectId = openedProject(page, snapshot);
-  const isHome = page.name === 'home' && !projectId;
+  const hasNoProjects = index?.projects.size === 0;
+  const isHome = hasNoProjects || (page.name === 'home' && !projectId);
   const view = page.name === 'project' ? page.view : 'overview';
   const ticketUid = page.name === 'project' ? page.ticketUid : undefined;
   const ticket = ticketUid ? index?.byUid.get(ticketUid) : undefined;
@@ -191,17 +193,24 @@ export function App({ container }: { container?: ServiceContainer } = {}) {
   const context = snapshot?.items.filter((item) => chat.contextUids.has(item.uid)) ?? [];
   const hasItems = Boolean(index && projectId && index.itemsByProject.has(projectId));
 
+  const headerName = () => {
+    if (hasNoProjects) return 'No projects yet';
+    if (isHome) return 'All projects';
+    return project ? projectTitle(project) : (projectId ?? '');
+  };
+
   const content = () => {
-    if (!index)
-      return loadError ? <LoadFailure reason={loadError} onRetry={workspace.sync} /> : <Loading />;
-    if (index.projects.size === 0) {
-      return (
-        <Empty title="No Beads projects here">
-          Nothing in {shortPath(snapshot?.rootPath ?? '')} has a <code>.beads</code> folder. Choose
-          another folder at the top left.
-        </Empty>
+    if (!index) {
+      return loadError ? (
+        <>
+          <LoadFailure reason={loadError} onRetry={workspace.sync} />
+          <ProjectStandard />
+        </>
+      ) : (
+        <Loading />
       );
     }
+    if (hasNoProjects) return <ProjectStandard emptyFolder={shortPath(snapshot?.rootPath ?? '')} />;
     if (isHome) return <ProjectHome index={index} order={order} onOpenProject={openProject} />;
     if (!projectId || !project || !counts || !chains) {
       return (
@@ -337,7 +346,7 @@ export function App({ container }: { container?: ServiceContainer } = {}) {
       />
       <main>
         <ProjectHeader
-          name={isHome ? 'All projects' : project ? projectTitle(project) : (projectId ?? '')}
+          name={headerName()}
           project={project}
           counts={hasItems ? counts : null}
           view={isHome ? null : view}
@@ -348,7 +357,7 @@ export function App({ container }: { container?: ServiceContainer } = {}) {
           onTogglePanel={(tab) => (panelTab === tab ? closePanel() : setChosenTab(tab))}
           onOpenProjects={() => setShowProjects(true)}
         />
-        {isHome && index && index.projects.size > 0 && (
+        {isHome && index && !hasNoProjects && (
           <ProjectOrderTools order={order} onChangeOrder={changeOrder} />
         )}
         {hasItems && counts && (view === 'outline' || view === 'board') && (

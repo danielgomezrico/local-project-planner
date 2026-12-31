@@ -1,5 +1,10 @@
 // @vitest-environment happy-dom
-import { emptyVisualHints, type ProjectProfile, type WorkItemNode } from '@beads-viz/shared';
+import {
+  emptyVisualHints,
+  type ProjectProfile,
+  type WorkItemNode,
+  type WorkspaceSnapshot
+} from '@beads-viz/shared';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { WorkspaceMother } from '../../shared/test/mothers/workspace-mother.js';
 import { PageRobot } from './robots/page-robot.js';
@@ -78,8 +83,11 @@ function committed(days: Record<string, string>) {
 
 const started = { status: 'in_progress', statusCategory: 'wip' } as const;
 
-async function subject(address = '/#project=alpha&view=outline', snapshot = workspace()) {
-  const page = await PageRobot.open(snapshot, address);
+async function subject(
+  address = '/#project=alpha&view=outline',
+  answer: WorkspaceSnapshot | Error = workspace()
+) {
+  const page = await PageRobot.open(answer, address);
   open.push(page);
   return page;
 }
@@ -92,6 +100,7 @@ describe('the page of one project', () => {
   afterEach(async () => {
     for (const page of open.splice(0)) await page.close();
     window.localStorage.clear();
+    vi.unstubAllGlobals();
   });
 
   it('never moves the view on a live update: scroll, focus and folded epics stay', async () => {
@@ -253,5 +262,59 @@ describe('the page of one project', () => {
     const page = await subject('/#project=alpha&view=dependencies');
     expect(page.shownTickets()).toEqual(['alpha:a-1.1', 'alpha:a-1.2']);
     expect(page.ticket('alpha:a-1.2').style.left).toBe('268px');
+  });
+
+  it('explains the project standard in a folder without projects, until one appears', async () => {
+    const empty = WorkspaceMother.snapshot({
+      mode: 'multi',
+      rootPath: '/Users/sam/new',
+      projects: [],
+      items: []
+    });
+    const page = await subject('/#project=gone&view=board', empty);
+
+    expect(page.openProjectName).toBe('No projects yet');
+    expect(page.text).toContain('~/new has none yet');
+    expect(page.standard()).toEqual({
+      fileKeys: ['name', 'summary', 'status', 'kind', 'platforms', 'deployments', 'links'],
+      statuses: ['prod', 'beta', 'internal', 'wip', 'idea']
+    });
+
+    await page.receiveUpdate(workspace());
+    expect(page.standard()).toBeNull();
+  });
+
+  it('explains the project standard under the error when no server answers', async () => {
+    const page = await subject('/', new Error('Start it with make run'));
+
+    expect(page.text).toContain('Start it with make run');
+    expect(page.standard()?.statuses).toContain('prod');
+  });
+
+  it('copies the smallest project.yaml, and says so', async () => {
+    const writeText = vi.fn(async () => {});
+    vi.stubGlobal('navigator', { clipboard: { writeText } });
+    const page = await subject('/', new Error('no server'));
+
+    await page.clickButton('Copy');
+
+    expect(writeText).toHaveBeenCalledWith('name: Tea Clock\nstatus: idea\n');
+    expect(page.text).toContain('Copied');
+  });
+
+  it('copies also at an address where the browser has no clipboard', async () => {
+    vi.stubGlobal('navigator', {});
+    let copied = '';
+    document.execCommand = () => {
+      copied = (document.activeElement as HTMLTextAreaElement).value;
+      return true;
+    };
+    const page = await subject('/', new Error('no server'));
+
+    await page.clickButton('Copy the example');
+
+    expect(copied).toContain('deployments:');
+    expect(page.text).toContain('Copied');
+    expect(document.querySelector('textarea[style]')).toBeNull();
   });
 });

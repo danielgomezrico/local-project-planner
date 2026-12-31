@@ -86,9 +86,19 @@ The guide of the file is [CALLSIGN](../CALLSIGN.md): its keys, how to pick a sta
 - **How**: The default branch is the one that `origin/HEAD` names, else `main`, else `master`, else the open branch. The local branch counts, not the fetched one. A folder inside a larger repository counts only the commits of its folder. The variables `GIT_*` are left out, because inside a git hook they point to another repository. When `git` gives no answer in 5 s, the last known date stays.
 - **How much**: Two `git` calls for each project each minute, six projects at a time. Work on another branch counts when it is merged.
 
+### A page without projects explains the standard
+
+- **What**: With no project to show, the page explains the project standard with the words of [the guide](#one-guide-describes-the-file-for-all-projects). It does the same under the error when no server answers.
+- **Why**: The page said only that no folder has `.beads`, which told a new user nothing and left out that a `project.yaml` is enough. The public page has no server for most people who open it, so it showed them only an error.
+- **Who**: dan; who opens an empty folder or the public page.
+- **When**: 2026-12-31, accepted
+- **Where**: `packages/shared/src/project-standard.ts` (`PROJECT_FILE_KEYS`, `PROJECT_STATUS_MEANINGS`), `packages/web/src/components/ProjectStandard.tsx` (`ProjectStandard`), `packages/web/src/adapters/clipboard.ts` (`copyText`)
+- **How**: The keys and the statuses are records over the types of the schema, so a new one does not compile without its text, and a test compares samples, keys and statuses with the guide word for word. `copyText` falls back to a selection, because `http://tasks.local` is not a secure address and has no clipboard interface.
+- **How much**: A change of these parts of the guide edits two files. The rule about addresses on acme stays only in the guide, because the page is public; the samples name an invented project for the same reason.
+
 ### One guide describes the file for all projects
 
-- **What**: `docs/CALLSIGN.md` is the only description of `project.yaml`. The global rules of the agents, the README and this spec point to it.
+- **What**: `docs/CALLSIGN.md` is the only description of `project.yaml`. The global rules of the agents, the README and this spec point to it, and [the page without projects](#a-page-without-projects-explains-the-standard) shows parts of it.
 - **Why**: Each README wrote its status in its own form. An agent in another repository needs one page that says what to write, where to find it and what to leave out.
 - **Who**: The agents that document a project.
 - **When**: 2026-12-31, accepted

@@ -12,18 +12,22 @@ import { BrowserPreferenceStore } from '../../src/adapters/preference-store.js';
 import type { RealtimeClientPort } from '../../src/adapters/realtime-client-adapter.js';
 import { PREFERENCE_STORE_TOKEN, REALTIME_CLIENT_TOKEN } from '../../src/wiring/app-container.js';
 
-function fakeClient(first: WorkspaceSnapshot) {
+function fakeClient(answer: WorkspaceSnapshot | Error) {
   let push: (message: ServerPushMessage) => void = () => {};
+  const read = async () => {
+    if (answer instanceof Error) throw answer;
+    return { snapshot: answer };
+  };
   const client: RealtimeClientPort = {
     connect({ onMessage, onConnectionChange }) {
       push = onMessage;
       onConnectionChange('live');
       return () => {};
     },
-    fetchSnapshot: async () => ({ snapshot: first, recentEvents: [] }),
-    switchWorkspace: async () => ({ snapshot: first }),
-    navigateUp: async () => ({ snapshot: first }),
-    triggerRefresh: async () => ({ snapshot: first }),
+    fetchSnapshot: async () => ({ ...(await read()), recentEvents: [] }),
+    switchWorkspace: read,
+    navigateUp: read,
+    triggerRefresh: read,
     fetchSessions: async () => ({ sessions: [], availability: { agy: true, claude: true } }),
     sendChatTurn: async () => ({ turnId: 'turn-1' }),
     cancelChatTurn: async () => {}
@@ -38,10 +42,10 @@ export class PageRobot {
     readonly close: () => Promise<void>
   ) {}
 
-  static async open(snapshot: WorkspaceSnapshot, address = '/'): Promise<PageRobot> {
+  static async open(answer: WorkspaceSnapshot | Error, address = '/'): Promise<PageRobot> {
     vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
     window.history.replaceState(null, '', address);
-    const { client, push } = fakeClient(snapshot);
+    const { client, push } = fakeClient(answer);
     const container = new ServiceContainer()
       .register(REALTIME_CLIENT_TOKEN, () => client)
       .register(PREFERENCE_STORE_TOKEN, () => new BrowserPreferenceStore());
@@ -122,6 +126,19 @@ export class PageRobot {
       select.value = order;
       select.dispatchEvent(new Event('change', { bubbles: true }));
     });
+  }
+
+  standard(): { fileKeys: string[]; statuses: string[] } | null {
+    const page = this.view.querySelector('.standard');
+    const read = (name: string) =>
+      [...(page?.querySelectorAll(`[data-${name}]`) ?? [])].map(
+        (row) => row.getAttribute(`data-${name}`) ?? ''
+      );
+    return page && { fileKeys: read('file-key'), statuses: read('status') };
+  }
+
+  get text(): string {
+    return this.view.textContent ?? '';
   }
 
   linksInView(): string[] {

@@ -9,6 +9,7 @@ export * from './project-order.js';
 export * from './project-profile.js';
 export * from './project-progress.js';
 export * from './project-report.js';
+export * from './project-standard.js';
 export * from './published-page.js';
 export * from './snapshot-differ.js';
 export * from './ticket-board.js';
