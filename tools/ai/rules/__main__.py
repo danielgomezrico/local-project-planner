@@ -149,6 +149,7 @@ def findings(ledger: Ledger, _args: argparse.Namespace) -> int:
 
 def _files_for(rules: list[Rule], files: list[str]) -> list[str]:
     patterns = [pattern for rule in rules for pattern in rule.raw.get("files", ["*"])]
+    patterns += [pattern.replace("**/", "") for pattern in patterns if "**/" in pattern]
     return [file for file in files if any(fnmatch(file, pattern) for pattern in patterns)]
 
 
