@@ -2,7 +2,7 @@
 
 A project is a folder with tickets, with a `project.yaml`, or with both. The file says what the project is and where it runs; the tickets say how far it is.
 
-The guide of the file is [CALLSIGN](../CALLSIGN.md): its keys, how to pick a status, and how an agent writes it for any project.
+The guide of the file is [Simple Project Tracking "Manifesto"](../MANIFESTO.md): its keys, how to pick a status, and how an agent writes it for any project.
 
 ## Decisions
 
@@ -98,11 +98,11 @@ The guide of the file is [CALLSIGN](../CALLSIGN.md): its keys, how to pick a sta
 
 ### One guide describes the file for all projects
 
-- **What**: `docs/CALLSIGN.md` is the only description of `project.yaml`. The global rules of the agents, the README and this spec point to it, and [the page without projects](#a-page-without-projects-explains-the-standard) shows parts of it.
+- **What**: `docs/MANIFESTO.md` is the only description of `project.yaml`. The global rules of the agents, the README and this spec point to it, and [the page without projects](#a-page-without-projects-explains-the-standard) shows parts of it.
 - **Why**: Each README wrote its status in its own form. An agent in another repository needs one page that says what to write, where to find it and what to leave out.
 - **Who**: The agents that document a project.
 - **When**: 2026-12-31, accepted
-- **Where**: `docs/CALLSIGN.md`, `packages/server/test/project-commands.test.ts`
+- **Where**: `docs/MANIFESTO.md`, `packages/server/test/project-commands.test.ts`
 - **How**: A test runs each YAML sample of the guide through `beads-viz project check`, so the guide and the schema cannot differ.
 - **How much**: One page to keep. A new key changes the schema and the guide in one commit.
 
@@ -112,7 +112,7 @@ The guide of the file is [CALLSIGN](../CALLSIGN.md): its keys, how to pick a sta
 - **Why**: Such an address is a place to show the work. Six projects said `prod` with only that, and the list did not show which products have a real home.
 - **Who**: Dan, 2026-12-31.
 - **When**: 2026-12-31, accepted
-- **Where**: `docs/CALLSIGN.md`
+- **Where**: `docs/MANIFESTO.md`
 - **How**: The guide has the rule in "Pick the status". A domain of its own or a public page in a store makes it `beta` or `prod`.
 - **How much**: A project changes its status when it moves to its own domain, in the same commit.
 

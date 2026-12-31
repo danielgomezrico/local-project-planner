@@ -4,6 +4,7 @@ import {
   PROGRESS_STAGES,
   PROJECT_FILE,
   PROJECT_FILE_KEYS,
+  PROJECT_STANDARD_NAME,
   PROJECT_STATUS_MEANINGS,
   PROJECT_STATUSES,
   type ProgressStage,
@@ -25,11 +26,10 @@ export function ProjectStandard({ emptyFolder }: { emptyFolder?: string }) {
   return (
     <article className="standard">
       <section aria-label="What a project is">
-        <h2>Every project answers when called</h2>
+        <h2>{PROJECT_STANDARD_NAME}</h2>
         <p className="standard__lead">
-          Who it is, where it runs, how alive it is. A project is a folder with a{' '}
-          <code>{PROJECT_FILE}</code>, with tickets in <code>.beads</code>, or with both. The file
-          says what the project is; the tickets say how far it is.
+          Every project says what it is, where it runs and how far it is. A project is a folder with
+          a <code>{PROJECT_FILE}</code>, with tickets in <code>.beads</code>, or with both.
         </p>
         {emptyFolder && (
           <p>

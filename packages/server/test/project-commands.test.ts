@@ -82,8 +82,8 @@ describe('the project commands', () => {
     expect(missing.output).toContain('does not exist');
   });
 
-  it('accepts every sample of the CALLSIGN guide', async () => {
-    const guide = await fs.readFile(new URL('../../../docs/CALLSIGN.md', import.meta.url), 'utf8');
+  it('accepts every sample of the guide', async () => {
+    const guide = await fs.readFile(new URL('../../../docs/MANIFESTO.md', import.meta.url), 'utf8');
     const samples = [...guide.matchAll(/```yaml\n([\s\S]*?)```/g)].map(([, sample]) => sample);
 
     expect(samples).toHaveLength(2);

@@ -1,19 +1,19 @@
-# CALLSIGN
+# Simple Project Tracking "Manifesto"
 
-Every project answers when called: who it is, where it runs, how alive it is.
+Every project says what it is, where it runs and how far it is.
 
-The answer is one file, `project.yaml`, in the root of the repository. This guide tells an AI agent how to write it for any project. People and agents read the same file, and Beads Visualizer shows it.
+It says so in one file, `project.yaml`, in the root of the repository. This guide tells an AI agent how to write it for any project. People and agents read the same file, and Beads Visualizer shows it.
 
-## The smallest answer
+## The smallest file
 
 ```yaml
 name: Tea Clock
 status: idea
 ```
 
-Only `name` and `status` are required. An idea with no code and no tickets still gets a callsign.
+Only `name` and `status` are required. An idea with no code and no tickets still gets one.
 
-## The full answer
+## The full file
 
 ```yaml
 name: Tea Clock

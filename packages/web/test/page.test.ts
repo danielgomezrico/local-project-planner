@@ -275,6 +275,7 @@ describe('the page of one project', () => {
 
     expect(page.openProjectName).toBe('No projects yet');
     expect(page.text).toContain('~/new has none yet');
+    expect(page.text).toContain('Simple Project Tracking "Manifesto"');
     expect(page.standard()).toEqual({
       fileKeys: ['name', 'summary', 'status', 'kind', 'platforms', 'deployments', 'links'],
       statuses: ['prod', 'beta', 'internal', 'wip', 'idea']

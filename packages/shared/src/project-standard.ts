@@ -1,5 +1,7 @@
 import type { ProjectProfile, ProjectStatus } from './project-profile.js';
 
+export const PROJECT_STANDARD_NAME = 'Simple Project Tracking "Manifesto"';
+
 export const SMALLEST_PROJECT_FILE = `name: Tea Clock
 status: idea
 `;

@@ -44,7 +44,7 @@ deployments:
     url: https://play.google.com/store/apps/details?id=com.makingiants.android.banjotuner
 ```
 
-The full guide, for people and agents: [CALLSIGN](docs/CALLSIGN.md).
+The full guide, for people and agents: [Simple Project Tracking "Manifesto"](docs/MANIFESTO.md).
 
 ```bash
 beads-viz project check .    # is the file right?

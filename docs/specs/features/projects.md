@@ -17,7 +17,7 @@ What each project is, where it runs and how far it is.
 - **What**: `beads-viz projects --json` prints the details and the progress of all projects. `beads-viz project check` says if a file is right.
 - **State**: ready
 - **Where**: `packages/server/src/project-commands.ts`, `packages/server/src/adapters/running-server.ts`, `packages/shared/src/project-report.ts`
-- **Tests**: `packages/server/test/project-commands.test.ts` "prints the details and the progress of each project as JSON, without worktree copies", `packages/server/test/project-commands.test.ts` "checks one project.yaml and fails with the reason", `packages/server/test/project-commands.test.ts` "accepts every sample of the CALLSIGN guide"
+- **Tests**: `packages/server/test/project-commands.test.ts` "prints the details and the progress of each project as JSON, without worktree copies", `packages/server/test/project-commands.test.ts` "checks one project.yaml and fails with the reason", `packages/server/test/project-commands.test.ts` "accepts every sample of the guide"
 - **Spec**: [Projects](../projects.md#the-commands-ask-the-running-server-first)
 
 ## Progress of milestones and epics
@@ -44,7 +44,7 @@ What each project is, where it runs and how far it is.
 - **What**: Opened in a folder without any project, or without a server that answers, the page explains the project standard: what a project is, the smallest `project.yaml` to copy, each key next to its sample, how to pick the status, and how tickets count the progress. The first project replaces it by itself.
 - **State**: ready
 - **Where**: `packages/shared/src/project-standard.ts`, `packages/web/src/components/ProjectStandard.tsx`, `packages/web/src/adapters/copy-button.tsx`, `packages/web/src/adapters/clipboard.ts`, `packages/web/src/styles/standard.css`
-- **Tests**: `packages/shared/test/project-standard.test.ts` "has the samples, the keys and the statuses of the CALLSIGN guide, word for word", `packages/web/test/page.test.ts` "explains the project standard in a folder without projects, until one appears", `packages/web/test/page.test.ts` "explains the project standard under the error when no server answers", `packages/web/test/page.test.ts` "copies the smallest project.yaml, and says so", `packages/web/test/page.test.ts` "copies also at an address where the browser has no clipboard"
+- **Tests**: `packages/shared/test/project-standard.test.ts` "has the name, the samples, the keys and the statuses of the guide, word for word", `packages/web/test/page.test.ts` "explains the project standard in a folder without projects, until one appears", `packages/web/test/page.test.ts` "explains the project standard under the error when no server answers", `packages/web/test/page.test.ts` "copies the smallest project.yaml, and says so", `packages/web/test/page.test.ts` "copies also at an address where the browser has no clipboard"
 - **Spec**: [Projects](../projects.md#a-page-without-projects-explains-the-standard)
 
 ## Order of the projects
