@@ -6,6 +6,7 @@ export * from './logger/index.js';
 export * from './monitoring/index.js';
 export * from './page-address.js';
 export * from './project-profile.js';
+export * from './project-progress.js';
 export * from './published-page.js';
 export * from './snapshot-differ.js';
 export * from './ticket-board.js';
