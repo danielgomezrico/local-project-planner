@@ -1,6 +1,6 @@
 # Beads Visualizer
 
-Real-time hierarchical DAG visualizer and agent chat workbench for single-project and multi-project Beads (`.beads`) workspaces.
+Live outline, board, dependency chains and agent chat for single-project and multi-project Beads (`.beads`) workspaces.
 
 ## Status
 
@@ -35,6 +35,6 @@ make uninstall
 
 ## Architecture
 
-- `packages/shared`: Domain types, schema validation adapter, DAG analytics (critical path, transitive bottleneck counts, cycle detection, ready frontier, rollup hints), and real-time snapshot differ.
+- `packages/shared`: Domain types, schema validation adapter, DAG analytics (critical path, transitive bottleneck counts, cycle detection, ready frontier, rollup hints), real-time snapshot differ, and the pure logic of the outline, board, chains, jump and page address.
 - `packages/server`: Local Node/TypeScript daemon with `.beads/**` watcher, adaptive delta poller, WebSocket/HTTP realtime bus, `TaskSourcePort` (`BeadsCliTaskSource`), and `AgentSessionPort` (`AgySessionAdapter`, `ClaudeSessionAdapter`).
-- `packages/web`: React blueprint canvas (Hallmark Cobalt app-screen system), compound ELK hierarchical layout, live agent activity rail, node inspector, and docked Claude/AGY streaming chat workbench.
+- `packages/web`: React page of one project at a time: project list, ticket outline, board, dependency chains, and a side panel with details, streaming Claude/AGY chat and live activity.
