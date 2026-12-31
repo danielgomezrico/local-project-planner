@@ -1,6 +1,6 @@
 # Project outline
 
-The web page shows one project at a time. The outline of its tickets is the main view and the dependency graph is the second one.
+The web page shows one project at a time. The outline of its tickets is the main view; a board and a dependency graph show the same project in other forms.
 
 ## Decisions
 
@@ -11,7 +11,7 @@ The web page shows one project at a time. The outline of its tickets is the main
 - **Who**: dan, the reader of the page.
 - **When**: 2026-12-31, proposed
 - **Where**: `packages/web/src/App.tsx` (`App`), `packages/web/src/adapters/layout-engine-adapter.ts` (`ElkHierarchicalLayoutEngine`)
-- **How**: The address names the project; the outline and the graph receive only its tickets.
+- **How**: The address names the project; the outline, the board and the graph receive only its tickets.
 - **How much**: The layout runs on the tickets with dependencies of one project (55 of 290 in the largest) in place of 1,191.
 
 ### The camera moves only when the user asks
