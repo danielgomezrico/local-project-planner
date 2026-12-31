@@ -1339,6 +1339,7 @@
       "format",
       "lint",
       "check",
+      "deploy",
       "deps",
       "secrets",
       "specs",
@@ -1358,10 +1359,10 @@
       "format",
       "lint",
       "check",
-      "status"
+      "status",
+      "deploy"
     ],
     "skip": {
-      "deploy": "Local macOS CLI/daemon tool; no remote cloud deployment target.",
       "release": "WIP local tool not yet published to a package registry.",
       "db": "Reads project-owned .beads databases read-only via bd CLI; owns no database migrations.",
       "logs": "Local LaunchAgent logs live at ~/Library/Logs/beads-visualizer/ rather than a remote service."

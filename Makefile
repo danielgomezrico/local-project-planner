@@ -10,7 +10,7 @@ REPO_DIR := $(CURDIR)
 SPECS := python3 tools/ai/specs
 RULES := python3 tools/ai/rules
 
-.PHONY: help setup install uninstall clean run build test test_unit test_e2e test_e2e_real format lint lint_rules lint_specs lint_ignores check check_quick check_change deps_update secrets_check secrets_run specs_ask specs_why specs_log specs_show specs_tests tasks_list tasks_save tasks_load rules_prove rules_due status deploy
+.PHONY: help setup install uninstall clean run build test test_unit test_e2e test_e2e_real format lint lint_rules lint_specs lint_ignores check check_quick check_change deps_update secrets_check secrets_run specs_ask specs_why specs_log specs_show specs_tests tasks_list tasks_save tasks_load rules_prove rules_due status deploy deploy_production
 
 help: ## list all project commands
 	@awk 'BEGIN {FS = ":.*## "} /^[a-zA-Z0-9_-]+:.*## / {printf "  make %-18s %s\n", $$1, $$2}' $(MAKEFILE_LIST)
@@ -48,7 +48,9 @@ run: ## run server in foreground at http://tasks.local
 	@echo "Opening http://$(DOMAIN) (http://$(HOST):$(PORT)) watching $(WORKSPACE)"
 	@exec node "$(REPO_DIR)/packages/server/dist/cli.js" --default-workspace "$(WORKSPACE)" --host "$(HOST)" --port "$(PORT)"
 
-deploy: check ## publish the page, without tickets, on GitHub Pages
+deploy: deploy_production ## the short name of deploy_production
+
+deploy_production: check ## publish the page, without tickets, on GitHub Pages
 	@bash "$(REPO_DIR)/scripts/deploy-pages.sh"
 
 status: ## check LaunchAgent, /etc/hosts, and localhost health
