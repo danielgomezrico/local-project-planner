@@ -71,10 +71,20 @@ The guide of the file is [CALLSIGN](../CALLSIGN.md): its keys, how to pick a sta
 - **What**: `lastCommitAt` is the newest commit of any local branch, asked from `git` at the start, on each full read and once a minute.
 - **Why**: Features are built in worktrees on their own branch, so the open branch of the main folder can look idle for days.
 - **Who**: dan; the agents that read `lastCommitAt` in `beads-viz projects --json`.
-- **When**: 2026-12-31, accepted
+- **When**: 2026-12-31, replaced by [The last commit is the one of the default branch](#the-last-commit-is-the-one-of-the-default-branch)
 - **Where**: `packages/server/src/adapters/git-last-commit-source.ts` (`GitLastCommitSource`), `packages/server/src/services/beads-live-monitor.ts` (`BeadsLiveMonitor`)
 - **How**: A project that is a folder inside a larger repository counts only the commits of its folder. The variables `GIT_*` are left out, because inside a git hook they point to another repository. When `git` gives no answer in 5 s, the last known date stays.
 - **How much**: One `git log -1` for each project each minute, six at a time. Fetched work that is only on a remote branch, and changes without a commit, do not count.
+
+### The last commit is the one of the default branch
+
+- **What**: `lastCommitAt` is the last commit of the default branch of the repository, asked from `git` at the start, on each full read and once a minute.
+- **Why**: Agents commit to worktree branches in the background, and counting those put a project near the top whose default branch had not changed for hours.
+- **Who**: dan; the agents that read `lastCommitAt` in `beads-viz projects --json`.
+- **When**: 2026-12-31, accepted
+- **Where**: `packages/server/src/adapters/git-last-commit-source.ts` (`GitLastCommitSource`, `defaultBranchOf`), `packages/server/src/services/beads-live-monitor.ts` (`BeadsLiveMonitor`)
+- **How**: The default branch is the one that `origin/HEAD` names, else `main`, else `master`, else the open branch. The local branch counts, not the fetched one. A folder inside a larger repository counts only the commits of its folder. The variables `GIT_*` are left out, because inside a git hook they point to another repository. When `git` gives no answer in 5 s, the last known date stays.
+- **How much**: Two `git` calls for each project each minute, six projects at a time. Work on another branch counts when it is merged.
 
 ### One guide describes the file for all projects
 

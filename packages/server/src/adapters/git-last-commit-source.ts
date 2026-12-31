@@ -8,6 +8,9 @@ import { runWithConcurrency } from './run-with-concurrency.js';
 const MAX_CONCURRENT_READS = 6;
 const GIT_TIMEOUT_MS = 5_000;
 const NOTHING_TO_READ = 128;
+const REMOTE_DEFAULT = 'refs/remotes/origin/HEAD';
+const REMOTE_BRANCHES = 'refs/remotes/origin/';
+const USUAL_DEFAULTS = ['refs/heads/main', 'refs/heads/master'];
 
 export class GitLastCommitSource implements LastCommitPort {
   constructor(private readonly runner: ProcessRunnerPort) {}
@@ -29,25 +32,48 @@ export class GitLastCommitSource implements LastCommitPort {
       () => true,
       () => false
     );
+    const branches = await this.git(projectPath, [
+      'for-each-ref',
+      '--format=%(refname) %(symref)',
+      'refs/heads',
+      REMOTE_DEFAULT
+    ]);
+    if (branches === null) return null;
+    const moment = await this.git(projectPath, [
+      'log',
+      '-1',
+      '--format=%cI',
+      defaultBranchOf(branches),
+      '--',
+      ...(ownsRepository ? [] : ['.'])
+    ]);
+    const time = Date.parse(moment?.trim() ?? '');
+    return Number.isNaN(time) ? null : new Date(time).toISOString();
+  }
+
+  private async git(projectPath: string, args: string[]): Promise<string | null> {
     const { stdout, stderr, exitCode } = await this.runner.exec(
       'git',
-      [
-        '-C',
-        projectPath,
-        'log',
-        '-1',
-        '--format=%cI',
-        '--branches',
-        'HEAD',
-        ...(ownsRepository ? [] : ['--', '.'])
-      ],
+      ['-C', projectPath, ...args],
       { env: envWithoutGit(), timeoutMs: GIT_TIMEOUT_MS }
     );
     if (exitCode === NOTHING_TO_READ) return null;
     if (exitCode !== 0) throw new Error(stderr);
-    const time = Date.parse(stdout.trim());
-    return Number.isNaN(time) ? null : new Date(time).toISOString();
+    return stdout;
   }
+}
+
+function defaultBranchOf(branches: string): string {
+  const targetOf = new Map(
+    branches.split('\n').map((line): [string, string] => {
+      const [name, target = ''] = line.trim().split(' ');
+      return [name, target];
+    })
+  );
+  const remote = targetOf.get(REMOTE_DEFAULT);
+  const local = remote?.replace(REMOTE_BRANCHES, 'refs/heads/');
+  const known = [local, ...USUAL_DEFAULTS].find((name) => name && targetOf.has(name));
+  return known ?? (remote || 'HEAD');
 }
 
 function envWithoutGit(): NodeJS.ProcessEnv {

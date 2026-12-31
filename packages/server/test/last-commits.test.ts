@@ -46,15 +46,37 @@ async function subject() {
 }
 
 describe('the last commit of a project', () => {
-  it('is the newest commit of any local branch, not only of the open one', async () => {
+  it('is the one of the default branch, also while a newer branch is open', async () => {
     const { git, commit, lastCommit } = await subject();
     await git(['init', '-q', '-b', 'main']);
     await commit('a.txt', '2026-12-01T10:00:00-05:00');
     await git(['checkout', '-q', '-b', 'feature']);
     await commit('b.txt', '2026-12-20T10:00:00-05:00');
-    await git(['checkout', '-q', 'main']);
+    expect(await lastCommit()).toBe('2026-12-01T15:00:00.000Z');
 
-    expect(await lastCommit()).toBe('2026-12-20T15:00:00.000Z');
+    await git(['checkout', '-q', 'main']);
+    await git(['merge', '-q', '--no-ff', '-m', 'merge', 'feature'], '2026-12-21T10:00:00Z');
+    expect(await lastCommit()).toBe('2026-12-21T10:00:00.000Z');
+  });
+
+  it('follows the default branch of the remote before the usual names', async () => {
+    const { git, commit, lastCommit } = await subject();
+    await git(['init', '-q', '-b', 'develop']);
+    await commit('a.txt', '2026-12-01T10:00:00Z');
+    await git(['checkout', '-q', '-b', 'main']);
+    await commit('b.txt', '2026-12-20T10:00:00Z');
+    expect(await lastCommit()).toBe('2026-12-20T10:00:00.000Z');
+
+    await git(['update-ref', 'refs/remotes/origin/develop', 'develop']);
+    await git(['symbolic-ref', 'refs/remotes/origin/HEAD', 'refs/remotes/origin/develop']);
+    expect(await lastCommit()).toBe('2026-12-01T10:00:00.000Z');
+  });
+
+  it('takes the open branch when no default branch is known', async () => {
+    const { git, commit, lastCommit } = await subject();
+    await git(['init', '-q', '-b', 'trunk']);
+    await commit('a.txt', '2026-12-01T10:00:00Z');
+    expect(await lastCommit()).toBe('2026-12-01T10:00:00.000Z');
   });
 
   it('counts only the commits of its own folder inside a larger repository', async () => {
