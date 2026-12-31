@@ -37,12 +37,22 @@
 ### Read only the end of the newest Claude transcripts
 
 - **What:** `ClaudeSessionAdapter` sorts the transcripts by date first and reads the last 256 KB of the 30 newest.
-- **Why:** Each sync read every transcript in full: 337 files, 7 GB. The first page took more than a minute, and the disk load is the probable cause of `bd` reads that were stopped at 15 s.
+- **Why:** Each sync read every transcript in full: 337 files, 7 GB. The first page took more than a minute.
 - **Who:** dan
 - **When:** 2026-12-31, accepted
 - **Where:** `packages/server/src/adapters/agent-sessions/claude-session-adapter.ts` (`ClaudeSessionAdapter`)
 - **How:** `sessionFiles` collects dates and sizes; `readTail` reads from the end. The title comes from the last 12 lines, which fit in the tail.
 - **How much:** The list takes 80 ms on those files. A title before a last line longer than 256 KB is not found, and the short id is shown.
+
+### Run the background server without launchd throttling
+
+- **What:** The LaunchAgent sets `ProcessType` to `Interactive`.
+- **Why:** With no `ProcessType`, launchd limits the CPU of the server and of each `bd` that it starts. On a busy machine the same reads took about 11 s in the LaunchAgent and 1.3 s without the limit, so many passed the 15 s limit and their projects showed 0 tickets.
+- **Who:** dan
+- **When:** 2026-12-31, accepted
+- **Where:** `scripts/install-local-domain.sh`, `packages/server/src/services/beads-live-monitor.ts` (`BeadsLiveMonitor`)
+- **How:** The installer writes the key. An agent overlay publishes without a read, and only one sync runs at a time, so two `bd` never read one project together.
+- **How much:** The server competes with apps as an equal while it reads. An agent installed before this change needs `make install` again.
 
 ### Start HTTP server before initial multi-project scan completes
 

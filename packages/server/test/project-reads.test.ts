@@ -118,6 +118,45 @@ describe('BeadsLiveMonitor reads', () => {
     await monitor.stop();
   });
 
+  it('shows a working agent without reading the projects again', async () => {
+    const { monitor, loadProject, updates } = subject([]);
+    await monitor.start();
+    loadProject.mockClear();
+
+    monitor.recordAgentOverlay('a-1', {
+      provider: 'claude',
+      sessionId: 's-1',
+      actorName: 'claude',
+      runState: 'running'
+    });
+    await vi.advanceTimersByTimeAsync(1);
+
+    const item = updates.at(-1)?.snapshot.items.find(({ id }) => id === 'a-1');
+    expect(item?.liveAgents.map(({ sessionId }) => sessionId)).toEqual(['s-1']);
+    expect(loadProject).not.toHaveBeenCalled();
+    await monitor.stop();
+  });
+
+  it('never reads one project twice at the same time', async () => {
+    const { monitor, loadProject } = subject([]);
+    let running = 0;
+    let most = 0;
+    loadProject.mockImplementation(async () => {
+      running += 1;
+      most = Math.max(most, running);
+      await Promise.resolve();
+      running -= 1;
+      return goodRead();
+    });
+    await monitor.start();
+
+    await Promise.all([monitor.syncNow(), monitor.syncNow(), monitor.syncNow()]);
+
+    expect(loadProject).toHaveBeenCalledTimes(4);
+    expect(most).toBe(1);
+    await monitor.stop();
+  });
+
   it('reads every project that changed together, and not one with a longer name', async () => {
     const { monitor, loadProject, change } = subject([], ['alpha', 'alpha-two', 'beta']);
     await monitor.start();

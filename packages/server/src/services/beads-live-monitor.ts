@@ -123,7 +123,7 @@ export class BeadsLiveMonitor {
       presence,
       expiresAt: Date.now() + ttlMs
     });
-    void this.syncNow(false);
+    void this.syncNow(false, false);
   }
 
   pushExternalEvent(event: RealtimeTransitionEvent): void {
@@ -134,7 +134,7 @@ export class BeadsLiveMonitor {
   }
 
   async syncNow(forceEmit = false, reloadAll = true): Promise<WorkspaceSnapshot> {
-    if (this.inFlightSync) {
+    while (this.inFlightSync) {
       await this.inFlightSync;
       if (this.stopped) return this.currentSnapshot ?? this.emptySnapshot();
     }
