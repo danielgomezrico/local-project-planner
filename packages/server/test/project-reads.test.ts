@@ -2,6 +2,7 @@ import { configureLoggerSink, type WorkspaceSnapshot } from '@beads-viz/shared';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { WorkspaceMother } from '../../shared/test/mothers/workspace-mother.js';
 import { BeadsLiveMonitor } from '../src/index.js';
+import type { ProjectProfilePort } from '../src/ports/project-profile-port.js';
 import type {
   DiscoveredProject,
   ProjectLoadResult,
@@ -39,16 +40,21 @@ function subject(reads: ProjectLoadResult[], names = ['alpha']) {
         name: id,
         path: `/tmp/${id}`,
         watchPaths: [],
-        sourceKind: 'beads'
+        sourceKind: 'beads',
+        hasTickets: true
       }))
     }),
     loadProject
+  };
+  const profileSource = {
+    read: vi.fn<ProjectProfilePort['read']>(async () => ({ state: 'missing' }))
   };
   let change: (paths: string[]) => void = () => {};
   const updates: { snapshot: WorkspaceSnapshot; eventCount: number }[] = [];
   const monitor = new BeadsLiveMonitor({
     rootPath: '/tmp',
     taskSource,
+    profileSource,
     fileWatcher: {
       watch: (_paths, { onChange }) => {
         change = onChange;
@@ -59,7 +65,13 @@ function subject(reads: ProjectLoadResult[], names = ['alpha']) {
     pollIdleMs: 1_000,
     onUpdate: (snapshot, events) => updates.push({ snapshot, eventCount: events.length })
   });
-  return { monitor, loadProject, updates, change: (paths: string[]) => change(paths) };
+  return {
+    monitor,
+    loadProject,
+    profileSource,
+    updates,
+    change: (paths: string[]) => change(paths)
+  };
 }
 
 describe('BeadsLiveMonitor reads', () => {
@@ -134,6 +146,34 @@ describe('BeadsLiveMonitor reads', () => {
     const item = updates.at(-1)?.snapshot.items.find(({ id }) => id === 'a-1');
     expect(item?.liveAgents.map(({ sessionId }) => sessionId)).toEqual(['s-1']);
     expect(loadProject).not.toHaveBeenCalled();
+    await monitor.stop();
+  });
+
+  it('shows an edit of project.yaml without a read of the tickets', async () => {
+    const { monitor, loadProject, profileSource, updates, change } = subject([]);
+    await monitor.start();
+    loadProject.mockClear();
+    profileSource.read.mockResolvedValue({
+      state: 'good',
+      profile: { name: 'Alpha', status: 'beta' }
+    });
+
+    change(['/tmp/alpha/project.yaml']);
+    await vi.advanceTimersByTimeAsync(1);
+
+    expect(updates.at(-1)?.snapshot.projects[0].profile?.status).toBe('beta');
+    expect(loadProject).not.toHaveBeenCalled();
+    await monitor.stop();
+  });
+
+  it('keeps the tickets of a project whose project.yaml is wrong', async () => {
+    const { monitor, profileSource } = subject([]);
+    profileSource.read.mockResolvedValue({ state: 'bad', error: 'status: Required' });
+
+    const snapshot = await monitor.start();
+
+    expect(snapshot.projects[0]).toMatchObject({ profileError: 'status: Required', totalCount: 2 });
+    expect(snapshot.items).toHaveLength(2);
     await monitor.stop();
   });
 

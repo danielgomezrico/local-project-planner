@@ -7,6 +7,7 @@ const FORBIDDEN_DIRECT_IMPORTS = [
   'elkjs',
   'chokidar',
   'ws',
+  'yaml',
   'zod',
   'lucide-react',
   'node:child_process'

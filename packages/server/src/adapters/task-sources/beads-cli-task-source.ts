@@ -4,7 +4,7 @@ import {
   type DependencyEdge,
   emptyVisualHints,
   type LiveAgentPresence,
-  type ProjectSummary,
+  PROJECT_FILE,
   type WorkItemKind,
   type WorkItemNode,
   type WorkItemStatusCategory
@@ -92,7 +92,7 @@ export class BeadsCliTaskSource implements TaskSourcePort {
     rootPath: string
   ): Promise<{ mode: 'single' | 'multi'; projects: DiscoveredProject[] }> {
     const absRoot = path.resolve(rootPath);
-    if (await hasBeadsDir(absRoot)) {
+    if (await isProjectDir(absRoot)) {
       const name = path.basename(absRoot);
       return {
         mode: 'single',
@@ -101,27 +101,35 @@ export class BeadsCliTaskSource implements TaskSourcePort {
             id: slugify(name),
             name,
             path: absRoot,
-            watchPaths: [path.join(absRoot, '.beads')],
-            sourceKind: 'beads'
+            watchPaths: watchPathsOf(absRoot),
+            sourceKind: 'beads',
+            hasTickets: await hasBeadsDir(absRoot)
           }
         ]
       };
     }
 
     const paths = await findProjectPaths(absRoot, this.options.maxScanDepth ?? 3);
+    const named = await Promise.all(
+      paths.map(async (projectPath) => ({
+        projectPath,
+        name: path.relative(absRoot, projectPath),
+        hasTickets: await hasBeadsDir(projectPath)
+      }))
+    );
     const usedIds = new Set<string>();
-    const found = paths
-      .map((projectPath) => ({ projectPath, name: path.relative(absRoot, projectPath) }))
+    const found = named
       .sort((a, b) => a.name.localeCompare(b.name))
-      .map(({ projectPath, name }): DiscoveredProject => {
+      .map(({ projectPath, name, hasTickets }): DiscoveredProject => {
         const id = unusedId(slugify(name), usedIds);
         usedIds.add(id);
         return {
           id,
           name,
           path: projectPath,
-          watchPaths: [path.join(projectPath, '.beads')],
-          sourceKind: 'beads'
+          watchPaths: watchPathsOf(projectPath),
+          sourceKind: 'beads',
+          hasTickets
         };
       });
     const idByPath = new Map(found.map((p) => [p.path, p.id]));
@@ -139,6 +147,7 @@ export class BeadsCliTaskSource implements TaskSourcePort {
     const bdBin = this.options.bdBin ?? process.env.BEADS_BIN ?? 'bd';
     const env = this.options.env ?? process.env;
     const syncedAt = new Date().toISOString();
+    if (!project.hasTickets) return noTickets(project, syncedAt);
 
     const allRes = await this.runner.exec(
       bdBin,
@@ -159,26 +168,9 @@ export class BeadsCliTaskSource implements TaskSourcePort {
     );
 
     if (allRes.exitCode !== 0 && !allRes.stdout.trim()) {
-      return {
-        project: {
-          id: project.id,
-          name: project.name,
-          path: project.path,
-          sourceKind: 'beads',
-          lastSyncedAt: syncedAt,
-          totalCount: 0,
-          doneCount: 0,
-          inProgressCount: 0,
-          readyCount: 0,
-          blockedCount: 0,
-          activeAgents: [],
-          hasRisk: true,
-          error: allRes.stderr.trim() || `bd exited with code ${allRes.exitCode}`
-        },
-        items: [],
-        edges: [],
-        readyUids: new Set()
-      };
+      const error = allRes.stderr.trim() || `bd exited with code ${allRes.exitCode}`;
+      const empty = noTickets(project, syncedAt);
+      return { ...empty, project: { ...empty.project, hasRisk: true, error } };
     }
 
     const rawIssues = parseBdJsonArray(allRes.stdout);
@@ -290,23 +282,35 @@ export class BeadsCliTaskSource implements TaskSourcePort {
       });
     }
 
-    const summary: ProjectSummary = {
+    const summary = { ...noTickets(project, syncedAt).project, totalCount: items.length };
+    return { project: summary, items, edges, readyUids };
+  }
+}
+
+function noTickets(project: DiscoveredProject, lastSyncedAt: string): ProjectLoadResult {
+  return {
+    project: {
       id: project.id,
       name: project.name,
       path: project.path,
       sourceKind: 'beads',
-      lastSyncedAt: syncedAt,
-      totalCount: items.length,
+      lastSyncedAt,
+      totalCount: 0,
       doneCount: 0,
       inProgressCount: 0,
       readyCount: 0,
       blockedCount: 0,
       activeAgents: [],
       hasRisk: false
-    };
+    },
+    items: [],
+    edges: [],
+    readyUids: new Set()
+  };
+}
 
-    return { project: summary, items, edges, readyUids };
-  }
+function watchPathsOf(projectPath: string): string[] {
+  return [path.join(projectPath, '.beads'), path.join(projectPath, PROJECT_FILE)];
 }
 
 export function makeUid(projectId: string, beadId: string): string {
@@ -340,10 +344,18 @@ async function findProjectPaths(dir: string, depthLeft: number): Promise<string[
       .filter((entry) => !SKIP_DIRS.has(entry.name) && !entry.name.startsWith('.'))
       .map(async (entry) => {
         const child = path.join(dir, entry.name);
-        return (await hasBeadsDir(child)) ? [child] : findProjectPaths(child, depthLeft - 1);
+        return (await isProjectDir(child)) ? [child] : findProjectPaths(child, depthLeft - 1);
       })
   );
   return nested.flat();
+}
+
+async function isProjectDir(dir: string): Promise<boolean> {
+  if (await hasBeadsDir(dir)) return true;
+  return fs.stat(path.join(dir, PROJECT_FILE)).then(
+    (stat) => stat.isFile(),
+    () => false
+  );
 }
 
 async function hasBeadsDir(dir: string): Promise<boolean> {

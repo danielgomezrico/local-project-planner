@@ -9,7 +9,9 @@ import {
 } from './adapters/http-realtime-bus.js';
 import { NodeProcessRunner, type ProcessRunnerPort } from './adapters/process-runner.js';
 import { BeadsCliTaskSource } from './adapters/task-sources/beads-cli-task-source.js';
+import { YamlProfileSource } from './adapters/yaml-profile-source.js';
 import type { AgentSessionPort } from './ports/agent-session-port.js';
+import type { ProjectProfilePort } from './ports/project-profile-port.js';
 import type { TaskSourcePort } from './ports/task-source-port.js';
 import { BeadsLiveMonitor } from './services/beads-live-monitor.js';
 import { buildTaskChangePrompt } from './services/prompt-builder.js';
@@ -52,6 +54,7 @@ export interface VisualizerServerConfig {
   runner?: ProcessRunnerPort;
   fileWatcher?: FileWatcherPort;
   taskSource?: TaskSourcePort;
+  profileSource?: ProjectProfilePort;
   agentAdapters?: AgentSessionPort[];
 }
 
@@ -91,6 +94,7 @@ export async function startVisualizerServer(
   const monitor = new BeadsLiveMonitor({
     rootPath: initialRootPath,
     taskSource,
+    profileSource: config.profileSource ?? new YamlProfileSource(),
     fileWatcher,
     agentAdapters,
     pollActiveMs: config.pollActiveMs ?? Number(process.env.POLL_ACTIVE_MS ?? 2000),

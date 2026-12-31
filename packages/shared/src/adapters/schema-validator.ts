@@ -25,13 +25,20 @@ function wrap<T>(schema: ZodType<T>): SchemaValidator<T> {
 
 export const v = {
   string: () => z.string(),
+  text: () => z.string().trim().min(1, 'must not be empty'),
+  webAddress: () =>
+    z
+      .string()
+      .url()
+      .regex(/^https?:[/]{2}/i, 'must start with http:// or https://'),
   number: () => z.number(),
   boolean: () => z.boolean(),
   unknown: () => z.unknown(),
-  enumOf: <const T extends [string, ...string[]]>(values: T) => z.enum(values),
+  enumOf: <const T extends readonly [string, ...string[]]>(values: T) => z.enum(values),
   array: <T extends ZodType>(item: T) => z.array(item),
   record: <T extends ZodType>(value: T) => z.record(z.string(), value),
   object: <T extends z.ZodRawShape>(shape: T) => z.object(shape),
+  strictObject: <T extends z.ZodRawShape>(shape: T) => z.strictObject(shape),
   optional: <T extends ZodType>(inner: T) => inner.optional(),
   nullable: <T extends ZodType>(inner: T) => inner.nullable(),
   wrap

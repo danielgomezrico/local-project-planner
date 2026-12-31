@@ -29,6 +29,8 @@
     "Why does a project keep old tickets when a read fails?": "docs/specs/realtime.md#a-failed-read-keeps-the-last-good-tickets-and-is-tried-again",
     "Why can other sites not use the local server?": "docs/specs/published-page.md#only-our-own-page-may-talk-to-the-local-server",
     "Where does the published page get its tickets?": "docs/specs/published-page.md#tickets-never-leave-the-computer",
+    "Where do the details of a project live?": "docs/specs/projects.md#the-details-of-a-project-live-in-its-own-repository",
+    "What counts as backlog?": "docs/specs/projects.md#progress-has-four-stages-and-blocked-work-is-planned-work",
     "Why can cards not be dragged on the board?": "docs/specs/outline.md#the-board-does-not-change-tickets"
   },
   "rules": ["CLAUDE.md", "AGENTS.md"],

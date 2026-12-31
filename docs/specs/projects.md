@@ -1,0 +1,70 @@
+# Projects
+
+A project is a folder with tickets, with a `project.yaml`, or with both. The file says what the project is and where it runs; the tickets say how far it is.
+
+## The file
+
+```yaml
+name: Banjen
+summary: Banjo tuner
+status: prod
+kind: app
+platforms:
+  android: prod
+  ios: prod
+deployments:
+  - name: Web
+    platform: web
+    url: https://banjen.app
+    host: Cloudflare Workers
+links:
+  repo: https://github.com/example/banjen
+```
+
+- `name` and `status` are required. An unknown key is an error, so that a typing mistake is seen.
+- `status`, and each platform: `idea`, `wip`, `internal`, `beta` or `prod`. `prod` means that its users can get it now.
+- `kind`: `app`, `web`, `extension`, `library`, `cli` or `service`.
+- A deployment has a `name` and a `url`; `platform`, `host`, `access` (who can open it) and `note` are optional.
+- No secrets: say where a key lives, never its value.
+
+## Decisions
+
+### The details of a project live in its own repository
+
+- **What**: `project.yaml` in the root of each project is the only source of its details. The app only reads it.
+- **Why**: The status was free text in each README, so no tool could read it, and a second copy in the app would drift.
+- **Who**: dan, and the agents that change a project.
+- **When**: 2026-12-31, accepted
+- **Where**: `packages/shared/src/project-profile.ts` (`checkProfile`), `packages/server/src/adapters/yaml-profile-source.ts` (`YamlProfileSource`), `packages/server/src/adapters/task-sources/beads-cli-task-source.ts` (`isProjectDir`)
+- **How**: One schema checks the file and refuses unknown keys. A bad file puts its error on the project and leaves the tickets visible. A worktree shows the file of its main checkout.
+- **How much**: One small file for each project. A folder with only this file is listed too, so an idea needs no tickets.
+
+### An edit of project.yaml starts no read of the tickets
+
+- **What**: The details have their own port, apart from the port of the tickets, and are read again on each sync.
+- **Why**: A `bd` read locks the database of the project and takes far longer than one small file, and the watcher ignores changes right after a `bd` read, so an edit in that time was lost.
+- **Who**: dan and the agents, who see their edit at once.
+- **When**: 2026-12-31, accepted
+- **Where**: `packages/server/src/ports/project-profile-port.ts` (`ProjectProfilePort`), `packages/server/src/services/beads-live-monitor.ts` (`BeadsLiveMonitor`)
+- **How**: `readProfile` adds the details to the cached tickets. A change of `project.yaml` skips the wait after a read and marks no project for `bd`.
+- **How much**: One small file for each project on each sync. A new folder is found within 60 s.
+
+### Progress has four stages, and blocked work is planned work
+
+- **What**: Each ticket is implemented, in progress, planned or in the backlog. Backlog is priority 4 or deferred.
+- **Why**: Ready and blocked say what can start now, not how much is left, and `bd` calls priority 4 the backlog.
+- **Who**: dan, the reader of the bars; the agents that read the report.
+- **When**: 2026-12-31, accepted
+- **Where**: `packages/shared/src/project-progress.ts` (`progressStage`, `buildProjectProgress`)
+- **How**: Milestones and epics are not counted, only their tickets. A ticket counts in its nearest milestone and in the highest epic below it. The status `not-possible` stays out. The percent is rounded down.
+- **How much**: 100% shows only when nothing is left.
+
+### The commands ask the running server first
+
+- **What**: `beads-viz projects` prints what the running server knows, and reads the folder itself only when no server answers or another folder is asked for.
+- **Why**: Two `bd` reads of one project at the same time fail on its lock.
+- **Who**: The agents that ask for the state of the projects.
+- **When**: 2026-12-31, accepted
+- **Where**: `packages/server/src/project-commands.ts` (`runProjectCommand`), `packages/server/src/adapters/running-server.ts` (`fetchRunningSnapshot`)
+- **How**: `reportProjects` makes the same report from both snapshots.
+- **How much**: The server answers at once; a folder with 18 projects takes some seconds.
