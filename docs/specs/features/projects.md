@@ -8,7 +8,7 @@ What each project is, where it runs and how far it is.
 - **What**: `project.yaml` gives the name, the status, the platforms, the deployments and the links of a project. A change shows at once. A bad file shows its error and hides no ticket.
 - **State**: ready
 - **Where**: `packages/shared/src/project-profile.ts`, `packages/server/src/ports/project-profile-port.ts`, `packages/server/src/adapters/yaml-profile-source.ts`
-- **Tests**: `packages/shared/test/project-profile.test.ts` "names the wrong part of the file", `packages/server/test/project-files.test.ts` "lists an idea that has only project.yaml, and asks bd nothing about it", `packages/server/test/project-reads.test.ts` "shows an edit of project.yaml without a read of the tickets", `packages/server/test/project-reads.test.ts` "keeps the tickets of a project whose project.yaml is wrong"
+- **Tests**: `packages/shared/test/project-profile.test.ts` "names the wrong part of the file", `packages/server/test/project-files.test.ts` "lists an idea that has only project.yaml, and asks bd nothing about it", `packages/server/test/linked-projects.test.ts` "finds a project behind a link once, and prefers its real folder", `packages/server/test/project-reads.test.ts` "shows an edit of project.yaml without a read of the tickets", `packages/server/test/project-reads.test.ts` "keeps the tickets of a project whose project.yaml is wrong"
 - **Spec**: [Projects](../projects.md#the-details-of-a-project-live-in-its-own-repository)
 
 ## Project commands for agents

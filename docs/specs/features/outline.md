@@ -8,7 +8,7 @@ One project at a time: a project list, a ticket outline, a board and the depende
 - **What**: The left list shows each project with its progress and its running, ready and blocked counts. Worktree copies fold under their main project; projects with no tickets and no `project.yaml` sit in a closed group with the reason. A project whose last read failed says that it is not up to date.
 - **State**: ready
 - **Where**: `packages/web/src/components/ProjectList.tsx`, `packages/web/src/components/ProjectHeader.tsx`, `packages/web/src/App.tsx`, `packages/web/src/styles/tokens.css`, `packages/web/src/styles/base.css`, `packages/web/src/styles/shell.css`, `packages/web/src/styles/app.css`, `packages/server/src/adapters/task-sources/beads-cli-task-source.ts`
-- **Tests**: `packages/server/test/worktree-discovery.test.ts` "names the main project of each worktree and leaves other projects alone", `packages/web/test/page.test.ts` "shows an idea that has no tickets"
+- **Tests**: `packages/server/test/worktree-discovery.test.ts` "names the main project of each worktree and leaves other projects alone", `packages/server/test/linked-projects.test.ts` "folds a linked worktree copy under its linked project", `packages/web/test/page.test.ts` "shows an idea that has no tickets"
 - **Spec**: [Project outline](../outline.md#one-project-on-screen-at-a-time)
 
 ## Ticket outline of one project

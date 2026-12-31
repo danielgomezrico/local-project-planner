@@ -109,9 +109,9 @@ export class BeadsCliTaskSource implements TaskSourcePort {
       };
     }
 
-    const paths = await findProjectPaths(absRoot, this.options.maxScanDepth ?? 3);
+    const places = await findProjectPlaces(absRoot, this.options.maxScanDepth ?? 3);
     const named = await Promise.all(
-      paths.map(async (projectPath) => ({
+      places.map(async ({ projectPath }) => ({
         projectPath,
         name: path.relative(absRoot, projectPath),
         hasTickets: await hasBeadsDir(projectPath)
@@ -132,10 +132,11 @@ export class BeadsCliTaskSource implements TaskSourcePort {
           hasTickets
         };
       });
-    const idByPath = new Map(found.map((p) => [p.path, p.id]));
+    const realPathOf = new Map(places.map((p) => [p.projectPath, p.realPath]));
+    const idByPath = new Map(found.map((p) => [realPathOf.get(p.path), p.id]));
     const projects = await Promise.all(
       found.map(async (project) => {
-        const mainPath = await mainCheckoutOf(project.path);
+        const mainPath = await mainCheckoutOf(realPathOf.get(project.path) ?? project.path);
         const worktreeOf = mainPath ? idByPath.get(mainPath) : undefined;
         return worktreeOf ? { ...project, worktreeOf } : project;
       })
@@ -323,7 +324,7 @@ async function mainCheckoutOf(projectPath: string): Promise<string | null> {
     const gitDir = pointer.match(/^gitdir:\s*(.+)$/m)?.[1];
     if (!gitDir) return null;
     const segments = path.resolve(projectPath, gitDir).split(`${path.sep}.git${path.sep}worktrees`);
-    return segments.length === 2 ? segments[0] : null;
+    return segments.length === 2 ? await realPath(segments[0]) : null;
   } catch {
     return null;
   }
@@ -335,12 +336,44 @@ function unusedId(id: string, used: ReadonlySet<string>): string {
   return candidate;
 }
 
+interface ProjectPlace {
+  projectPath: string;
+  realPath: string;
+}
+
+async function findProjectPlaces(root: string, depth: number): Promise<ProjectPlace[]> {
+  const realRoot = await realPath(root);
+  const places = await Promise.all(
+    (await findProjectPaths(root, depth)).map(async (projectPath) => ({
+      projectPath,
+      realPath: await realPath(projectPath)
+    }))
+  );
+  const isLinked = (place: ProjectPlace) =>
+    path.relative(root, place.projectPath) !== path.relative(realRoot, place.realPath);
+  const bestNameFirst = places.sort(
+    (a, b) =>
+      Number(isLinked(a)) - Number(isLinked(b)) ||
+      a.projectPath.split(path.sep).length - b.projectPath.split(path.sep).length ||
+      a.projectPath.localeCompare(b.projectPath)
+  );
+  const placeByRealPath = new Map<string, ProjectPlace>();
+  for (const place of bestNameFirst) {
+    if (!placeByRealPath.has(place.realPath)) placeByRealPath.set(place.realPath, place);
+  }
+  return [...placeByRealPath.values()];
+}
+
+function realPath(target: string): Promise<string> {
+  return fs.realpath(target).catch(() => target);
+}
+
 async function findProjectPaths(dir: string, depthLeft: number): Promise<string[]> {
   if (depthLeft === 0) return [];
   const entries = await fs.readdir(dir, { withFileTypes: true }).catch(() => []);
   const nested = await Promise.all(
     entries
-      .filter((entry) => entry.isDirectory())
+      .filter((entry) => entry.isDirectory() || entry.isSymbolicLink())
       .filter((entry) => !SKIP_DIRS.has(entry.name) && !entry.name.startsWith('.'))
       .map(async (entry) => {
         const child = path.join(dir, entry.name);

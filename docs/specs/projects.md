@@ -65,3 +65,13 @@ The guide of the file is [CALLSIGN](../CALLSIGN.md): its keys, how to pick a sta
 - **Where**: `docs/CALLSIGN.md`, `packages/server/test/project-commands.test.ts`
 - **How**: A test runs each YAML sample of the guide through `beads-viz project check`, so the guide and the schema cannot differ.
 - **How much**: One page to keep. A new key changes the schema and the guide in one commit.
+
+### A project behind a link is a project
+
+- **What**: The scan follows links. A project that is found twice is listed once, by its real folder, else by its shortest path.
+- **Why**: Part of `~/projects` lives on another drive behind links, and those projects were missing without a word.
+- **Who**: dan, and the agents that read the list.
+- **When**: 2026-12-31, accepted
+- **Where**: `packages/server/src/adapters/task-sources/beads-cli-task-source.ts` (`findProjectPlaces`)
+- **How**: Projects and worktree copies are compared by real path. A loop ends at the depth of the scan; a broken link is skipped.
+- **How much**: One more path lookup for each project. A drive that is not mounted takes its projects off the list until it is back.
