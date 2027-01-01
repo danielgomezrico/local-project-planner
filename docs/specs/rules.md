@@ -56,10 +56,10 @@ How this repository keeps itself safe to change: one Makefile, a ledger of rules
 
 ### The time of the unit tests is their own time
 
-- **What**: The limit of 15 s counts the main thread of Vitest and its busiest worker: what they compute, and what the tests wait for. The time on the clock is only printed.
-- **Why**: On 2027-01-01 the clock said 31.4 s on a busy Mac, for a suite that takes 3 s of its own, and that stopped a deploy.
+- **What**: All unit tests have 15 s: the main thread of Vitest and its busiest worker. Each test file has 4 s. What they compute counts, and what they wait for while the tests run. The time on the clock is only printed. Vitest itself stops a unit test only when it hangs, after 30 s.
+- **Why**: On 2027-01-01 the clock said 31.4 s on a busy Mac, for a suite that takes 3 s of its own, and that stopped a deploy. In a slower run the 5 s of Vitest stopped five healthy tests that start `git`.
 - **Who**: dan
 - **When**: 2027-01-01, accepted
-- **Where**: `tools/ai/check_unit_time.py` (`own_seconds`), `tools/ai/own_time_of_file.mjs`, `tools/ai/own_time_of_main.mjs`, `vitest.config.mjs`
-- **How**: With `OWN_TIMES` set, each test file writes the processor time and the idle time of its worker. Without it the tests run as always.
-- **How much**: Each test still has the 5 s of Vitest on the clock, so a Mac that is about 16 times slower turns tests red. A test that blocks on another program is not counted; no unit test does.
+- **Where**: `tools/ai/check_unit_time.py` (`rows_of`, `measure_alone`), `tools/ai/own_time_of_file.mjs`, `tools/ai/own_time_of_main.mjs`, `vitest.config.mjs`
+- **How**: With `OWN_TIMES` set, each test file writes the processor time and the idle time of its worker. A file over its limit runs up to two times alone and the smallest time counts: a wait for another program grows on a busy Mac, and a slow file is slow each time.
+- **How much**: 4 s for a file is less than the 5 s that one test had. Without the check, a slow test is stopped only after 30 s. Waiting while a test file loads is not counted, only its processor time.

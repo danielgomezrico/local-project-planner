@@ -568,13 +568,13 @@ Tests fail when behavior breaks. Changed code is checked by breaking it on purpo
 
 Unit tests give an answer in seconds. The runner is the fastest living one of the stack: warm workers, incremental compile, all cores, failed tests first, only the affected tests on request.
 
-- **fast-unit-test-budget** (checked by a tool): Keep make test_unit under 15 s of its own time: the main thread and the busiest worker, computing or waiting. Why: Agents run it after every edit. The clock also counts the other programs of a busy Mac: 31 s for a suite that takes 3 s of its own.
+- **fast-unit-test-budget** (checked by a tool): Keep make test_unit under 15 s of its own time, and each test file under 4 s: computing, or waiting while its tests run. Why: Agents run it after every edit. The clock also counts the other programs of a busy Mac: 31 s for a suite that takes 3 s of its own.
 
   Wrong, `packages/shared/test/probe_slow.test.ts`:
 
   ```ts
   import { it } from "vitest";
-  for (const n of [1, 2, 3, 4]) it(`waits ${n}`, () => new Promise((done) => setTimeout(done, 4200)), 60_000);
+  it("waits", () => new Promise((done) => setTimeout(done, 4500)));
   ```
 
   Right, `packages/shared/test/probe_slow.test.ts`:

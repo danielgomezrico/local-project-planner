@@ -19,7 +19,7 @@ const suite = (name, include, exclude = [], env = {}) => ({
     include,
     exclude: [...NEVER, ...exclude],
     env,
-    testTimeout: env.E2E_MODE ? 60_000 : 5_000
+    ...(env.E2E_MODE ? { testTimeout: 60_000 } : { testTimeout: 30_000, hookTimeout: 30_000 })
   }
 });
 
