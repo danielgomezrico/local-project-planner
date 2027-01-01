@@ -14,5 +14,5 @@
   {"name": "tests", "files": ["packages/*/test/*"], "may_use": ["*"]},
   {"name": "scripts", "files": ["scripts/*"], "may_use": ["scripts"]},
   {"name": "checks", "files": ["tools/ai/*"], "may_use": ["checks"]},
-  {"name": "config", "files": ["vitest.config.mjs", "stryker.config.mjs"], "may_use": []}
+  {"name": "config", "files": ["vitest.config.mjs", "packages/*/vitest.mutation.config.mjs"], "may_use": []}
 ]

@@ -276,7 +276,7 @@
         "name": "@biomejs/biome",
         "version": "2.6.12",
         "latest": "npm view @biomejs/biome version",
-        "installed": "pnpm exec biome --version"
+        "installed": "node -p \"require('./node_modules/@biomejs/biome/package.json').version\""
       },
       "sources": [
         {
@@ -323,7 +323,7 @@
         "name": "@biomejs/biome",
         "version": "2.6.12",
         "latest": "npm view @biomejs/biome version",
-        "installed": "pnpm exec biome --version"
+        "installed": "node -p \"require('./node_modules/@biomejs/biome/package.json').version\""
       },
       "sources": [
         {
@@ -834,7 +834,7 @@
         "name": "vitest",
         "version": "3.2.7",
         "latest": "npm view vitest version",
-        "installed": "pnpm exec vitest --version"
+        "installed": "node -p \"require('./node_modules/vitest/package.json').version\""
       },
       "sources": [
         {
@@ -980,7 +980,7 @@
         "name": "vitest",
         "version": "3.2.7",
         "latest": "npm view vitest version",
-        "installed": "pnpm exec vitest --version"
+        "installed": "node -p \"require('./node_modules/vitest/package.json').version\""
       },
       "sources": [
         {
@@ -1135,7 +1135,7 @@
         "name": "vitest",
         "version": "3.2.7",
         "latest": "npm view vitest version",
-        "installed": "pnpm exec vitest --version"
+        "installed": "node -p \"require('./node_modules/vitest/package.json').version\""
       },
       "sources": [
         {
@@ -1584,6 +1584,55 @@
           "read": "2026-12-31"
         }
       ]
+    },
+    {
+      "id": "mutants-die",
+      "requirement": "tests-catch-regressions",
+      "kind": "check",
+      "statement": "Write the test that turns red when the line that you changed in packages/shared/src is broken on purpose.",
+      "why": "The first run here found 544 changes in the rules that no test saw, while every test was green.",
+      "command": "node tools/ai/check_mutants.mjs",
+      "finding": "^\\S+:\\d+: no test fails with: ",
+      "ok_codes": [
+        0,
+        1
+      ],
+      "uses": [
+        "tools/ai/check_mutants.mjs",
+        "tools/ai/source.mjs",
+        "packages/shared/stryker.config.json",
+        "packages/shared/vitest.mutation.config.mjs"
+      ],
+      "tool": {
+        "name": "@stryker-mutator/core",
+        "version": "10.3.0",
+        "latest": "npm view @stryker-mutator/core version",
+        "installed": "node -p \"require('./packages/shared/node_modules/@stryker-mutator/core/package.json').version\""
+      },
+      "limit": 0,
+      "probe": {
+        "bad": {
+          "packages/shared/src/project-profile.ts": {
+            "append": "\nexport const later = (a: number, b: number): number => a - b;\n"
+          }
+        },
+        "good": {
+          "packages/shared/src/project-profile.ts": {
+            "append": "\nexport const NOTHING = undefined;\n"
+          }
+        }
+      },
+      "sources": [
+        {
+          "from": "https://github.com/stryker-mutator/stryker-js/blob/master/docs/vitest-runner.md",
+          "read": "2026-12-31"
+        },
+        {
+          "from": "trial: Stryker on packages/shared, 1446 changes, 845 seen by a test",
+          "read": "2026-12-31"
+        }
+      ],
+      "reviewed": "2026-12-31"
     }
   ],
   "exempt": {

@@ -118,6 +118,9 @@ test_e2e: ## run the scenarios without a server; ONLY="<file or name>" for some
 test_e2e_real: ## run the same scenarios with a real server, and bd on a temporary project; ONLY="<file or name>" for some
 	@$(TESTS) real
 
+test_mutation: ## break each rule of packages/shared on purpose, and count what no test sees
+	@cd packages/shared && node_modules/.bin/stryker run --logLevel warn
+
 check_change: ## check this change, its commits and its tasks against the specs
 	@$(SPECS) gate
 

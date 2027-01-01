@@ -21,6 +21,8 @@
     "zod": "3.25.76"
   },
   "devDependencies": {
+    "@stryker-mutator/core": "10.3.0",
+    "@stryker-mutator/vitest-runner": "10.3.0",
     "typescript": "5.9.3",
     "vitest": "3.2.7"
   }

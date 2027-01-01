@@ -46,7 +46,8 @@
     "When does make install need a password?": "docs/specs/local-domain.md#the-address-asks-for-a-password-only-when-it-is-missing",
     "What happens when a deploy is broken?": "docs/specs/published-page.md#a-red-page-goes-back-by-itself",
     "How do search engines find the page?": "docs/specs/published-page.md#search-engines-hear-of-each-new-page",
-    "Which files does a check read?": "docs/specs/rules.md#a-check-reads-every-file-that-its-rule-speaks-of"
+    "Which files does a check read?": "docs/specs/rules.md#a-check-reads-every-file-that-its-rule-speaks-of",
+    "Why does make check break changed rules on purpose?": "docs/specs/rules.md#changed-rules-are-broken-on-purpose"
   },
   "rules": [
     "CLAUDE.md",

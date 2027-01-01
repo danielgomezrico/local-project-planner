@@ -43,3 +43,13 @@ How this repository keeps itself safe to change: one Makefile, a ledger of rules
 - **Where**: `tools/ai/source.mjs` (`listFiles`, `importsOf`, `commentsOf`), `tools/ai/check_layers.mjs`, `tools/ai/check_tests.mjs`, `tools/ai/repo_files.py` (`listed`)
 - **How**: TypeScript is already a package of the repository, so its parser costs nothing new. What is not TypeScript is read as text.
 - **How much**: A property must name a rule of each file, but the check does not know if it is a good one; the rule about mutants looks at that.
+
+### Changed rules are broken on purpose
+
+- **What**: `make check` breaks each changed line of the rules in `packages/shared/src` with Stryker, and is red when all tests stay green. `make test_mutation` does it with all lines.
+- **Why**: A green test says nothing about a rule that it does not look at. The first run found 544 such changes.
+- **Who**: dan
+- **When**: 2026-12-31, accepted
+- **Where**: `tools/ai/check_mutants.mjs` (`changedLines`, `survivors`), `packages/shared/stryker.config.json`, `packages/shared/vitest.mutation.config.mjs`
+- **How**: Stryker runs inside the package, because its copy of the repository has no packages of a workspace. Its plugin is named by path, because pnpm hides it from Stryker.
+- **How much**: Only changed lines, so old gaps stay until somebody touches them or closes their ticket. Adapters and screens stay out.

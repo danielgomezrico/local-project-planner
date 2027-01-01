@@ -568,6 +568,8 @@ Tests fail when behavior breaks. Changed code is checked by breaking it on purpo
   it('x', () => {});
   ```
 
+- **mutants-die** (checked by a tool): Write the test that turns red when the line that you changed in packages/shared/src is broken on purpose. Why: The first run here found 544 changes in the rules that no test saw, while every test was green.
+
 ## fast-unit-tests
 
 Unit tests give an answer in seconds. The runner is the fastest living one of the stack: warm workers, incremental compile, all cores, failed tests first, only the affected tests on request.
