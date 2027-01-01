@@ -12,7 +12,8 @@
       "*.mjs",
       "!**/dist",
       "!**/node_modules",
-      "!**/.worktrees"
+      "!**/.worktrees",
+      "!**/.claude/worktree"
     ]
   },
   "formatter": {
