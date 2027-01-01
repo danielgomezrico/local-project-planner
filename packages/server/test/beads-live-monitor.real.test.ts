@@ -16,6 +16,27 @@ afterEach(async () => {
   }
 });
 
+function subject(root: string, runner: NodeProcessRunner, env: NodeJS.ProcessEnv) {
+  const observedEvents: RealtimeTransitionEvent[] = [];
+  let latestSnapshot: WorkspaceSnapshot | null = null;
+  const monitor = new BeadsLiveMonitor({
+    folders: [root],
+    taskSource: new BeadsCliTaskSource(runner, { env }),
+    profileSource: new YamlProfileSource(),
+    lastCommitSource: { readAll: async () => new Map() },
+    fileWatcher: new ChokidarFileWatcher(),
+    agentAdapters: [],
+    debounceMs: 80,
+    pollActiveMs: 1000,
+    pollIdleMs: 5000,
+    onUpdate: (snapshot, events) => {
+      latestSnapshot = snapshot;
+      observedEvents.push(...events);
+    }
+  });
+  return { monitor, observedEvents, latest: (): WorkspaceSnapshot | null => latestSnapshot };
+}
+
 describe('BeadsLiveMonitor multi-project real-time integration', () => {
   it('discovers multiple bd projects, builds hierarchy + hints, and emits live transitions', async () => {
     const root = await fs.mkdtemp(path.join(os.tmpdir(), 'beads-viz-ws-'));
@@ -29,8 +50,6 @@ describe('BeadsLiveMonitor multi-project real-time integration', () => {
 
     const runner = new NodeProcessRunner();
     const env = { ...process.env, HOME: tempHome };
-
-    // Init two separate bd projects
     await runner.streamLines('bd', ['init', '--quiet', '--prefix', 'alpha'], {
       cwd: alphaDir,
       env,
@@ -87,24 +106,7 @@ describe('BeadsLiveMonitor multi-project real-time integration', () => {
       { cwd: betaDir, env }
     );
 
-    const observedEvents: RealtimeTransitionEvent[] = [];
-    let latestSnapshot: WorkspaceSnapshot | null = null;
-
-    const monitor = new BeadsLiveMonitor({
-      folders: [root],
-      taskSource: new BeadsCliTaskSource(runner, { env }),
-      profileSource: new YamlProfileSource(),
-      lastCommitSource: { readAll: async () => new Map() },
-      fileWatcher: new ChokidarFileWatcher(),
-      agentAdapters: [],
-      debounceMs: 80,
-      pollActiveMs: 1000,
-      pollIdleMs: 5000,
-      onUpdate: (snap, events) => {
-        latestSnapshot = snap;
-        observedEvents.push(...events);
-      }
-    });
+    const { monitor, observedEvents, latest } = subject(root, runner, env);
 
     try {
       const initial = await monitor.start();
@@ -116,8 +118,6 @@ describe('BeadsLiveMonitor multi-project real-time integration', () => {
       const t2Initial = initial.items.find((i) => i.id === t2Id);
       expect(t1Initial?.hints.isReadyFrontier).toBe(true);
       expect(t2Initial?.statusCategory).toBe('blocked');
-
-      // Agent starts task t1
       await runner.exec(
         'bd',
         ['update', t1Id, '--status', 'in_progress', '--assignee', 'agy-agent'],
@@ -126,8 +126,6 @@ describe('BeadsLiveMonitor multi-project real-time integration', () => {
       await monitor.syncNow(false);
 
       expect(observedEvents.some((e) => e.kind === 'task.started' && e.itemId === t1Id)).toBe(true);
-
-      // Agent finishes task t1 -> unblocks t2
       const closeRes = await runner.exec('bd', ['close', t1Id, '--force'], { cwd: alphaDir, env });
       expect(closeRes.exitCode, closeRes.stderr).toBe(0);
       await monitor.syncNow(false);
@@ -138,9 +136,9 @@ describe('BeadsLiveMonitor multi-project real-time integration', () => {
       expect(observedEvents.some((e) => e.kind === 'task.unblocked' && e.itemId === t2Id)).toBe(
         true
       );
-      expect(
-        latestSnapshot?.edges.some((e) => e.sourceUid.endsWith(`:${t1Id}`) && e.justUnblocked)
-      ).toBe(true);
+      expect(latest()?.edges.some((e) => e.sourceUid.endsWith(`:${t1Id}`) && e.justUnblocked)).toBe(
+        true
+      );
     } finally {
       await monitor.stop();
     }

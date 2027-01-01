@@ -191,7 +191,9 @@ describe('the address', () => {
     expect(readFileSync(machine.at('etc/hosts'), 'utf8')).toBe(
       '10.0.0.9 nas\n127.0.0.1 tasks.local\n::1 tasks.local\n'
     );
-    expect(readFileSync(machine.at('etc/pf.conf'), 'utf8').match(/^anchor "beads/gm)).toHaveLength(1);
+    expect(readFileSync(machine.at('etc/pf.conf'), 'utf8').match(/^anchor "beads/gm)).toHaveLength(
+      1
+    );
 
     expect(machine.address('remove').status).toBe(0);
     expect(readFileSync(machine.at('etc/hosts'), 'utf8')).toBe('10.0.0.9 nas\n');

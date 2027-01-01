@@ -44,4 +44,6 @@ updateNode();
 updatePython();
 updatePackages();
 updateActions();
-console.log('Every version is the newest one. make setup check says if they work; commit them alone.');
+console.log(
+  'Every version is the newest one. make setup check says if they work; commit them alone.'
+);

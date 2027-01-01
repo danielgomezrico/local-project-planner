@@ -1,27 +1,47 @@
 #!/usr/bin/env python3
+import re
 import sys
 from pathlib import Path
 
-mode = sys.argv[1] if len(sys.argv) > 1 else "--all"
-findings: list[str] = []
+from repo_files import finish, line_of, listed
 
-makefile = Path("Makefile").read_text(encoding="utf-8") if Path("Makefile").is_file() else ""
-ci = Path(".github/workflows/ci.yml").read_text(encoding="utf-8") if Path(".github/workflows/ci.yml").is_file() else ""
-hook = Path(".githooks/pre-push").read_text(encoding="utf-8") if Path(".githooks/pre-push").is_file() else ""
+PROCESSES = ("setup", "build", "run", "install", "uninstall", "test", "clean", "deploy", "deps_update")
+STEPS = re.compile(
+    r"^\s*(?:\$ )?(?:[A-Z_]+=\S+ )*(?:pnpm|npm|npx|yarn|vitest|vite|tsc|biome|bash scripts/|sh scripts/|node (?:scripts|packages|tools)/|python3? tools/|gh |launchctl|git push)\b.*$",
+    re.M,
+)
+QUESTIONS = re.compile(r"^\s*(?:read\s+(?:-\w+\s+)*-p\b|read\s+-rp\b|select\s+\w+\s+in\b).*$|\breadline\.createInterface\b.*$", re.M)
+BLOCK = re.compile(r"^```(?:bash|sh|shell|console)?\n(.*?)^```", re.M | re.S)
 
-if mode in ("--all", "--processes"):
-    for target in ("setup:", "build:", "run:", "install:", "test:", "clean:"):
-        if target not in makefile:
-            findings.append(f"Makefile:1: missing required automated process target '{target[:-1]}'")
 
-if mode in ("--all", "--fast-feedback"):
-    if "check_quick:" not in makefile:
-        findings.append("Makefile:1: missing check_quick target")
-    if "make check" not in ci:
-        findings.append(".github/workflows/ci.yml:1: CI must run 'make check'")
-    if "make check" not in hook:
-        findings.append(".githooks/pre-push:1: pre-push hook must run 'make check'")
+def process_problems(makefile: str) -> list[str]:
+    found = [f"Makefile:1: make {name} is missing" for name in PROCESSES if not re.search(rf"^{name}:", makefile, re.M)]
+    for path in listed("*.md", skip=("docs/ai/*", "tools/ai/*", ".claude/skills/*")):
+        text = path.read_text("utf-8")
+        for block in BLOCK.finditer(text):
+            for step in STEPS.finditer(block[1]):
+                found.append(f"{path}:{line_of(text, block.start(1) + step.start())}: {step[0].strip()}: a document names the make command")
+    for path in listed("scripts/*", ".githooks/*", "Makefile"):
+        text = path.read_text("utf-8")
+        for question in QUESTIONS.finditer(text):
+            found.append(f"{path}:{line_of(text, question.start())}: {question[0].strip()}: a process never asks")
+    return found
 
-for f in findings:
-    print(f)
-raise SystemExit(1 if findings else 0)
+
+def feedback_problems(makefile: str) -> list[str]:
+    hooks = {".githooks/pre-commit": "make check_quick", ".githooks/pre-push": "make check", ".githooks/commit-msg": "make lint_commit"}
+    found = [] if re.search(r"^check_quick:", makefile, re.M) else ["Makefile:1: make check_quick is missing"]
+    for name, command in {**hooks, ".github/workflows/ci.yml": "make check", ".claude/settings.json": "quick_hook.py"}.items():
+        path = Path(name)
+        text = path.read_text("utf-8") if path.is_file() else ""
+        if not re.search(rf"{re.escape(command)}(?![\w-])", text):
+            found.append(f"{name}:1: it must run {command}")
+    return found
+
+
+def main() -> None:
+    makefile = Path("Makefile").read_text("utf-8")
+    finish(feedback_problems(makefile) if "--fast-feedback" in sys.argv else process_problems(makefile))
+
+
+main()

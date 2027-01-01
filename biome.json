@@ -7,6 +7,9 @@
       "packages/*/test/**/*.ts",
       "packages/*/test/**/*.tsx",
       "packages/web/vite.config.ts",
+      "scripts/**/*.mjs",
+      "tools/ai/*.mjs",
+      "*.mjs",
       "!**/dist",
       "!**/node_modules",
       "!**/.worktrees"

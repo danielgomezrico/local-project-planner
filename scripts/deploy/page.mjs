@@ -1,5 +1,13 @@
 import { execFileSync } from 'node:child_process';
-import { cpSync, existsSync, globSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import {
+  cpSync,
+  existsSync,
+  globSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 
@@ -24,7 +32,10 @@ function fail(message) {
 }
 
 function ask(command, ...args) {
-  return execFileSync(command, args, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'inherit'] }).trim();
+  return execFileSync(command, args, {
+    encoding: 'utf8',
+    stdio: ['ignore', 'pipe', 'inherit']
+  }).trim();
 }
 
 function works(command, ...args) {
@@ -105,7 +116,8 @@ async function goBack({ commit, version }) {
   clear();
   inSite('checkout', commit, '--', '.');
   push(`back to ${version}`);
-  if (!(await isLive())) fail(`${URL_OF_PAGE} does not show ${version} yet. See make deploy_status`);
+  if (!(await isLive()))
+    fail(`${URL_OF_PAGE} does not show ${version} yet. See make deploy_status`);
 }
 
 function checkTree() {
@@ -117,13 +129,15 @@ function checkTree() {
 function checkBuild() {
   if (!existsSync(path.join(BUILD, 'index.html'))) fail(`${BUILD} has no page`);
   const text = (name) => readFileSync(path.join(BUILD, name), 'utf8');
-  if (!text('index.html').includes('Content-Security-Policy')) fail('the page has no content policy');
+  if (!text('index.html').includes('Content-Security-Policy'))
+    fail('the page has no content policy');
   const leaks = filesOf(BUILD).filter((name) => PRIVATE.test(text(name)));
   if (leaks.length) fail(`these files hold private data: ${leaks.join(', ')}`);
 }
 
 function checkPlace() {
-  if (REMOTE.startsWith('https:') && !works('gh', 'repo', 'view', REPO)) fail(`${REPO} does not exist`);
+  if (REMOTE.startsWith('https:') && !works('gh', 'repo', 'view', REPO))
+    fail(`${REPO} does not exist`);
 }
 
 async function release() {

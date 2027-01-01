@@ -40,32 +40,59 @@ class FakeRunner implements ProcessRunnerPort {
   }
 }
 
-describe('AgentSession adapters', () => {
-  it('parses stream-json lines and attributes bead IDs for AGY turns', async () => {
-    const runner = new FakeRunner([
-      JSON.stringify({
-        session_id: 'conv-123',
-        type: 'tool_use',
-        name: 'run_command',
-        input: { cmd: 'bd update alpha-a1 --status in_progress' }
-      }),
-      JSON.stringify({ session_id: 'conv-123', delta: 'Updated alpha-a1 and unblocked alpha-a2.' })
-    ]);
-    const adapter = new AgySessionAdapter(runner, { agyBin: 'agy' });
+type Turn = Parameters<AgySessionAdapter['runTurn']>[0];
 
-    const chunks: ChatStreamChunk[] = [];
-    const mentions: Array<{ beadId: string; action: string }> = [];
-
-    const result = await adapter.runTurn({
+function subject(
+  provider: 'agy' | 'claude',
+  {
+    lines = [],
+    isInstalled = true,
+    projectsRootDir
+  }: {
+    lines?: unknown[];
+    isInstalled?: boolean;
+    projectsRootDir?: string;
+  } = {}
+) {
+  const runner = new FakeRunner(
+    lines.map((line) => JSON.stringify(line)),
+    isInstalled
+  );
+  const adapter =
+    provider === 'agy'
+      ? new AgySessionAdapter(runner, { agyBin: 'agy' })
+      : new ClaudeSessionAdapter(runner, { claudeBin: 'claude', projectsRootDir });
+  const chunks: ChatStreamChunk[] = [];
+  const mentions: Array<{ beadId: string; action: string }> = [];
+  const run = (turn: Partial<Turn>) =>
+    adapter.runTurn({
       turnId: 't-1',
-      sessionId: 'conv-000',
       prompt: 'Start alpha-a1',
       cwd: '/tmp/alpha',
       addDirs: ['/tmp/alpha'],
       mode: 'execute',
-      onChunk: (c) => chunks.push(c),
-      onBeadMention: (beadId, action) => mentions.push({ beadId, action })
+      onChunk: (chunk) => chunks.push(chunk),
+      onBeadMention: (beadId, action) => mentions.push({ beadId, action }),
+      ...turn
     });
+  return { adapter, runner, chunks, mentions, run };
+}
+
+describe('AgentSession adapters', () => {
+  it('parses stream-json lines and attributes bead IDs for AGY turns', async () => {
+    const { run, runner, chunks, mentions } = subject('agy', {
+      lines: [
+        {
+          session_id: 'conv-123',
+          type: 'tool_use',
+          name: 'run_command',
+          input: { cmd: 'bd update alpha-a1 --status in_progress' }
+        },
+        { session_id: 'conv-123', delta: 'Updated alpha-a1 and unblocked alpha-a2.' }
+      ]
+    });
+
+    const result = await run({ sessionId: 'conv-000' });
 
     expect(result.sessionId).toBe('conv-123');
     expect(runner.lastCommand).toBe('agy');
@@ -78,18 +105,9 @@ describe('AgentSession adapters', () => {
   });
 
   it('reports helpful error chunk when claude binary is missing', async () => {
-    const runner = new FakeRunner([], false);
-    const adapter = new ClaudeSessionAdapter(runner, { claudeBin: 'claude' });
-    const chunks: ChatStreamChunk[] = [];
+    const { run, chunks } = subject('claude', { isInstalled: false });
 
-    await adapter.runTurn({
-      turnId: 't-2',
-      prompt: 'Plan tasks',
-      cwd: '/tmp/alpha',
-      addDirs: ['/tmp/alpha'],
-      mode: 'preview',
-      onChunk: (c) => chunks.push(c)
-    });
+    await run({ mode: 'preview' });
 
     expect(chunks).toHaveLength(1);
     expect(chunks[0].kind).toBe('error');
@@ -124,7 +142,7 @@ describe('AgentSession adapters', () => {
     await Promise.all(
       Array.from({ length: 40 }, (_, n) => writeSession(`old-${n}`, 100 + n, ['{}']))
     );
-    const adapter = new ClaudeSessionAdapter(new FakeRunner([]), { projectsRootDir: root });
+    const { adapter } = subject('claude', { projectsRootDir: root });
 
     const sessions = await adapter.listSessions(['/tmp/alpha', '/tmp/no-sessions']);
 

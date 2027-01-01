@@ -2,16 +2,16 @@
 import sys
 from pathlib import Path
 
+from repo_files import listed
+
 MAX_LINES = 550
 
 
 def main() -> int:
-    targets = [Path(p) for p in sys.argv[1:]] if len(sys.argv) > 1 else sorted(
-        list(Path(".").glob("packages/*/src/**/*.ts")) + list(Path(".").glob("packages/*/src/**/*.tsx"))
-    )
+    targets = [Path(p) for p in sys.argv[1:]] if len(sys.argv) > 1 else listed("packages/*.ts", "packages/*.tsx", "packages/*.css", "*.mjs", "scripts/*.sh", "tools/ai/check_*.py")
     findings: list[str] = []
     for path in targets:
-        if not path.is_file() or path.suffix not in (".ts", ".tsx"):
+        if not path.is_file():
             continue
         lines = path.read_text(encoding="utf-8").splitlines()
         if len(lines) > MAX_LINES:

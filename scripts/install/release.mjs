@@ -76,7 +76,11 @@ function writeShim(file) {
 
 process.on('exit', () => rmSync(next, { recursive: true, force: true }));
 mkdirSync(next, { recursive: true });
-copyParts(repo, next, ['packages/server/package.json', 'packages/server/dist', 'packages/web/dist']);
+copyParts(repo, next, [
+  'packages/server/package.json',
+  'packages/server/dist',
+  'packages/web/dist'
+]);
 copyPackages(path.join(repo, 'packages/server'), path.join(next, 'node_modules'));
 
 const trial = spawnSync(process.execPath, [path.join(next, CLI), 'project', 'check', repo], {

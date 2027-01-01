@@ -6,7 +6,13 @@ const REAL = ['packages/*/test/**/*.real.test.ts'];
 const NEVER = [...configDefaults.exclude, '.worktrees/**'];
 
 const suite = (name, include, exclude = [], env = {}) => ({
-  test: { name, include, exclude: [...NEVER, ...exclude], env, testTimeout: env.E2E_MODE ? 60_000 : 5_000 }
+  test: {
+    name,
+    include,
+    exclude: [...NEVER, ...exclude],
+    env,
+    testTimeout: env.E2E_MODE ? 60_000 : 5_000
+  }
 });
 
 export default defineConfig({

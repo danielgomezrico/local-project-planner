@@ -11,7 +11,7 @@ Beads Visualizer is a three-package TypeScript monorepo (`shared`, `server`, `we
 - **Who:** dan
 - **When:** 2026-12-30, accepted
 - **Where:** `packages/shared/src/adapters/schema-validator.ts` (`v`), `packages/server/src/adapters/process-runner.ts` (`NodeProcessRunner`), `packages/web/src/adapters/icon-adapter.tsx` (`StateIcon`), `packages/web/src/adapters/realtime-client-adapter.ts` (`BrowserRealtimeClient`)
-- **How:** Automated boundary checks in `packages/shared/test/adapter-boundaries.test.ts` and `tools/ai/rules.json` reject any direct import outside `*/adapters/*`.
+- **How:** `tools/ai/check_wrappers.mjs` reads every import of every file and refuses each library outside `*/adapters/*`, also one that nobody put in a list. Only React is free.
 - **How much:** Zero runtime overhead; adds one small adapter file per external dependency.
 
 ### Layered dependency direction and shared abstractions

@@ -33,3 +33,13 @@ How this repository keeps itself safe to change: one Makefile, a ledger of rules
 - **Where**: `Makefile`, `scripts/setup/setup.sh`, `scripts/deps/update.mjs` (`updateNode`, `updateActions`), `tools/ai/check_versions.py` (`toolchain_problems`)
 - **How**: `make setup` installs all of it. pnpm stops when the packages are not those of the lock file (`verifyDepsBeforeRun`). Only `make deps_update` moves a version.
 - **How much**: A new worktree needs `make setup` once. After a new Node, macOS asks again for the access to the drive. The runner-up was `devEngines` of pnpm.
+
+### A check reads every file that its rule speaks of
+
+- **What**: The checks for layers, wrappers, injection, comments and tests read the syntax tree of TypeScript, for each file that git knows. No check has a list of files to skip, and none looks at one file by name.
+- **Why**: Five checks read one fixed file, three files were skipped by name, and the check of the layers did not see an import over several lines. They were green while eight objects were made by hand and five files of rules had no property.
+- **Who**: dan
+- **When**: 2026-12-31, accepted
+- **Where**: `tools/ai/source.mjs` (`listFiles`, `importsOf`, `commentsOf`), `tools/ai/check_layers.mjs`, `tools/ai/check_tests.mjs`, `tools/ai/repo_files.py` (`listed`)
+- **How**: TypeScript is already a package of the repository, so its parser costs nothing new. What is not TypeScript is read as text.
+- **How much**: A property must name a rule of each file, but the check does not know if it is a good one; the rule about mutants looks at that.

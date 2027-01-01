@@ -31,14 +31,12 @@ def main() -> int:
     if registry.get("vault") != vault_name:
         findings.append(f"config/variables.json:1: vault '{registry.get('vault')}' does not match config/vault.txt '{vault_name}'")
 
-    # Check for real .env or .env.* files in repo (not .env-* metadata)
     for item in Path(".").rglob("*"):
         if any(part in SKIP_DIRS for part in item.parts):
             continue
         if item.is_file() and (item.name == ".env" or item.name.startswith(".env.")):
             findings.append(f"{item.as_posix()}:1: committed or local env file forbidden (use config/variables.env.ref)")
 
-    # Check op:// vault references in ref file & registry
     for check_file in [ref_path, vars_path]:
         if not check_file.is_file():
             continue
@@ -50,7 +48,6 @@ def main() -> int:
                         f"{check_file.as_posix()}:{lineno}: op:// reference must target '{vault_name}', got '{found_vault}'"
                     )
 
-    # Check all process.env.<NAME> reads are declared
     for src in sorted(
         list(Path(".").glob("packages/*/src/**/*.ts")) + list(Path(".").glob("packages/*/src/**/*.tsx"))
     ):
@@ -60,9 +57,9 @@ def main() -> int:
                 if var not in declared and var not in OS_BUILTINS:
                     findings.append(f"{src.as_posix()}:{lineno}: undeclared environment variable '{var}' (add to config/variables.json)")
 
-    # Ensure op CLI is only invoked inside scripts/secrets-run.sh
     for script in sorted(
-        list(Path(".").glob("scripts/*"))
+        list(Path(".").glob("scripts/**/*"))
+        + [Path("Makefile")]
         + list(Path(".").glob("packages/*/src/**/*.ts"))
         + list(Path(".").glob("packages/*/src/**/*.tsx"))
     ):

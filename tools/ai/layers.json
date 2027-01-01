@@ -1,68 +1,18 @@
 [
-  {
-    "name": "logger",
-    "files": ["packages/shared/src/logger/*"],
-    "may_use": [],
-    "seen_by_all": true
-  },
-  {
-    "name": "monitoring",
-    "files": ["packages/shared/src/monitoring/*"],
-    "may_use": ["logger"]
-  },
-  {
-    "name": "di",
-    "files": ["packages/shared/src/di/*"],
-    "may_use": ["logger"]
-  },
-  {
-    "name": "shared-adapters",
-    "files": ["packages/shared/src/adapters/*"],
-    "may_use": ["logger"]
-  },
-  {
-    "name": "domain",
-    "files": ["packages/shared/src/*"],
-    "may_use": ["domain", "logger", "monitoring", "di", "shared-adapters"]
-  },
-  {
-    "name": "server-ports",
-    "files": ["packages/server/src/ports/*"],
-    "may_use": ["domain"]
-  },
-  {
-    "name": "server-adapters",
-    "files": ["packages/server/src/adapters/*"],
-    "may_use": ["domain", "server-ports", "server-adapters", "logger", "monitoring"]
-  },
-  {
-    "name": "server-services",
-    "files": ["packages/server/src/services/*"],
-    "may_use": ["domain", "server-ports", "server-adapters", "logger", "monitoring"]
-  },
-  {
-    "name": "server-wiring",
-    "files": ["packages/server/src/*"],
-    "may_use": ["*"]
-  },
-  {
-    "name": "web-adapters",
-    "files": ["packages/web/src/adapters/*"],
-    "may_use": ["domain", "web-adapters", "logger", "monitoring"]
-  },
-  {
-    "name": "web-components",
-    "files": ["packages/web/src/components/*"],
-    "may_use": ["domain", "web-adapters", "logger", "monitoring"]
-  },
-  {
-    "name": "web-wiring",
-    "files": ["packages/web/src/*", "packages/web/src/wiring/*", "packages/web/vite.config.ts"],
-    "may_use": ["*"]
-  },
-  {
-    "name": "tests",
-    "files": ["packages/*/test/*"],
-    "may_use": ["*"]
-  }
+  {"name": "logger", "files": ["packages/shared/src/logger/*"], "may_use": [], "seen_by_all": true},
+  {"name": "monitoring", "files": ["packages/shared/src/monitoring/*"], "may_use": ["logger"]},
+  {"name": "di", "files": ["packages/shared/src/di/*"], "may_use": ["logger"]},
+  {"name": "shared-adapters", "files": ["packages/shared/src/adapters/*"], "may_use": ["logger"]},
+  {"name": "domain", "files": ["packages/shared/src/*"], "may_use": ["domain", "logger", "monitoring", "di", "shared-adapters"]},
+  {"name": "server-ports", "files": ["packages/server/src/ports/*"], "may_use": ["domain"]},
+  {"name": "server-adapters", "files": ["packages/server/src/adapters/*"], "may_use": ["domain", "server-ports", "server-adapters", "logger", "monitoring"]},
+  {"name": "server-services", "files": ["packages/server/src/services/*"], "may_use": ["domain", "server-ports", "server-adapters", "logger", "monitoring"]},
+  {"name": "server-wiring", "files": ["packages/server/src/*"], "may_use": ["*"]},
+  {"name": "web-adapters", "files": ["packages/web/src/adapters/*"], "may_use": ["domain", "web-adapters", "logger", "monitoring"]},
+  {"name": "web-components", "files": ["packages/web/src/components/*"], "may_use": ["domain", "web-adapters", "logger", "monitoring"]},
+  {"name": "web-wiring", "files": ["packages/web/src/*", "packages/web/src/wiring/*", "packages/web/vite.config.ts"], "may_use": ["*"]},
+  {"name": "tests", "files": ["packages/*/test/*"], "may_use": ["*"]},
+  {"name": "scripts", "files": ["scripts/*"], "may_use": ["scripts"]},
+  {"name": "checks", "files": ["tools/ai/*"], "may_use": ["checks"]},
+  {"name": "config", "files": ["vitest.config.mjs", "stryker.config.mjs"], "may_use": []}
 ]

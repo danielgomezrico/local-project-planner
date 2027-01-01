@@ -8,7 +8,8 @@ export function pick(only, files) {
 }
 
 export function verdict({ only, exitCode, passed, failed }) {
-  if (failed || (exitCode && passed)) return { code: 1, line: `${failed || 'Some'} tests are red.` };
+  if (failed || (exitCode && passed))
+    return { code: 1, line: `${failed || 'Some'} tests are red.` };
   if (!passed) {
     const what = only ? `No test has the file or the name "${only}".` : 'No test ran.';
     return { code: 1, line: what };

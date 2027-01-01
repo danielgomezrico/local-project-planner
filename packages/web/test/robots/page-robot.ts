@@ -78,6 +78,19 @@ export class PageRobot {
     return (document.activeElement as HTMLElement | null)?.dataset.uid;
   }
 
+  get hasHiddenText(): boolean {
+    return document.querySelector('textarea[style]') !== null;
+  }
+
+  watchOldCopy(): () => string {
+    let copied = '';
+    document.execCommand = () => {
+      copied = (document.activeElement as HTMLTextAreaElement).value;
+      return true;
+    };
+    return () => copied;
+  }
+
   get openProjectName(): string | null {
     return this.find('h1').textContent;
   }

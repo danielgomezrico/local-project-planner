@@ -1,5 +1,6 @@
+import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
-import { checkProfile } from '../src/index.js';
+import { checkProfile, PROJECT_STATUSES } from '../src/index.js';
 
 function subject(change: Record<string, unknown> = {}) {
   return checkProfile({ name: 'Banjen', status: 'prod', ...change });
@@ -25,6 +26,19 @@ describe('the content of project.yaml', () => {
       ]
     };
     expect(subject(details)).toMatchObject({ state: 'good', profile: details });
+  });
+
+  it('keeps every known status, and refuses every key that it does not know', () => {
+    const status = fc.constantFrom(...PROJECT_STATUSES);
+    const platforms = fc.dictionary(fc.constantFrom('android', 'ios', 'web', 'macos'), status);
+    fc.assert(
+      fc.property(status, platforms, fc.stringMatching(/^[a-z]{1,8}$/), (known, each, key) => {
+        const details = { status: known, platforms: each };
+        expect(subject(details)).toMatchObject({ state: 'good', profile: details });
+        const isKey = ['name', 'summary', 'status', 'kind', 'links'].includes(key);
+        if (!isKey) expect(errorOf({ [key]: 'x' })).toContain(key);
+      })
+    );
   });
 
   it('names the wrong part of the file', () => {

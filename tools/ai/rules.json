@@ -148,12 +148,6 @@
           "packages/server/src/probe_env.ts": "export const x = process.env.PORT;\n"
         }
       },
-      "tool": {
-        "name": "check_variables.py",
-        "version": "1.0.0",
-        "latest": "echo 1.0.0",
-        "installed": "echo 1.0.0"
-      },
       "sources": [
         {
           "from": "config/variables.json",
@@ -191,12 +185,6 @@
             "append": "GOOD_KEY=op://proj-beads-visualizer/runtime/good\n"
           }
         }
-      },
-      "tool": {
-        "name": "check_variables.py",
-        "version": "1.0.0",
-        "latest": "echo 1.0.0",
-        "installed": "echo 1.0.0"
       },
       "sources": [
         {
@@ -358,7 +346,8 @@
         1
       ],
       "uses": [
-        "tools/ai/check_suppressions.py"
+        "tools/ai/check_suppressions.py",
+        "tools/ai/repo_files.py"
       ],
       "quick": "python3 tools/ai/check_suppressions.py {files}",
       "files": [
@@ -374,12 +363,6 @@
           "packages/shared/src/probe_sup.ts": "export const x = 1;\n"
         }
       },
-      "tool": {
-        "name": "check_suppressions.py",
-        "version": "1.0.0",
-        "latest": "echo 1.0.0",
-        "installed": "echo 1.0.0"
-      },
       "sources": [
         {
           "from": "tools/ai/check_suppressions.py",
@@ -392,100 +375,100 @@
       "id": "no-code-comments",
       "requirement": "no-comments",
       "kind": "check",
-      "statement": "Keep source files free of comments; move non-obvious reasons to docs/specs/*.md and behavior guarantees to tests.",
+      "statement": "Write no comments, in code, tests, scripts, checks, the Makefile and CI. Move a reason to docs/specs/*.md and a guarantee to a test. Only the tag of a pinned CI action may stand behind it.",
       "why": "Comments rot silently while decision specs and tests are verified automatically.",
-      "command": "python3 tools/ai/check_comments.py",
-      "finding": "^.+:\\d+: (?:block )?comment not allowed",
+      "command": "node tools/ai/check_comments.mjs",
+      "finding": "^\\S+:\\d+: no comments: ",
       "ok_codes": [
         0,
         1
       ],
       "uses": [
-        "tools/ai/check_comments.py"
+        "tools/ai/check_comments.mjs",
+        "tools/ai/source.mjs"
       ],
-      "quick": "python3 tools/ai/check_comments.py {files}",
+      "quick": "node tools/ai/check_comments.mjs {files}",
       "files": [
-        "packages/*/src/**/*.ts",
-        "packages/*/src/**/*.tsx"
+        "packages/**/*.ts",
+        "packages/**/*.tsx",
+        "scripts/**/*.mjs",
+        "scripts/**/*.sh",
+        "tools/ai/*.mjs",
+        "tools/ai/check_*.py",
+        "Makefile"
       ],
       "limit": 0,
       "probe": {
         "bad": {
-          "packages/shared/src/probe_comment.ts": "// explaining obvious code\nexport const x = 1;\n"
+          "packages/shared/src/probe_comment.ts": "const quote = /['\"]/;\nexport const x = [1 /* one */, quote];\n",
+          "packages/web/test/probe_comment.ts": "// a test note\nexport const y = 1;\n",
+          "scripts/probe/note.sh": "#!/usr/bin/env bash\n# say hi\necho hi\n"
         },
         "good": {
-          "packages/shared/src/probe_comment.ts": "export const x = 1;\n"
+          "packages/shared/src/probe_comment.ts": "export const address = 'http://x.example/*';\n",
+          "scripts/probe/note.sh": "#!/usr/bin/env bash\necho \"${1#x}\"\n"
         }
-      },
-      "tool": {
-        "name": "check_comments.py",
-        "version": "1.0.0",
-        "latest": "echo 1.0.0",
-        "installed": "echo 1.0.0"
       },
       "sources": [
         {
-          "from": "docs/specs/README.md",
-          "read": "2026-12-30"
+          "from": "trial: the check before this one read only packages/*/src and took a quote in a regular expression for a string",
+          "read": "2026-12-31"
         }
       ],
-      "reviewed": "2026-12-30"
+      "reviewed": "2026-12-31"
     },
     {
       "id": "strict-layer-boundaries",
       "requirement": "strict-layers",
       "kind": "check",
-      "statement": "Every source file must belong to a layer in tools/ai/layers.json and import only allowed neighbor layers with zero cycles.",
+      "statement": "Give each file a layer in tools/ai/layers.json, and import only the layers that it names. No circles.",
       "why": "Keeps dependency direction unidirectional and prevents architectural decay.",
-      "command": "python3 tools/ai/check_layers.py",
-      "finding": "^.+:\\d+:",
+      "command": "node tools/ai/check_layers.mjs",
+      "finding": "^\\S+:\\d+: ",
       "ok_codes": [
         0,
         1
       ],
       "uses": [
-        "tools/ai/check_layers.py",
+        "tools/ai/check_layers.mjs",
+        "tools/ai/source.mjs",
         "tools/ai/layers.json"
       ],
       "limit": 0,
       "probe": {
         "bad": {
-          "packages/shared/src/logger/probe_layer.ts": "import { computeGraphAnalytics } from '../graph-analytics.js';\nexport const x = computeGraphAnalytics;\n"
+          "packages/shared/src/logger/probe_layer.ts": "import {\n  computeGraphAnalytics\n} from '../graph-analytics.js';\nexport const x = computeGraphAnalytics;\n",
+          "packages/server/src/ports/probe-layer.ts": "export const load = () => import('../services/project-folder-store.js');\n"
         },
         "good": {
           "packages/shared/src/logger/probe_layer.ts": "export const x = 'ok';\n"
         }
       },
-      "tool": {
-        "name": "check_layers.py",
-        "version": "1.0.0",
-        "latest": "echo 1.0.0",
-        "installed": "echo 1.0.0"
-      },
       "sources": [
         {
-          "from": "tools/ai/layers.json",
-          "read": "2026-12-30"
+          "from": "trial: the check before this one read one line at a time and missed an import over three lines",
+          "read": "2026-12-31"
         }
       ],
-      "reviewed": "2026-12-30"
+      "reviewed": "2026-12-31"
     },
     {
       "id": "wrapped-third-party-deps",
       "requirement": "wrapped-dependencies",
       "kind": "check",
-      "statement": "Import third-party libraries and child_process only inside */adapters/*.",
+      "statement": "Import a library, or node:child_process, only in a file of adapters/. Only React is free.",
       "why": "Isolates vendor APIs so tests can fake them and library upgrades touch one file.",
-      "command": "python3 tools/ai/check_wrappers.py",
-      "finding": "^.+:\\d+: direct import of",
+      "command": "node tools/ai/check_wrappers.mjs",
+      "finding": "^\\S+:\\d+: \\S+: only a file in adapters/",
       "ok_codes": [
         0,
         1
       ],
       "uses": [
-        "tools/ai/check_wrappers.py"
+        "tools/ai/check_wrappers.mjs",
+        "tools/ai/source.mjs"
       ],
-      "quick": "python3 tools/ai/check_wrappers.py {files}",
+      "quick": "node tools/ai/check_wrappers.mjs {files}",
       "files": [
         "packages/*/src/**/*.ts",
         "packages/*/src/**/*.tsx"
@@ -493,25 +476,20 @@
       "limit": 0,
       "probe": {
         "bad": {
-          "packages/server/src/services/probe_wrap.ts": "import { spawn } from 'node:child_process';\nexport const s = spawn;\n"
+          "packages/server/src/services/probe_wrap.ts": "import {\n  spawn\n} from 'node:child_process';\nexport const s = spawn;\n",
+          "packages/web/src/components/probe-wrap.ts": "export const load = () => import('some-new-library');\n"
         },
         "good": {
           "packages/server/src/services/probe_wrap.ts": "export const s = 'wrapped';\n"
         }
       },
-      "tool": {
-        "name": "check_wrappers.py",
-        "version": "1.0.0",
-        "latest": "echo 1.0.0",
-        "installed": "echo 1.0.0"
-      },
       "sources": [
         {
-          "from": "docs/specs/architecture.md",
-          "read": "2026-12-30"
+          "from": "trial: the check before this one had a list of eight libraries, so a ninth was free",
+          "read": "2026-12-31"
         }
       ],
-      "reviewed": "2026-12-30"
+      "reviewed": "2026-12-31"
     },
     {
       "id": "bare-short-logger",
@@ -542,12 +520,6 @@
           "packages/server/src/services/probe_log.ts": "import { d } from '@beads-viz/shared';\nd('hi');\n"
         }
       },
-      "tool": {
-        "name": "check_logger.py",
-        "version": "1.0.0",
-        "latest": "echo 1.0.0",
-        "installed": "echo 1.0.0"
-      },
       "sources": [
         {
           "from": "packages/shared/src/logger/index.ts",
@@ -569,7 +541,8 @@
         1
       ],
       "uses": [
-        "tools/ai/check_test_hygiene.py"
+        "tools/ai/check_test_hygiene.py",
+        "tools/ai/repo_files.py"
       ],
       "quick": "python3 tools/ai/check_test_hygiene.py --skip-only {files}",
       "files": [
@@ -584,12 +557,6 @@
         "good": {
           "packages/shared/test/probe_skip.test.ts": "import { it } from 'vitest';\nit('x', () => {});\n"
         }
-      },
-      "tool": {
-        "name": "check_test_hygiene.py",
-        "version": "1.0.0",
-        "latest": "echo 1.0.0",
-        "installed": "echo 1.0.0"
       },
       "sources": [
         {
@@ -612,7 +579,8 @@
         1
       ],
       "uses": [
-        "tools/ai/check_test_hygiene.py"
+        "tools/ai/check_test_hygiene.py",
+        "tools/ai/repo_files.py"
       ],
       "quick": "python3 tools/ai/check_test_hygiene.py --no-sleeps {files}",
       "files": [
@@ -627,12 +595,6 @@
         "good": {
           "packages/shared/test/probe_sleep.test.ts": "export const w = () => Promise.resolve();\n"
         }
-      },
-      "tool": {
-        "name": "check_test_hygiene.py",
-        "version": "1.0.0",
-        "latest": "echo 1.0.0",
-        "installed": "echo 1.0.0"
       },
       "sources": [
         {
@@ -655,7 +617,8 @@
         1
       ],
       "uses": [
-        "tools/ai/check_file_sizes.py"
+        "tools/ai/check_file_sizes.py",
+        "tools/ai/repo_files.py"
       ],
       "quick": "python3 tools/ai/check_file_sizes.py {files}",
       "files": [
@@ -671,12 +634,6 @@
           "packages/shared/src/probe_big.ts": "export const a = 1;\n"
         }
       },
-      "tool": {
-        "name": "check_file_sizes.py",
-        "version": "1.0.0",
-        "latest": "echo 1.0.0",
-        "installed": "echo 1.0.0"
-      },
       "sources": [
         {
           "from": "tools/ai/check_file_sizes.py",
@@ -689,64 +646,53 @@
       "id": "automated-processes-makefile",
       "requirement": "automated-processes",
       "kind": "check",
-      "statement": "Keep setup, build, run, install, test, and clean automated as non-interactive Makefile targets.",
+      "statement": "Make every process one command that never asks. A document names the make command, never the steps behind it.",
       "why": "Every lifecycle process must be reproducible by an agent without manual steps.",
       "command": "python3 tools/ai/check_processes.py --processes",
-      "finding": "^.+:\\d+: missing required automated process target",
+      "finding": "^\\S+:\\d+: ",
       "ok_codes": [
         0,
         1
       ],
       "uses": [
         "tools/ai/check_processes.py",
-        "Makefile"
+        "tools/ai/repo_files.py"
       ],
       "limit": 0,
       "probe": {
         "bad": {
-          "Makefile": {
-            "replace": [
-              "setup:",
-              "setup_disabled:"
-            ]
-          }
+          "docs/specs/probe-note.md": "# Probe\n\n```bash\npnpm exec vite build\n```\n",
+          "scripts/probe-note.sh": "#!/usr/bin/env bash\nread -p 'Go on? ' answer\necho \"$answer\"\n"
         },
         "good": {
-          "Makefile": {
-            "append": "\n"
-          }
+          "docs/specs/probe-note.md": "# Probe\n\n```bash\nmake build\n```\n"
         }
-      },
-      "tool": {
-        "name": "check_processes.py",
-        "version": "1.0.0",
-        "latest": "echo 1.0.0",
-        "installed": "echo 1.0.0"
       },
       "sources": [
         {
-          "from": "Makefile",
-          "read": "2026-12-30"
+          "from": "trial: the check before this one only looked for six names in the Makefile",
+          "read": "2026-12-31"
         }
       ],
-      "reviewed": "2026-12-30"
+      "reviewed": "2026-12-31"
     },
     {
       "id": "fast-feedback-hooks-and-ci",
       "requirement": "fast-feedback",
       "kind": "check",
-      "statement": "Wire make check into .githooks/pre-push and .github/workflows/ci.yml and expose make check_quick.",
+      "statement": "Run make check_quick after an edit and before a commit, make lint_commit on its message, and make check before a push and in CI.",
       "why": "Checks run automatically on every edit, push, and pull request.",
       "command": "python3 tools/ai/check_processes.py --fast-feedback",
-      "finding": "^.+:\\d+:",
+      "finding": "^\\S+:\\d+: ",
       "ok_codes": [
         0,
         1
       ],
       "uses": [
         "tools/ai/check_processes.py",
-        "Makefile",
-        ".githooks/pre-push",
+        "tools/ai/repo_files.py",
+        ".githooks/*",
+        ".claude/settings.json",
         ".github/workflows/ci.yml"
       ],
       "limit": 0,
@@ -765,64 +711,51 @@
           }
         }
       },
-      "tool": {
-        "name": "check_processes.py",
-        "version": "1.0.0",
-        "latest": "echo 1.0.0",
-        "installed": "echo 1.0.0"
-      },
       "sources": [
         {
-          "from": ".githooks/pre-push",
-          "read": "2026-12-30"
+          "from": "trial: the hooks of this repository on a wrong commit",
+          "read": "2026-12-31"
         }
       ],
-      "reviewed": "2026-12-30"
+      "reviewed": "2026-12-31"
     },
     {
       "id": "di-container-wiring",
       "requirement": "dependency-injection",
       "kind": "check",
-      "statement": "Construct adapters only in wiring/ and resolve them from ServiceContainer so tests can override any dependency in one line.",
+      "statement": "Make an adapter only in the wiring (packages/web/src/wiring, and the files directly in packages/server/src). Everybody else gets it from there.",
       "why": "Eliminates module-level singletons and keeps components testable in isolation.",
-      "command": "python3 tools/ai/check_di.py",
-      "finding": "^.+:\\d+: construct adapters only inside wiring",
+      "command": "node tools/ai/check_di.mjs",
+      "finding": "^\\S+:\\d+: \\w+: only the wiring",
       "ok_codes": [
         0,
         1
       ],
       "uses": [
-        "tools/ai/check_di.py",
-        "packages/shared/src/di/container.ts",
-        "packages/web/src/wiring/app-container.ts"
+        "tools/ai/check_di.mjs",
+        "tools/ai/source.mjs"
       ],
-      "quick": "python3 tools/ai/check_di.py {files}",
+      "quick": "node tools/ai/check_di.mjs {files}",
       "files": [
-        "packages/web/src/**/*.ts",
-        "packages/web/src/**/*.tsx"
+        "packages/*/src/**/*.ts",
+        "packages/*/src/**/*.tsx"
       ],
       "limit": 0,
       "probe": {
         "bad": {
-          "packages/web/src/components/probe_di.ts": "import { BrowserRealtimeClient } from \"../adapters/realtime-client-adapter.js\";\nexport const c = new BrowserRealtimeClient();\n"
+          "packages/server/src/services/probe-di.ts": "import { ChokidarFileWatcher } from '../adapters/file-watcher.js';\nexport const watcher = new ChokidarFileWatcher();\n"
         },
         "good": {
-          "packages/web/src/components/probe_di.ts": "export const c = \"resolved-from-container\";\n"
+          "packages/server/src/services/probe-di.ts": "export const seen = new Map();\n"
         }
-      },
-      "tool": {
-        "name": "check_di.py",
-        "version": "1.0.0",
-        "latest": "echo 1.0.0",
-        "installed": "echo 1.0.0"
       },
       "sources": [
         {
-          "from": "packages/shared/src/di/container.ts",
-          "read": "2026-12-30"
+          "from": "trial: the check before this one knew one class by name and did not read the server",
+          "read": "2026-12-31"
         }
       ],
-      "reviewed": "2026-12-30"
+      "reviewed": "2026-12-31"
     },
     {
       "id": "typed-page-address",
@@ -854,12 +787,6 @@
         "good": {
           "packages/web/src/components/probe_router.ts": "import type { Page } from '@beads-viz/shared';\nexport const open = (navigate: (page: Page) => void) =>\n  navigate({ name: 'project', projectId: 'alpha', view: 'board' });\n"
         }
-      },
-      "tool": {
-        "name": "check_router.py",
-        "version": "1.0.0",
-        "latest": "echo 1.0.0",
-        "installed": "echo 1.0.0"
       },
       "sources": [
         {
@@ -921,116 +848,91 @@
       "id": "object-mothers-contract",
       "requirement": "object-mothers",
       "kind": "check",
-      "statement": "Build domain test fixtures via WorkspaceMother so tests state only the fields under assertion.",
+      "statement": "Build tickets, links, projects and snapshots of a test with WorkspaceMother, never as an object of its own.",
       "why": "Keeps tests concise and resilient to domain model evolution.",
-      "command": "python3 tools/ai/check_test_contracts.py --mothers",
-      "finding": "^.+:\\d+:",
+      "command": "node tools/ai/check_tests.mjs --mothers",
+      "finding": "^\\S+:\\d+: build it with WorkspaceMother",
       "ok_codes": [
         0,
         1
       ],
       "uses": [
-        "tools/ai/check_test_contracts.py",
-        "packages/shared/test/mothers/workspace-mother.ts"
+        "tools/ai/check_tests.mjs",
+        "tools/ai/source.mjs"
       ],
       "limit": 0,
       "probe": {
         "bad": {
-          "packages/shared/test/graph-analytics.property.test.ts": {
-            "replace": [
-              "WorkspaceMother",
-              "ManualFixture"
-            ]
-          }
+          "packages/server/test/probe-mother.test.ts": "export const edge = { sourceUid: 'a', targetUid: 'b', kind: 'blocks' };\n"
         },
         "good": {
-          "packages/shared/test/graph-analytics.property.test.ts": {
-            "append": "\n"
-          }
+          "packages/server/test/probe-mother.test.ts": "import { WorkspaceMother } from '../../shared/test/mothers/workspace-mother.js';\nexport const edge = WorkspaceMother.edge('a', 'b');\n"
         }
-      },
-      "tool": {
-        "name": "check_test_contracts.py",
-        "version": "1.0.0",
-        "latest": "echo 1.0.0",
-        "installed": "echo 1.0.0"
       },
       "sources": [
         {
-          "from": "packages/shared/test/mothers/workspace-mother.ts",
-          "read": "2026-12-30"
+          "from": "trial: the check before this one read one file; two others built eight objects by hand",
+          "read": "2026-12-31"
         }
       ],
-      "reviewed": "2026-12-30"
+      "reviewed": "2026-12-31"
     },
     {
       "id": "one-subject-factory",
       "requirement": "one-subject",
       "kind": "check",
-      "statement": "Define one subject(...) factory per test file to construct the code under test with its fakes.",
+      "statement": "Make what a test file tests in its one function subject(), with the fakes.",
       "why": "Centralizes test setup so constructor changes edit one function per test file.",
-      "command": "python3 tools/ai/check_test_contracts.py --subject",
-      "finding": "^.+:\\d+: missing one-subject factory",
+      "command": "node tools/ai/check_tests.mjs --subject",
+      "finding": "^\\S+:\\d+: one function subject",
       "ok_codes": [
         0,
         1
       ],
       "uses": [
-        "tools/ai/check_test_contracts.py"
+        "tools/ai/check_tests.mjs",
+        "tools/ai/source.mjs"
       ],
       "limit": 0,
       "probe": {
         "bad": {
-          "packages/shared/test/probe_subj.test.ts": "import { it } from \"vitest\";\nit(\"x\", () => {});\n"
+          "packages/web/test/probe_subj.test.ts": "import { it } from 'vitest';\nit('x', () => {});\n"
         },
         "good": {
-          "packages/shared/test/probe_subj.test.ts": "import { it } from \"vitest\";\nfunction subject() { return 1; }\nit(\"x\", () => { subject(); });\n"
+          "packages/web/test/probe_subj.test.ts": "import { it } from 'vitest';\nfunction subject() {\n  return 1;\n}\nit('x', () => {\n  subject();\n});\n"
         }
-      },
-      "tool": {
-        "name": "check_test_contracts.py",
-        "version": "1.0.0",
-        "latest": "echo 1.0.0",
-        "installed": "echo 1.0.0"
       },
       "sources": [
         {
-          "from": "packages/shared/test/abstractions.test.ts",
-          "read": "2026-12-30"
+          "from": "trial: the check before this one read packages/shared only and skipped three files by name",
+          "read": "2026-12-31"
         }
       ],
-      "reviewed": "2026-12-30"
+      "reviewed": "2026-12-31"
     },
     {
       "id": "property-tests-on-pure-rules",
       "requirement": "property-tests",
       "kind": "check",
-      "statement": "Cover pure domain rules with fast-check property-based tests and a concrete anchor example.",
+      "statement": "Prove at least one rule of each file in packages/shared/src with a fast-check property.",
       "why": "Finds edge cases in DAG analytics that hand-written examples miss.",
-      "command": "python3 tools/ai/check_test_contracts.py --property",
-      "finding": "^.+:\\d+:",
+      "command": "node tools/ai/check_tests.mjs --property",
+      "finding": "^\\S+:\\d+: no fast-check property",
       "ok_codes": [
         0,
         1
       ],
       "uses": [
-        "tools/ai/check_test_contracts.py",
-        "packages/shared/test/graph-analytics.property.test.ts"
+        "tools/ai/check_tests.mjs",
+        "tools/ai/source.mjs"
       ],
       "limit": 0,
       "probe": {
         "bad": {
-          "packages/shared/test/graph-analytics.property.test.ts": {
-            "replace": [
-              "fc.assert",
-              "noop"
-            ]
-          }
+          "packages/shared/src/probe-rule.ts": "export function twice(value: number): number {\n  return value * 2;\n}\n"
         },
         "good": {
-          "packages/shared/test/graph-analytics.property.test.ts": {
-            "append": "\n"
-          }
+          "packages/shared/src/probe-rule.ts": "export const TWO = 2;\n"
         }
       },
       "tool": {
@@ -1041,11 +943,11 @@
       },
       "sources": [
         {
-          "from": "packages/shared/test/graph-analytics.property.test.ts",
-          "read": "2026-12-30"
+          "from": "trial: the check before this one read one file; five files of rules had no property",
+          "read": "2026-12-31"
         }
       ],
-      "reviewed": "2026-12-30"
+      "reviewed": "2026-12-31"
     },
     {
       "id": "fast-unit-test-budget",
@@ -1054,15 +956,16 @@
       "budget": true,
       "statement": "Keep make test_unit fast (under 15s) by excluding slow external-process integration tests from the unit target.",
       "why": "Sub-second feedback lets agents iterate and verify on every edit.",
-      "command": "python3 tools/ai/check_test_contracts.py --unit-budget 15",
-      "finding": "^.+:\\d+:",
+      "command": "python3 tools/ai/check_unit_time.py",
+      "finding": "^Makefile:1: make test_unit ",
       "ok_codes": [
         0,
         1
       ],
       "uses": [
-        "tools/ai/check_test_contracts.py",
-        "Makefile"
+        "tools/ai/check_unit_time.py",
+        "scripts/test/run.mjs",
+        "vitest.config.mjs"
       ],
       "limit": 0,
       "probe": {
@@ -1081,84 +984,65 @@
       },
       "sources": [
         {
-          "from": "Makefile",
-          "read": "2026-12-30"
+          "from": "trial: make test_unit on this machine",
+          "read": "2026-12-31"
         }
       ],
-      "reviewed": "2026-12-30"
+      "reviewed": "2026-12-31"
     },
     {
       "id": "e2e-uses-robots",
       "requirement": "ui-robots",
       "kind": "check",
-      "statement": "Write E2E scenarios in user language through VisualizerRobot rather than raw transport or selector calls.",
+      "statement": "Let a robot in robots/ touch the page, the server and the address. A scenario only calls the robot.",
       "why": "Decouples scenarios from UI/transport mechanics.",
-      "command": "python3 tools/ai/check_test_contracts.py --robots",
-      "finding": "^.+:\\d+:",
+      "command": "node tools/ai/check_tests.mjs --robots",
+      "finding": "^\\S+:\\d+: (?:a scenario goes|\\w+: only the robot)",
       "ok_codes": [
         0,
         1
       ],
       "uses": [
-        "tools/ai/check_test_contracts.py",
-        "packages/server/test/e2e/robots/visualizer-robot.ts",
-        "packages/server/test/e2e/scenarios.e2e.test.ts"
+        "tools/ai/check_tests.mjs",
+        "tools/ai/source.mjs"
       ],
       "limit": 0,
       "probe": {
         "bad": {
-          "packages/server/test/e2e/scenarios.e2e.test.ts": {
-            "replace": [
-              "VisualizerRobot",
-              "RawDriver"
-            ]
-          }
+          "packages/server/test/e2e/probe.e2e.test.ts": "import { it } from 'vitest';\nfunction subject() {}\nit('x', async () => {\n  subject();\n  await fetch('http://x.example');\n});\n"
         },
         "good": {
-          "packages/server/test/e2e/scenarios.e2e.test.ts": {
-            "append": "\n"
-          }
+          "packages/web/test/probe.test.ts": "export const x = 1;\n"
         }
-      },
-      "tool": {
-        "name": "check_test_contracts.py",
-        "version": "1.0.0",
-        "latest": "echo 1.0.0",
-        "installed": "echo 1.0.0"
       },
       "sources": [
         {
-          "from": "packages/server/test/e2e/robots/visualizer-robot.ts",
-          "read": "2026-12-30"
+          "from": "trial: the check before this one read one file; page.test.ts touched the document three times",
+          "read": "2026-12-31"
         }
       ],
-      "reviewed": "2026-12-30"
+      "reviewed": "2026-12-31"
     },
     {
       "id": "dual-mode-e2e-switch",
       "requirement": "two-e2e-modes",
       "kind": "check",
-      "statement": "Run the same E2E scenarios against mock (make test_e2e) and real (make test_e2e_real) backends via E2E_MODE.",
+      "statement": "Write each scenario once and run it with E2E_MODE=mock and E2E_MODE=real.",
       "why": "Proves mock and real implementations honor the same behavior.",
-      "command": "python3 tools/ai/check_test_contracts.py --modes",
-      "finding": "^.+:\\d+:",
+      "command": "node tools/ai/check_tests.mjs --modes",
+      "finding": "^\\S+:\\d+: the same scenario",
       "ok_codes": [
         0,
         1
       ],
       "uses": [
-        "tools/ai/check_test_contracts.py",
-        "packages/server/test/e2e/scenarios.e2e.test.ts"
+        "tools/ai/check_tests.mjs",
+        "tools/ai/source.mjs"
       ],
       "limit": 0,
       "probe": {
         "bad": {
-          "packages/server/test/e2e/scenarios.e2e.test.ts": {
-            "replace": [
-              "E2E_MODE",
-              "HARDCODED_MODE"
-            ]
-          }
+          "packages/server/test/e2e/probe.e2e.test.ts": "export const x = 1;\n"
         },
         "good": {
           "packages/server/test/e2e/scenarios.e2e.test.ts": {
@@ -1166,35 +1050,29 @@
           }
         }
       },
-      "tool": {
-        "name": "check_test_contracts.py",
-        "version": "1.0.0",
-        "latest": "echo 1.0.0",
-        "installed": "echo 1.0.0"
-      },
       "sources": [
         {
-          "from": "packages/server/test/e2e/scenarios.e2e.test.ts",
-          "read": "2026-12-30"
+          "from": "trial: make test_e2e and make test_e2e_real run the same file",
+          "read": "2026-12-31"
         }
       ],
-      "reviewed": "2026-12-30"
+      "reviewed": "2026-12-31"
     },
     {
       "id": "light-parallel-e2e",
       "requirement": "light-e2e",
       "kind": "check",
-      "statement": "Run E2E headless on ephemeral port: 0 with isolated mkdtemp state so parallel runs never collide.",
+      "statement": "Use port 0 and a folder of mkdtemp in every test that starts a server, so that runs at the same time never meet.",
       "why": "Allows concurrent agent test runs without port or file contention.",
-      "command": "python3 tools/ai/check_test_contracts.py --light",
-      "finding": "^.+:\\d+:",
+      "command": "node tools/ai/check_tests.mjs --light",
+      "finding": "^\\S+:\\d+: (?:a fixed port|a scenario has a folder)",
       "ok_codes": [
         0,
         1
       ],
       "uses": [
-        "tools/ai/check_test_contracts.py",
-        "packages/server/test/e2e/scenarios.e2e.test.ts"
+        "tools/ai/check_tests.mjs",
+        "tools/ai/source.mjs"
       ],
       "limit": 0,
       "probe": {
@@ -1212,19 +1090,13 @@
           }
         }
       },
-      "tool": {
-        "name": "check_test_contracts.py",
-        "version": "1.0.0",
-        "latest": "echo 1.0.0",
-        "installed": "echo 1.0.0"
-      },
       "sources": [
         {
-          "from": "packages/server/test/e2e/scenarios.e2e.test.ts",
-          "read": "2026-12-30"
+          "from": "trial: the check before this one read one file",
+          "read": "2026-12-31"
         }
       ],
-      "reviewed": "2026-12-30"
+      "reviewed": "2026-12-31"
     },
     {
       "id": "wire-payload-budget",

@@ -3,7 +3,9 @@ import re
 import sys
 from pathlib import Path
 
-SKIP_ONLY_RE = re.compile(r"\b(?:it|test|describe)\.(?:skip|only)\s*\(")
+from repo_files import listed
+
+SKIP_ONLY_RE = re.compile(r"\b(?:it|test|describe)\.(?:skip|only|todo|fails|skipIf|runIf)\b|\b(?:xit|xdescribe|fit|fdescribe)\s*\(")
 SLEEP_RE = re.compile(r"\bsetTimeout\s*\(|\bsleep\s*\(")
 
 
@@ -12,12 +14,10 @@ def main() -> int:
     file_args = [Path(p) for p in sys.argv[2:]] if mode.startswith("--") and len(sys.argv) > 2 else (
         [Path(p) for p in sys.argv[1:]] if not mode.startswith("--") else []
     )
-    targets = file_args if file_args else sorted(
-        list(Path(".").glob("packages/*/test/**/*.ts")) + list(Path(".").glob("packages/*/test/**/*.tsx"))
-    )
+    targets = file_args if file_args else listed("packages/*/test/*.ts", "packages/*/test/*.tsx", "scripts/*.test.mjs")
     findings: list[str] = []
     for path in targets:
-        if not path.is_file() or path.suffix not in (".ts", ".tsx"):
+        if not path.is_file() or path.suffix not in (".ts", ".tsx", ".mjs"):
             continue
         rel = path.as_posix()
         for lineno, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):

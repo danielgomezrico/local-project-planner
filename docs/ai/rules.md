@@ -96,7 +96,35 @@ A Makefile in the root is the only door to the project, whatever its platform, l
 
 Every process of the project is one command that an agent can run from start to end: setup of a new machine, run, build, tests, data migration, dependency updates, release, deploy, rollback, logs. No prompt, no step by hand, safe to run twice, exit code 0 only when it worked, and the last lines say what happened.
 
-- **automated-processes-makefile** (checked by a tool): Keep setup, build, run, install, test, and clean automated as non-interactive Makefile targets. Why: Every lifecycle process must be reproducible by an agent without manual steps.
+- **automated-processes-makefile** (checked by a tool): Make every process one command that never asks. A document names the make command, never the steps behind it. Why: Every lifecycle process must be reproducible by an agent without manual steps.
+
+  Wrong, `docs/specs/probe-note.md`:
+
+  ```md
+  # Probe
+
+  ```bash
+  pnpm exec vite build
+  ```
+  ```
+
+  Wrong, `scripts/probe-note.sh`:
+
+  ```sh
+  #!/usr/bin/env bash
+  read -p 'Go on? ' answer
+  echo "$answer"
+  ```
+
+  Right, `docs/specs/probe-note.md`:
+
+  ```md
+  # Probe
+
+  ```bash
+  make build
+  ```
+  ```
 
 ## deploy-through-make
 
@@ -208,7 +236,7 @@ Git, search, the code graph and each other tool that lists the files for an agen
 
 make check checks everything and make check_quick only the changed files. Hooks and CI run them. Each message says how to fix the problem.
 
-- **fast-feedback-hooks-and-ci** (checked by a tool): Wire make check into .githooks/pre-push and .github/workflows/ci.yml and expose make check_quick. Why: Checks run automatically on every edit, push, and pull request.
+- **fast-feedback-hooks-and-ci** (checked by a tool): Run make check_quick after an edit and before a commit, make lint_commit on its message, and make check before a push and in CI. Why: Checks run automatically on every edit, push, and pull request.
 
 ## one-format
 
@@ -232,19 +260,41 @@ One tool formats everything, with no choice left to the writer. Its options are 
 
 Code has no comments. Names, types and tests say it. A reason moves to a decision, a described behavior moves to a test, before the comment goes.
 
-- **no-code-comments** (checked by a tool): Keep source files free of comments; move non-obvious reasons to docs/specs/*.md and behavior guarantees to tests. Why: Comments rot silently while decision specs and tests are verified automatically.
+- **no-code-comments** (checked by a tool): Write no comments, in code, tests, scripts, checks, the Makefile and CI. Move a reason to docs/specs/*.md and a guarantee to a test. Only the tag of a pinned CI action may stand behind it. Why: Comments rot silently while decision specs and tests are verified automatically.
 
   Wrong, `packages/shared/src/probe_comment.ts`:
 
   ```ts
-  // explaining obvious code
-  export const x = 1;
+  const quote = /['"]/;
+  export const x = [1 /* one */, quote];
+  ```
+
+  Wrong, `packages/web/test/probe_comment.ts`:
+
+  ```ts
+  // a test note
+  export const y = 1;
+  ```
+
+  Wrong, `scripts/probe/note.sh`:
+
+  ```sh
+  #!/usr/bin/env bash
+  # say hi
+  echo hi
   ```
 
   Right, `packages/shared/src/probe_comment.ts`:
 
   ```ts
-  export const x = 1;
+  export const address = 'http://x.example/*';
+  ```
+
+  Right, `scripts/probe/note.sh`:
+
+  ```sh
+  #!/usr/bin/env bash
+  echo "${1#x}"
   ```
 
 ## static-analysis
@@ -284,13 +334,21 @@ The strictest static analysis and type checks that the stack offers run as error
 
 Each layer of the chosen architecture has one written responsibility and may use only the layer next to it. Two exceptions, both named in the table: the wiring sees all, and the logger is seen by all. An automatic test proves it, with a third-party architecture-test library when the stack has a living one.
 
-- **strict-layer-boundaries** (checked by a tool): Every source file must belong to a layer in tools/ai/layers.json and import only allowed neighbor layers with zero cycles. Why: Keeps dependency direction unidirectional and prevents architectural decay.
+- **strict-layer-boundaries** (checked by a tool): Give each file a layer in tools/ai/layers.json, and import only the layers that it names. No circles. Why: Keeps dependency direction unidirectional and prevents architectural decay.
 
   Wrong, `packages/shared/src/logger/probe_layer.ts`:
 
   ```ts
-  import { computeGraphAnalytics } from '../graph-analytics.js';
+  import {
+    computeGraphAnalytics
+  } from '../graph-analytics.js';
   export const x = computeGraphAnalytics;
+  ```
+
+  Wrong, `packages/server/src/ports/probe-layer.ts`:
+
+  ```ts
+  export const load = () => import('../services/project-folder-store.js');
   ```
 
   Right, `packages/shared/src/logger/probe_layer.ts`:
@@ -303,13 +361,21 @@ Each layer of the chosen architecture has one written responsibility and may use
 
 Each third-party library, and each platform interface for network, storage and navigation, is used in one wrapper of ours and nowhere else. Its types do not leave the wrapper, so tests can replace it and an update or a change of library edits one place. Test libraries have their wrappers in the test support folder.
 
-- **wrapped-third-party-deps** (checked by a tool): Import third-party libraries and child_process only inside */adapters/*. Why: Isolates vendor APIs so tests can fake them and library upgrades touch one file.
+- **wrapped-third-party-deps** (checked by a tool): Import a library, or node:child_process, only in a file of adapters/. Only React is free. Why: Isolates vendor APIs so tests can fake them and library upgrades touch one file.
 
   Wrong, `packages/server/src/services/probe_wrap.ts`:
 
   ```ts
-  import { spawn } from 'node:child_process';
+  import {
+    spawn
+  } from 'node:child_process';
   export const s = spawn;
+  ```
+
+  Wrong, `packages/web/src/components/probe-wrap.ts`:
+
+  ```ts
+  export const load = () => import('some-new-library');
   ```
 
   Right, `packages/server/src/services/probe_wrap.ts`:
@@ -322,19 +388,19 @@ Each third-party library, and each platform interface for network, storage and n
 
 Any code gets the instance it needs from one dependency injection container, a library or framework of the stack, and a test replaces any instance in one line. Everything is wired in one place.
 
-- **di-container-wiring** (checked by a tool): Construct adapters only in wiring/ and resolve them from ServiceContainer so tests can override any dependency in one line. Why: Eliminates module-level singletons and keeps components testable in isolation.
+- **di-container-wiring** (checked by a tool): Make an adapter only in the wiring (packages/web/src/wiring, and the files directly in packages/server/src). Everybody else gets it from there. Why: Eliminates module-level singletons and keeps components testable in isolation.
 
-  Wrong, `packages/web/src/components/probe_di.ts`:
+  Wrong, `packages/server/src/services/probe-di.ts`:
 
   ```ts
-  import { BrowserRealtimeClient } from "../adapters/realtime-client-adapter.js";
-  export const c = new BrowserRealtimeClient();
+  import { ChokidarFileWatcher } from '../adapters/file-watcher.js';
+  export const watcher = new ChokidarFileWatcher();
   ```
 
-  Right, `packages/web/src/components/probe_di.ts`:
+  Right, `packages/server/src/services/probe-di.ts`:
 
   ```ts
-  export const c = "resolved-from-container";
+  export const seen = new Map();
   ```
 
 ## short-logger
@@ -404,27 +470,44 @@ A usual change stays in few files, and an agent can read all that it needs for i
 
 Test data comes from Object Mothers. A test states only the values that it asserts on.
 
-- **object-mothers-contract** (checked by a tool): Build domain test fixtures via WorkspaceMother so tests state only the fields under assertion. Why: Keeps tests concise and resilient to domain model evolution.
+- **object-mothers-contract** (checked by a tool): Build tickets, links, projects and snapshots of a test with WorkspaceMother, never as an object of its own. Why: Keeps tests concise and resilient to domain model evolution.
+
+  Wrong, `packages/server/test/probe-mother.test.ts`:
+
+  ```ts
+  export const edge = { sourceUid: 'a', targetUid: 'b', kind: 'blocks' };
+  ```
+
+  Right, `packages/server/test/probe-mother.test.ts`:
+
+  ```ts
+  import { WorkspaceMother } from '../../shared/test/mothers/workspace-mother.js';
+  export const edge = WorkspaceMother.edge('a', 'b');
+  ```
 
 ## one-subject
 
 One subject factory in each test file builds the code under test with its fakes.
 
-- **one-subject-factory** (checked by a tool): Define one subject(...) factory per test file to construct the code under test with its fakes. Why: Centralizes test setup so constructor changes edit one function per test file.
+- **one-subject-factory** (checked by a tool): Make what a test file tests in its one function subject(), with the fakes. Why: Centralizes test setup so constructor changes edit one function per test file.
 
-  Wrong, `packages/shared/test/probe_subj.test.ts`:
+  Wrong, `packages/web/test/probe_subj.test.ts`:
 
   ```ts
-  import { it } from "vitest";
-  it("x", () => {});
+  import { it } from 'vitest';
+  it('x', () => {});
   ```
 
-  Right, `packages/shared/test/probe_subj.test.ts`:
+  Right, `packages/web/test/probe_subj.test.ts`:
 
   ```ts
-  import { it } from "vitest";
-  function subject() { return 1; }
-  it("x", () => { subject(); });
+  import { it } from 'vitest';
+  function subject() {
+    return 1;
+  }
+  it('x', () => {
+    subject();
+  });
   ```
 
 ## no-sleeps
@@ -449,7 +532,21 @@ No test waits on real time, ever. Async code runs on simulated time that the tes
 
 Pure rules have property-based tests, each with one concrete example as anchor. Generators live in the mothers.
 
-- **property-tests-on-pure-rules** (checked by a tool): Cover pure domain rules with fast-check property-based tests and a concrete anchor example. Why: Finds edge cases in DAG analytics that hand-written examples miss.
+- **property-tests-on-pure-rules** (checked by a tool): Prove at least one rule of each file in packages/shared/src with a fast-check property. Why: Finds edge cases in DAG analytics that hand-written examples miss.
+
+  Wrong, `packages/shared/src/probe-rule.ts`:
+
+  ```ts
+  export function twice(value: number): number {
+    return value * 2;
+  }
+  ```
+
+  Right, `packages/shared/src/probe-rule.ts`:
+
+  ```ts
+  export const TWO = 2;
+  ```
 
 ## tests-catch-regressions
 
@@ -495,19 +592,42 @@ Unit tests give an answer in seconds. The runner is the fastest living one of th
 
 End-to-end scenarios speak the language of the user through robots. Only robots know the screen.
 
-- **e2e-uses-robots** (checked by a tool): Write E2E scenarios in user language through VisualizerRobot rather than raw transport or selector calls. Why: Decouples scenarios from UI/transport mechanics.
+- **e2e-uses-robots** (checked by a tool): Let a robot in robots/ touch the page, the server and the address. A scenario only calls the robot. Why: Decouples scenarios from UI/transport mechanics.
+
+  Wrong, `packages/server/test/e2e/probe.e2e.test.ts`:
+
+  ```ts
+  import { it } from 'vitest';
+  function subject() {}
+  it('x', async () => {
+    subject();
+    await fetch('http://x.example');
+  });
+  ```
+
+  Right, `packages/web/test/probe.test.ts`:
+
+  ```ts
+  export const x = 1;
+  ```
 
 ## two-e2e-modes
 
 The same end-to-end scenarios run against a mocked backend and against a real one, chosen by one switch.
 
-- **dual-mode-e2e-switch** (checked by a tool): Run the same E2E scenarios against mock (make test_e2e) and real (make test_e2e_real) backends via E2E_MODE. Why: Proves mock and real implementations honor the same behavior.
+- **dual-mode-e2e-switch** (checked by a tool): Write each scenario once and run it with E2E_MODE=mock and E2E_MODE=real. Why: Proves mock and real implementations honor the same behavior.
+
+  Wrong, `packages/server/test/e2e/probe.e2e.test.ts`:
+
+  ```ts
+  export const x = 1;
+  ```
 
 ## light-e2e
 
 End-to-end tests run with no window: a headless browser, a headless emulator or a plain process. Several runs work at the same time, each with its own port, data and session.
 
-- **light-parallel-e2e** (checked by a tool): Run E2E headless on ephemeral port: 0 with isolated mkdtemp state so parallel runs never collide. Why: Allows concurrent agent test runs without port or file contention.
+- **light-parallel-e2e** (checked by a tool): Use port 0 and a folder of mkdtemp in every test that starts a server, so that runs at the same time never meet. Why: Allows concurrent agent test runs without port or file contention.
 
 ## efficient-wire
 

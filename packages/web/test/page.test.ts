@@ -308,18 +308,14 @@ describe('the page of one project', () => {
 
   it('copies also at an address where the browser has no clipboard', async () => {
     vi.stubGlobal('navigator', {});
-    let copied = '';
-    document.execCommand = () => {
-      copied = (document.activeElement as HTMLTextAreaElement).value;
-      return true;
-    };
     const page = await subject('/', new Error('no server'));
+    const copied = page.watchOldCopy();
 
     await page.clickButton('Copy the example');
 
-    expect(copied).toContain('deployments:');
+    expect(copied()).toContain('deployments:');
     expect(page.text).toContain('Copied');
-    expect(document.querySelector('textarea[style]')).toBeNull();
+    expect(page.hasHiddenText).toBe(false);
   });
 
   it('adds and removes the folders where the projects are', async () => {

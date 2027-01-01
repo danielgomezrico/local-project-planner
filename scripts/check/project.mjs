@@ -2,7 +2,8 @@ import { spawnSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 
 const CLI = 'packages/server/dist/cli.js';
-const REPEATED = /^(?:#+\s*(?:status|deployments?|platforms?)\b|\W*(?:status|deployed (?:at|to))\W*:)/i;
+const REPEATED =
+  /^(?:#+\s*(?:status|deployments?|platforms?)\b|\W*(?:status|deployed (?:at|to))\W*:)/i;
 const FENCED = /^```[\s\S]*?^```/gm;
 
 const readme = readFileSync('README.md', 'utf8').replace(FENCED, (block) =>
