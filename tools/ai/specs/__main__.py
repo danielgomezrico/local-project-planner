@@ -8,12 +8,14 @@ from pathlib import Path
 
 sys.dont_write_bytecode = True
 
+from commits import Commit, is_folded_later, subject_of, task_of  # noqa: E402
 from config import CONFIG_FILE, Config, find_root, load_config  # noqa: E402
+from export import merged  # noqa: E402
 from features import feature_problems, features_of  # noqa: E402
-from gate import Finding, read_change, run_gate  # noqa: E402
+from gate import Finding, commit_findings, committed_export, read_branch_commits, read_change, read_commits, run_gate  # noqa: E402
 from graph import Problem, labels_of, problems_of  # noqa: E402
 from navigate import SHOW_LIMIT, features_named, owners, sources_of, tests_of, untested  # noqa: E402
-from rules import rule_problems  # noqa: E402
+from rules import pointer_problems, rule_problems  # noqa: E402
 from store import Hit, open_index, read_sections  # noqa: E402
 from tasks import read_tasks, task_problems, tasks_by_spec  # noqa: E402
 
@@ -107,6 +109,7 @@ def check(config: Config, _args: argparse.Namespace) -> int:
     problems = [
         *problems_of(sections, config.features_prefix, config.exists, config.read),
         *feature_problems(features_of(sections, config), config),
+        *pointer_problems(config),
         *rule_problems(config),
         *task_problems(read_tasks(config), sections, config),
         *(_question_problems(config) if config.questions else []),
@@ -114,7 +117,7 @@ def check(config: Config, _args: argparse.Namespace) -> int:
     for problem in problems:
         print(f"{problem.file}:{problem.line}: {problem.message}")
     if problems:
-        print(f"{len(problems)} problems. The formats are in docs/specs/README.md.")
+        print(f"{len(problems)} problems. The formats are in docs/specs/README.md, and for tickets in the skill track-work.")
     return 1 if problems else 0
 
 
@@ -152,6 +155,51 @@ def tasks(config: Config, args: argparse.Namespace) -> int:
             if args.all or not task.is_done:
                 print(f"  {task.status} {task.id} [{task.kind}] {task.title}")
     return 0
+
+
+def save(config: Config, _args: argparse.Namespace) -> int:
+    fresh = sys.stdin.read()
+    if not fresh.strip():
+        print("The export has no ticket, so nothing was written. Pipe `bd export` into this command, and see why it is empty.")
+        return 1
+    export = merged(fresh, committed_export(config), read_sections(config), config)
+    path = config.root / config.tasks
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text("".join(f"{row}\n" for row in export.rows), "utf-8")
+    print("\n".join([*export.notes, f"Saved {export.tickets} tickets."]))
+    return 0
+
+
+def task(config: Config, args: argparse.Namespace) -> int:
+    found = next((item for item in read_tasks(config) if item.id == args.id), None)
+    if not found:
+        print(f"{config.tasks} has no task {args.id}. Run `make tasks_save`, or correct the id.")
+        return 1
+    print(f"{found.id} {found.status} [{found.kind}] {found.title}\nspec: {found.spec or 'none'}\n{found.text}")
+    commits = [item for item in read_commits(config, "HEAD") if task_of(item.subject) == found.id]
+    print(f"commits: {len(commits)}")
+    print("\n".join(f"  {item.sha} {item.subject}" for item in commits))
+    return 0
+
+
+def _message_in(file: Path) -> list[Commit]:
+    subject = subject_of(file.read_text("utf-8"))
+    return [] if is_folded_later(subject) else [Commit(file.name, "", subject)]
+
+
+def commit(config: Config, args: argparse.Namespace) -> int:
+    findings = commit_findings(_message_in(Path(args.file)), config)
+    _print_findings("Commit refused", findings)
+    return 1 if findings else 0
+
+
+def commits(config: Config, args: argparse.Namespace) -> int:
+    sample = Path(args.sample) if args.sample else None
+    planted = _message_in(sample) if sample and sample.is_file() else []
+    findings = commit_findings([*read_branch_commits(config), *planted], config)
+    for finding in findings:
+        print(f"{finding.where}: {finding.message}")
+    return 1 if findings else 0
 
 
 def _print_findings(title: str, findings: list[Finding]) -> None:
@@ -199,6 +247,16 @@ def _parser() -> argparse.ArgumentParser:
     work.add_argument("spec", nargs="?", default="", help="part of a spec path or heading")
     work.add_argument("--all", action="store_true", help="closed tasks too")
     work.set_defaults(run=tasks)
+    commands.add_parser("save", help="write the tickets of `bd export` (stdin) to git, without those that are not ready").set_defaults(run=save)
+    story = commands.add_parser("task", help="the plan and the commits of one task")
+    story.add_argument("id")
+    story.set_defaults(run=task)
+    message = commands.add_parser("commit", help="check one message file, for the commit-msg hook")
+    message.add_argument("file")
+    message.set_defaults(run=commit)
+    branch = commands.add_parser("commits", help="check the commits of this branch, one line for each finding")
+    branch.add_argument("--sample", default="", help="also check this message file when it exists, to prove the rule")
+    branch.set_defaults(run=commits)
     commands.add_parser("check", help="format, paths, symbols and links of every entry").set_defaults(run=check)
     commands.add_parser("gate", help="check the change against the merge base").set_defaults(run=gate)
     return parser

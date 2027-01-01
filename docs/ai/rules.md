@@ -50,9 +50,45 @@ Work is tracked in beads in the root of the repository, and its export is commit
 
 - **tasks-linked-to-specs** (checked by a tool): Track work in beads (.beads/issues.jsonl committed via make tasks_save) and link every open non-chore task with --spec-id. Why: Keeps work items tied to verifiable spec anchors instead of drifting TODO lists.
 
+## tasks-hold-their-plan
+
+Each ticket, epic and milestone holds its plan in 5W2H, all seven labels, from the moment it is filed. It is short, and it is corrected when the work went another way.
+
+- **task-has-plan** (checked by a tool): Write all seven labels of 5W2H in the description of a ticket when you file it, one short line each, then make tasks_save. The skill track-work has the form. Why: The next agent starts cold from the ticket.
+
+## tickets-name-their-concept
+
+Each ticket, epic and milestone has a conventional commit as its title, always with its scope, and the scope is a concept of the domain that has a spec. One command lists all that happened to a concept, oldest first. A skill in the repository holds the rules of tickets.
+
+- **ticket-names-concept** (checked by a tool): Title a ticket as <type>(<scope>): <description>. The scope is the name of a spec in docs/specs; write the spec of a new concept first. Why: One search for a scope then tells the whole story of a concept, tickets and commits together.
+
+## commits-name-their-task
+
+Each commit is a conventional commit, always with its scope, and its first line ends with the id of its beads task: <type>(<scope>): <description> (<task id>). One command goes from a task to its plan and its commits.
+
+- **commit-names-task** (checked by a tool): Write `<type>(<scope>): <description> (<task id>)` as the first line of a commit. Why: From a line of code to the plan of its change in two commands.
+
+  Wrong, `tools/ai/commit-sample.txt`:
+
+  ```txt
+  fix: keep the order
+  ```
+
+  Right, `tools/ai/commit-sample.txt`:
+
+  ```txt
+  fix(projects): keep the order (bv-2nu)
+  ```
+
+## project-says-what-it-is
+
+project.yaml in the root says what the project is, its status, its platforms and each place where it runs, in the one format of all projects. It changes in the same commit that first deploys, moves or retires something. Nothing else repeats it.
+
+- **project-file** (checked by a tool): Say in project.yaml what the project is, its status, its platforms and where it runs, and nowhere else. Change it in the commit that deploys, moves or retires something. Why: Two copies of a status drift, and then nobody knows if people can use the product.
+
 ## one-makefile
 
-A Makefile in the root is the only door to the project. Each command is <thing>_<mode>, thing first: test_unit, test_e2e, deploy_staging. The bare thing runs all of it. The names are the same in all projects, each has a help text, and longer work is in a script.
+A Makefile in the root is the only door to the project, whatever its platform, language or framework: people, agents, hooks, CI and any other automation use it. The standard commands have the same name and the same meaning in all projects: run starts the product on this machine, test runs all tests or only the named ones, install puts on this machine the release build that deploy ships, deploy sends all of it to production. The rest is <thing>_<mode>, thing first: test_unit, deploy_staging. The bare thing does all of it. Each has a help text, and longer work is in a script.
 
 - **makefile-only-door** (checked by a tool): Expose every project command in the root Makefile using <thing>_<mode> with ## help text, and route hooks and CI through make. Why: One predictable command interface across repositories prevents agents from guessing ad-hoc scripts.
 
@@ -61,6 +97,30 @@ A Makefile in the root is the only door to the project. Each command is <thing>_
 Every process of the project is one command that an agent can run from start to end: setup of a new machine, run, build, tests, data migration, dependency updates, release, deploy, rollback, logs. No prompt, no step by hand, safe to run twice, exit code 0 only when it worked, and the last lines say what happened.
 
 - **automated-processes-makefile** (checked by a tool): Keep setup, build, run, install, test, and clean automated as non-interactive Makefile targets. Why: Every lifecycle process must be reproducible by an agent without manual steps.
+
+## deploy-through-make
+
+Every deploy, release and publication is a make command that holds all its steps. CI, scheduled jobs and other scripts only call it, so everybody takes the same way to production.
+
+- Pending: The check comes with the deploy commands: bv-a9u.3.1
+
+## fixed-versions
+
+Everything that the product is built from has one exact version in git: direct dependencies in the manifest, the rest in the lock file, and also the runtime, the SDK, the tools, the actions of CI and the base images. setup, CI and deploy take just those, and fail when manifest and lock file differ. A version changes only through make deps_update, in a commit of its own that passed make check.
+
+- Pending: package.json files hold ranges: bv-a9u.2.2
+
+## managed-toolchain
+
+Where the stack has a living version manager for its runtime, SDK or package manager, the project uses it. One file in git holds the version, setup installs it, and every make command runs through it.
+
+- Pending: make takes the node of the shell: bv-a9u.2.2
+
+## announced-landing
+
+Search engines know each public web page that is deployed. When the new version is live, make deploy runs make seo_ping, which sends every public address to IndexNow. The site and its sitemap are in the webmaster consoles of Google, Bing, Yandex and Naver.
+
+- Pending: No sitemap and no ping: bv-a9u.3.2
 
 ## managed-variables
 
@@ -403,8 +463,14 @@ Client and backend exchange the fewest bytes and round trips, over a typed contr
 
 - **wire-payload-budget** (checked by a tool): Keep serialized and gzipped multi-project snapshot payloads within the measured wire budget. Why: Prevents payload bloat across WebSocket snapshot pushes.
 
+## one-instruction-file
+
+CLAUDE.md in the root holds the guidelines. AGENTS.md is next to it, in git, and only points to it, so every agent tool starts from the same text.
+
+- **one-instruction-file** (checked by a tool): Write a guideline for agents in CLAUDE.md. AGENTS.md only points to it. Why: Two files of rules say different things after a month.
+
 ## true-instructions
 
 The instruction files of agents hold only commands, prohibitions and surprises, and all of it is true.
 
-- **verified-agent-instructions** (checked by a tool): Keep CLAUDE.md and AGENTS.md minimal and verified so every named file path and make target exists. Why: Stale instruction files mislead agents and waste context tokens.
+- **verified-agent-instructions** (checked by a tool): Name in CLAUDE.md only commands and files that exist. Why: Stale instruction files mislead agents and waste context tokens.

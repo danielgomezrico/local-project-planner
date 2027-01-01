@@ -16,7 +16,7 @@ PATH_WITH_SYMBOLS = re.compile(r"`([^`\n]+)`\s*\(([^()]*)\)")
 SYMBOL = re.compile(r"^[A-Za-z_$][\w$]*$")
 WHEN = re.compile(r"^\d{4}-\d{2}-\d{2}\b.*\b(accepted|proposed|recorded|replaced by)\b", re.I)
 WILDCARD = re.compile(r"[*<]")
-GUIDE_FILES = ("README.md", "tasks.md")
+GUIDE_FILES = ("docs/specs/README.md",)
 
 
 @dataclass(frozen=True)
@@ -34,7 +34,7 @@ class Problem:
 
 
 def _is_guide_or_generated(file: str) -> bool:
-    return file.startswith("docs/ai/") or posixpath.basename(file) in GUIDE_FILES
+    return file.startswith("docs/ai/") or file in GUIDE_FILES
 
 
 def labels_of(text: str) -> dict[str, str]:

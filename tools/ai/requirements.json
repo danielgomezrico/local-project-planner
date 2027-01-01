@@ -11,15 +11,63 @@
     "tool_only": true
   },
   {
+    "id": "tasks-hold-their-plan",
+    "outcome": "Each ticket, epic and milestone holds its plan in 5W2H, all seven labels, from the moment it is filed. It is short, and it is corrected when the work went another way.",
+    "violation": "An open ticket, epic or milestone with a label missing; a plan over the size limit; a plan in a document or a chat only.",
+    "tool_only": true
+  },
+  {
+    "id": "tickets-name-their-concept",
+    "outcome": "Each ticket, epic and milestone has a conventional commit as its title, always with its scope, and the scope is a concept of the domain that has a spec. One command lists all that happened to a concept, oldest first. A skill in the repository holds the rules of tickets.",
+    "violation": "An open ticket with no scope, or with a layer, a folder or an unknown word as its scope.",
+    "tool_only": true
+  },
+  {
+    "id": "commits-name-their-task",
+    "outcome": "Each commit is a conventional commit, always with its scope, and its first line ends with the id of its beads task: <type>(<scope>): <description> (<task id>). One command goes from a task to its plan and its commits.",
+    "violation": "A commit with no scope, with no task, or with a task that does not exist.",
+    "tool_only": true
+  },
+  {
+    "id": "project-says-what-it-is",
+    "outcome": "project.yaml in the root says what the project is, its status, its platforms and each place where it runs, in the one format of all projects. It changes in the same commit that first deploys, moves or retires something. Nothing else repeats it.",
+    "violation": "No project.yaml, or one that the check of the format refuses; a status, a platform or a deployment address that is not true; a status block in the README.",
+    "tool_only": true
+  },
+  {
     "id": "one-makefile",
-    "outcome": "A Makefile in the root is the only door to the project. Each command is <thing>_<mode>, thing first: test_unit, test_e2e, deploy_staging. The bare thing runs all of it. The names are the same in all projects, each has a help text, and longer work is in a script.",
-    "violation": "A name with the mode first, such as unit_test; a command with no help; a target that does not run; CI or a hook that does not use the Makefile.",
+    "outcome": "A Makefile in the root is the only door to the project, whatever its platform, language or framework: people, agents, hooks, CI and any other automation use it. The standard commands have the same name and the same meaning in all projects: run starts the product on this machine, test runs all tests or only the named ones, install puts on this machine the release build that deploy ships, deploy sends all of it to production. The rest is <thing>_<mode>, thing first: test_unit, deploy_staging. The bare thing does all of it. Each has a help text, and longer work is in a script.",
+    "violation": "A name with the mode first, such as unit_test; a command with no help; a target that does not run; a test command that can not run one test; an install that only fetches dependencies or installs a debug build; a deploy that leaves a part of the product out; CI or a hook that does not use the Makefile.",
     "tool_only": true
   },
   {
     "id": "automated-processes",
     "outcome": "Every process of the project is one command that an agent can run from start to end: setup of a new machine, run, build, tests, data migration, dependency updates, release, deploy, rollback, logs. No prompt, no step by hand, safe to run twice, exit code 0 only when it worked, and the last lines say what happened.",
     "violation": "A step that is only in a document, in a web console or in the memory of a person; a command that waits for an answer; a deploy that does not test what it deployed.",
+    "tool_only": true
+  },
+  {
+    "id": "deploy-through-make",
+    "outcome": "Every deploy, release and publication is a make command that holds all its steps. CI, scheduled jobs and other scripts only call it, so everybody takes the same way to production.",
+    "violation": "A deploy tool that is called from a CI file, a hook or a script that no make command owns; a step of the deploy that only CI has.",
+    "tool_only": true
+  },
+  {
+    "id": "fixed-versions",
+    "outcome": "Everything that the product is built from has one exact version in git: direct dependencies in the manifest, the rest in the lock file, and also the runtime, the SDK, the tools, the actions of CI and the base images. setup, CI and deploy take just those, and fail when manifest and lock file differ. A version changes only through make deps_update, in a commit of its own that passed make check.",
+    "violation": "A range, a name that moves, such as latest, or no version; no lock file in git; an install that may rewrite the lock file; a bot or a job that merges updates with nobody asking.",
+    "tool_only": true
+  },
+  {
+    "id": "managed-toolchain",
+    "outcome": "Where the stack has a living version manager for its runtime, SDK or package manager, the project uses it. One file in git holds the version, setup installs it, and every make command runs through it.",
+    "violation": "A make command that takes the runtime or the SDK that happens to be on the machine; two files that hold different versions of the same tool.",
+    "tool_only": true
+  },
+  {
+    "id": "announced-landing",
+    "outcome": "Search engines know each public web page that is deployed. When the new version is live, make deploy runs make seo_ping, which sends every public address to IndexNow. The site and its sitemap are in the webmaster consoles of Google, Bing, Yandex and Naver.",
+    "violation": "A deploy to production with no ping; a ping before the new version answers, or from a preview; a key file that the live site does not serve; an address in the sitemap that the ping leaves out; a console without the site and no ticket for it.",
     "tool_only": true
   },
   {
@@ -160,6 +208,12 @@
     "id": "efficient-wire",
     "outcome": "Client and backend exchange the fewest bytes and round trips, over a typed contract. The format is chosen by measuring the real payloads of this product.",
     "violation": "A breaking contract change; a payload over its budget."
+  },
+  {
+    "id": "one-instruction-file",
+    "outcome": "CLAUDE.md in the root holds the guidelines. AGENTS.md is next to it, in git, and only points to it, so every agent tool starts from the same text.",
+    "violation": "No AGENTS.md; a guideline or a copy in AGENTS.md.",
+    "tool_only": true
   },
   {
     "id": "true-instructions",

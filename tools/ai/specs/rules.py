@@ -6,6 +6,9 @@ import subprocess
 from config import Config
 from graph import CODE, FENCED, Problem
 
+GUIDELINES = "CLAUDE.md"
+POINTER_FILE = "AGENTS.md"
+POINTER = "Read `CLAUDE.md` in this folder before anything else and follow it. All guidelines are there."
 PATH = re.compile(r"^[\w.-]+(?:/[\w.\[\]-]+)+/?$")
 
 
@@ -41,6 +44,16 @@ def _line_problems(line: str, config: Config, runners: dict[str, set[str]]) -> l
         ),
         *(f"names the path `{path}`, which does not exist" for path in paths),
     ]
+
+
+def pointer_problems(config: Config) -> list[Problem]:
+    guidelines, pointer = config.root / GUIDELINES, config.root / POINTER_FILE
+    if not guidelines.is_file():
+        return [Problem(GUIDELINES, 1, f"is missing. Move the guidelines of {POINTER_FILE} there")] if pointer.is_file() else []
+    is_link = pointer.is_symlink() and pointer.resolve() == guidelines.resolve()
+    if is_link or (config.read(POINTER_FILE) or "").strip() == POINTER:
+        return []
+    return [Problem(POINTER_FILE, 1, f"only points to {GUIDELINES}. Move its guidelines there and write only: {POINTER}")]
 
 
 def rule_problems(config: Config) -> list[Problem]:

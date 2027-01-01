@@ -19,6 +19,7 @@ KNOWN_KEYS = {
     "rules",
     "runners",
     "tasks",
+    "plan_limit",
 }
 
 
@@ -37,6 +38,7 @@ class Config:
     rules: tuple[str, ...] = ("CLAUDE.md", "AGENTS.md")
     runners: dict[str, str] = field(default_factory=dict)
     tasks: str = ".beads/issues.jsonl"
+    plan_limit: int = 1200
 
     @property
     def index_path(self) -> Path:

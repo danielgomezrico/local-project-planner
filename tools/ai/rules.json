@@ -30,19 +30,14 @@
           "docs/specs/probe_good.md": "# Probe\n\n## Decisions\n\n### Valid ref\n\n- **What:** Test\n- **Why:** Test\n- **Who:** dan\n- **When:** 2026-12-30, accepted\n- **Where:** `packages/shared/src/domain.ts` (`WorkItemNode`)\n- **How:** Test\n- **How much:** Zero\n"
         }
       },
-      "tool": {
-        "name": "tools/ai/specs",
-        "version": "1.0.0",
-        "latest": "echo 1.0.0",
-        "installed": "echo 1.0.0"
-      },
       "sources": [
         {
-          "from": "docs/specs/README.md",
-          "read": "2026-12-30"
+          "from": "tools/ai/specs, engine 3.14.1, and a trial: make rules_prove here",
+          "read": "2026-12-31"
         }
       ],
-      "reviewed": "2026-12-30"
+      "reviewed": "2026-12-31",
+      "finding": "^docs/\\S+?:\\d+: "
     },
     {
       "id": "tasks-linked-to-specs",
@@ -63,28 +58,23 @@
       "probe": {
         "bad": {
           ".beads/issues.jsonl": {
-            "append": "{\"id\":\"bv-probe\",\"title\":\"Unlinked task\",\"status\":\"open\",\"issue_type\":\"task\",\"priority\":2}\n"
+            "append": "{\"_type\": \"issue\", \"id\": \"bv-zzz\", \"title\": \"feat(projects): a bigger list\", \"status\": \"open\", \"priority\": 2, \"issue_type\": \"task\", \"created_at\": \"2026-12-31T00:00:00Z\", \"updated_at\": \"2026-12-31T00:00:00Z\", \"spec_id\": \"docs/specs/gone.md\", \"description\": \"- **What**: A bigger list.\\n- **Why**: A bigger list.\\n- **Who**: A bigger list.\\n- **When**: A bigger list.\\n- **Where**: A bigger list.\\n- **How**: A bigger list.\\n- **How much**: A bigger list.\"}\n"
           }
         },
         "good": {
           ".beads/issues.jsonl": {
-            "append": "{\"id\":\"bv-probe\",\"title\":\"Linked task\",\"status\":\"open\",\"issue_type\":\"task\",\"priority\":2,\"spec_id\":\"docs/specs/architecture.md#third-party-adapter-isolation\"}\n"
+            "append": "{\"_type\": \"issue\", \"id\": \"bv-zzz\", \"title\": \"feat(projects): a bigger list\", \"status\": \"open\", \"priority\": 2, \"issue_type\": \"task\", \"created_at\": \"2026-12-31T00:00:00Z\", \"updated_at\": \"2026-12-31T00:00:00Z\", \"spec_id\": \"docs/specs/projects.md\", \"description\": \"- **What**: A bigger list.\\n- **Why**: A bigger list.\\n- **Who**: A bigger list.\\n- **When**: A bigger list.\\n- **Where**: A bigger list.\\n- **How**: A bigger list.\\n- **How much**: A bigger list.\"}\n"
           }
         }
       },
-      "tool": {
-        "name": "bd",
-        "version": "installed",
-        "latest": "echo installed",
-        "installed": "bd --version | head -n 1"
-      },
       "sources": [
         {
-          "from": "docs/specs/tasks.md",
-          "read": "2026-12-30"
+          "from": "tools/ai/specs, engine 3.14.1, and a trial: make rules_prove here",
+          "read": "2026-12-31"
         }
       ],
-      "reviewed": "2026-12-30"
+      "reviewed": "2026-12-31",
+      "finding": "^\\.beads/issues\\.jsonl:\\d+: \\S+ names (?:no|the) spec\\b"
     },
     {
       "id": "makefile-only-door",
@@ -885,14 +875,17 @@
       "kind": "check",
       "statement": "Route errors through reportError/MonitoringSink so attaching or detaching a sink is one line and failing sinks never break callers.",
       "why": "Guarantees fault-isolated observability across sinks.",
-      "command": "pnpm --dir packages/shared exec vitest run test/abstractions.test.ts",
+      "command": "ONLY=abstractions.test node scripts/test/run.mjs unit",
       "ok_codes": [
         0,
         1
       ],
       "uses": [
         "packages/shared/src/monitoring/index.ts",
-        "packages/shared/test/abstractions.test.ts"
+        "packages/shared/test/abstractions.test.ts",
+        "scripts/test/pick.mjs",
+        "scripts/test/run.mjs",
+        "vitest.config.mjs"
       ],
       "limit": 0,
       "probe": {
@@ -1239,13 +1232,16 @@
       "kind": "check",
       "statement": "Keep serialized and gzipped multi-project snapshot payloads within the measured wire budget.",
       "why": "Prevents payload bloat across WebSocket snapshot pushes.",
-      "command": "pnpm --dir packages/shared exec vitest run test/wire-contract.test.ts",
+      "command": "ONLY=wire-contract.test node scripts/test/run.mjs unit",
       "ok_codes": [
         0,
         1
       ],
       "uses": [
-        "packages/shared/test/wire-contract.test.ts"
+        "packages/shared/test/wire-contract.test.ts",
+        "scripts/test/pick.mjs",
+        "scripts/test/run.mjs",
+        "vitest.config.mjs"
       ],
       "limit": 0,
       "probe": {
@@ -1281,7 +1277,7 @@
       "id": "verified-agent-instructions",
       "requirement": "true-instructions",
       "kind": "check",
-      "statement": "Keep CLAUDE.md and AGENTS.md minimal and verified so every named file path and make target exists.",
+      "statement": "Name in CLAUDE.md only commands and files that exist.",
       "why": "Stale instruction files mislead agents and waste context tokens.",
       "command": "python3 tools/ai/specs check",
       "ok_codes": [
@@ -1306,66 +1302,238 @@
           }
         }
       },
-      "tool": {
-        "name": "tools/ai/specs",
-        "version": "1.0.0",
-        "latest": "echo 1.0.0",
-        "installed": "echo 1.0.0"
+      "sources": [
+        {
+          "from": "tools/ai/specs, engine 3.14.1, and a trial: make rules_prove here",
+          "read": "2026-12-31"
+        }
+      ],
+      "reviewed": "2026-12-31",
+      "finding": "^CLAUDE\\.md"
+    },
+    {
+      "kind": "check",
+      "limit": 0,
+      "reviewed": "2026-12-31",
+      "id": "task-has-plan",
+      "requirement": "tasks-hold-their-plan",
+      "statement": "Write all seven labels of 5W2H in the description of a ticket when you file it, one short line each, then make tasks_save. The skill track-work has the form.",
+      "why": "The next agent starts cold from the ticket.",
+      "command": "python3 tools/ai/specs check",
+      "finding": "^\\.beads/issues\\.jsonl:\\d+: .*\\b5W2H\\b",
+      "ok_codes": [
+        0,
+        1
+      ],
+      "uses": [
+        "docs/specs/specs.json"
+      ],
+      "probe": {
+        "bad": {
+          ".beads/issues.jsonl": {
+            "append": "{\"_type\": \"issue\", \"id\": \"bv-zzz\", \"title\": \"feat(projects): a bigger list\", \"status\": \"open\", \"priority\": 2, \"issue_type\": \"task\", \"created_at\": \"2026-12-31T00:00:00Z\", \"updated_at\": \"2026-12-31T00:00:00Z\", \"spec_id\": \"docs/specs/projects.md\", \"description\": \"Do it\"}\n"
+          }
+        },
+        "good": {
+          ".beads/issues.jsonl": {
+            "append": "{\"_type\": \"issue\", \"id\": \"bv-zzz\", \"title\": \"feat(projects): a bigger list\", \"status\": \"open\", \"priority\": 2, \"issue_type\": \"task\", \"created_at\": \"2026-12-31T00:00:00Z\", \"updated_at\": \"2026-12-31T00:00:00Z\", \"spec_id\": \"docs/specs/projects.md\", \"description\": \"- **What**: A bigger list.\\n- **Why**: A bigger list.\\n- **Who**: A bigger list.\\n- **When**: A bigger list.\\n- **Where**: A bigger list.\\n- **How**: A bigger list.\\n- **How much**: A bigger list.\"}\n"
+          }
+        }
       },
       "sources": [
         {
-          "from": "CLAUDE.md",
-          "read": "2026-12-30"
+          "from": ".claude/skills/track-work/SKILL.md",
+          "read": "2026-12-31"
+        },
+        {
+          "from": "trial: make rules_prove here with the engine 3.14.1",
+          "read": "2026-12-31"
         }
+      ]
+    },
+    {
+      "kind": "check",
+      "limit": 0,
+      "reviewed": "2026-12-31",
+      "id": "ticket-names-concept",
+      "requirement": "tickets-name-their-concept",
+      "statement": "Title a ticket as <type>(<scope>): <description>. The scope is the name of a spec in docs/specs; write the spec of a new concept first.",
+      "why": "One search for a scope then tells the whole story of a concept, tickets and commits together.",
+      "command": "python3 tools/ai/specs check",
+      "finding": "^\\.beads/issues\\.jsonl:\\d+: \\S+ has the (?:title|type|scope)\\b",
+      "ok_codes": [
+        0,
+        1
       ],
-      "reviewed": "2026-12-30"
+      "uses": [
+        "docs/specs/specs.json",
+        ".claude/skills/track-work/SKILL.md"
+      ],
+      "probe": {
+        "bad": {
+          ".beads/issues.jsonl": {
+            "append": "{\"_type\": \"issue\", \"id\": \"bv-zzz\", \"title\": \"feat(utils): a bigger list\", \"status\": \"open\", \"priority\": 2, \"issue_type\": \"task\", \"created_at\": \"2026-12-31T00:00:00Z\", \"updated_at\": \"2026-12-31T00:00:00Z\", \"spec_id\": \"docs/specs/projects.md\", \"description\": \"- **What**: A bigger list.\\n- **Why**: A bigger list.\\n- **Who**: A bigger list.\\n- **When**: A bigger list.\\n- **Where**: A bigger list.\\n- **How**: A bigger list.\\n- **How much**: A bigger list.\"}\n"
+          }
+        },
+        "good": {
+          ".beads/issues.jsonl": {
+            "append": "{\"_type\": \"issue\", \"id\": \"bv-zzz\", \"title\": \"feat(projects): a bigger list\", \"status\": \"open\", \"priority\": 2, \"issue_type\": \"task\", \"created_at\": \"2026-12-31T00:00:00Z\", \"updated_at\": \"2026-12-31T00:00:00Z\", \"spec_id\": \"docs/specs/projects.md\", \"description\": \"- **What**: A bigger list.\\n- **Why**: A bigger list.\\n- **Who**: A bigger list.\\n- **When**: A bigger list.\\n- **Where**: A bigger list.\\n- **How**: A bigger list.\\n- **How much**: A bigger list.\"}\n"
+          }
+        }
+      },
+      "sources": [
+        {
+          "from": ".claude/skills/track-work/SKILL.md",
+          "read": "2026-12-31"
+        },
+        {
+          "from": "trial: make rules_prove here with the engine 3.14.1",
+          "read": "2026-12-31"
+        }
+      ]
+    },
+    {
+      "kind": "check",
+      "limit": 0,
+      "reviewed": "2026-12-31",
+      "id": "commit-names-task",
+      "requirement": "commits-name-their-task",
+      "statement": "Write `<type>(<scope>): <description> (<task id>)` as the first line of a commit.",
+      "why": "From a line of code to the plan of its change in two commands.",
+      "command": "python3 tools/ai/specs commits --sample tools/ai/commit-sample.txt",
+      "finding": "^commit ",
+      "ok_codes": [
+        0,
+        1
+      ],
+      "uses": [
+        ".githooks/commit-msg"
+      ],
+      "probe": {
+        "bad": {
+          "tools/ai/commit-sample.txt": "fix: keep the order\n"
+        },
+        "good": {
+          "tools/ai/commit-sample.txt": "fix(projects): keep the order (bv-2nu)\n"
+        },
+        "fixed_names": true
+      },
+      "sources": [
+        {
+          "from": ".claude/skills/track-work/SKILL.md",
+          "read": "2026-12-31"
+        },
+        {
+          "from": "trial: make rules_prove here with the engine 3.14.1",
+          "read": "2026-12-31"
+        }
+      ]
+    },
+    {
+      "kind": "check",
+      "limit": 0,
+      "reviewed": "2026-12-31",
+      "id": "project-file",
+      "requirement": "project-says-what-it-is",
+      "statement": "Say in project.yaml what the project is, its status, its platforms and where it runs, and nowhere else. Change it in the commit that deploys, moves or retires something.",
+      "why": "Two copies of a status drift, and then nobody knows if people can use the product.",
+      "command": "node scripts/check/project.mjs",
+      "finding": "^(?:project\\.yaml|README\\.md:\\d+): ",
+      "ok_codes": [
+        0,
+        1
+      ],
+      "uses": [
+        "scripts/check/project.mjs",
+        "project.yaml",
+        "packages/shared/src/project-profile.ts",
+        "packages/server/src/project-commands.ts"
+      ],
+      "probe": {
+        "bad": {
+          "project.yaml": {
+            "replace": [
+              "status: prod\nkind",
+              "status: almost\nkind"
+            ]
+          }
+        },
+        "good": {
+          "project.yaml": {
+            "replace": [
+              "status: prod\nkind",
+              "status: beta\nkind"
+            ]
+          }
+        }
+      },
+      "sources": [
+        {
+          "from": "docs/MANIFESTO.md",
+          "read": "2026-12-31"
+        },
+        {
+          "from": "trial: make lint_project with a wrong status and with a status block in the README",
+          "read": "2026-12-31"
+        }
+      ]
+    },
+    {
+      "kind": "check",
+      "limit": 0,
+      "reviewed": "2026-12-31",
+      "id": "one-instruction-file",
+      "requirement": "one-instruction-file",
+      "statement": "Write a guideline for agents in CLAUDE.md. AGENTS.md only points to it.",
+      "why": "Two files of rules say different things after a month.",
+      "command": "python3 tools/ai/specs check",
+      "finding": "^AGENTS\\.md",
+      "ok_codes": [
+        0,
+        1
+      ],
+      "uses": [
+        "docs/specs/specs.json"
+      ],
+      "probe": {
+        "bad": {
+          "AGENTS.md": {
+            "append": "\n- Run the tests twice.\n"
+          }
+        },
+        "good": {
+          "CLAUDE.md": {
+            "append": "\n- Run `make test_unit` twice.\n"
+          }
+        }
+      },
+      "sources": [
+        {
+          "from": ".claude/skills/track-work/SKILL.md",
+          "read": "2026-12-31"
+        },
+        {
+          "from": "trial: make rules_prove here with the engine 3.14.1",
+          "read": "2026-12-31"
+        }
+      ]
     }
   ],
   "exempt": {
     "detachable-analytics": "Local single-user developer CLI/workbench running on 127.0.0.1 with no product analytics or telemetry."
   },
-  "pending": {},
+  "pending": {
+    "deploy-through-make": "The check comes with the deploy commands: bv-a9u.3.1",
+    "fixed-versions": "package.json files hold ranges: bv-a9u.2.2",
+    "managed-toolchain": "make takes the node of the shell: bv-a9u.2.2",
+    "announced-landing": "No sitemap and no ping: bv-a9u.3.2"
+  },
   "retired": {},
   "commands": {
-    "things": [
-      "help",
-      "setup",
-      "install",
-      "uninstall",
-      "clean",
-      "run",
-      "build",
-      "test",
-      "format",
-      "lint",
-      "check",
-      "deploy",
-      "deps",
-      "secrets",
-      "specs",
-      "tasks",
-      "rules",
-      "status"
-    ],
-    "allow_bare": [
-      "help",
-      "setup",
-      "install",
-      "uninstall",
-      "clean",
-      "run",
-      "build",
-      "test",
-      "format",
-      "lint",
-      "check",
-      "status",
-      "deploy"
-    ],
+    "things": [],
     "skip": {
-      "release": "WIP local tool not yet published to a package registry.",
-      "db": "Reads project-owned .beads databases read-only via bd CLI; owns no database migrations.",
-      "logs": "Local LaunchAgent logs live at ~/Library/Logs/beads-visualizer/ rather than a remote service."
+      "release": "The page has no release besides its deploy, and the server comes from make install.",
+      "db": "Reads the .beads databases of the projects with bd and owns no database."
     }
   }
 }

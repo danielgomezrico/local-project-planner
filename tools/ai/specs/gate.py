@@ -1,14 +1,17 @@
 from __future__ import annotations
 
 import subprocess
+from collections.abc import Iterable
 from dataclasses import dataclass, field
 from fnmatch import fnmatch
 
+from commits import Commit, subject_problems
 from config import Config
 from features import Feature, feature_problems, features_of, variant_labels
 from graph import governs, is_decision, labels_of, problems_of
 from sections import Section, parse_sections
 from store import read_sections
+from tasks import Task, form_problems, parse_tasks, read_tasks, scopes_of
 
 NO_DECISION = "No-Decision:"
 
@@ -33,6 +36,8 @@ class Change:
     before: tuple[Section, ...]
     after: tuple[Section, ...]
     messages: str = ""
+    commits: tuple[Commit, ...] = ()
+    tasks_before: tuple[Task, ...] | None = None
 
 
 def _git(config: Config, *args: str) -> str | None:
@@ -49,14 +54,58 @@ def _before_a_clean_head(config: Config, base: str) -> str:
     return previous.strip() if previous else base
 
 
-def read_change(config: Config) -> Change:
+def _base_of(config: Config) -> str:
     fallback = config.base.split("/")[-1]
     base = _git(config, "merge-base", "HEAD", config.base) or _git(
         config, "merge-base", "HEAD", fallback
     )
     if not base:
         raise SystemExit(f"No merge base with {config.base}: fetch it or set base in specs.json.")
-    base = _before_a_clean_head(config, base.strip())
+    return _before_a_clean_head(config, base.strip())
+
+
+def read_commits(config: Config, revisions: str) -> list[Commit]:
+    shown = _git(config, "log", "--no-merges", "--format=%h%x00%an%x00%s", revisions) or ""
+    return [Commit(*line.split("\0", 2)) for line in shown.splitlines()]
+
+
+def read_branch_commits(config: Config) -> list[Commit]:
+    return read_commits(config, f"{_base_of(config)}..HEAD")
+
+
+def known_tasks(config: Config) -> set[str] | None:
+    return {task.id for task in read_tasks(config)} if config.exists(config.tasks) else None
+
+
+def commit_findings(commits: Iterable[Commit], config: Config) -> list[Finding]:
+    tasks = known_tasks(config)
+    return [
+        Finding(f"commit {commit.sha}", f'"{commit.subject}" {problem}.', "Reword the commit before the push.")
+        for commit in commits
+        for problem in subject_problems(commit.subject, tasks, commit.is_from_a_bot)
+    ]
+
+
+def _closed_task_findings(change: Change, config: Config) -> list[Finding]:
+    if change.tasks_before is None:
+        return []
+    scopes = scopes_of(list(change.after))
+    was_done = {task.id for task in change.tasks_before if task.is_done}
+    return [
+        Finding(f"{config.tasks}:{task.line}", f"{problem}.", "Correct the ticket to what was done, then `make tasks_save`.")
+        for task in read_tasks(config)
+        if task.is_done and task.id not in was_done
+        for problem in form_problems(task, scopes, config.plan_limit)
+    ]
+
+
+def committed_export(config: Config) -> str:
+    return _git(config, "show", f"HEAD:{config.tasks}") or ""
+
+
+def read_change(config: Config) -> Change:
+    base = _base_of(config)
+    export = _git(config, "show", f"{base}:{config.tasks}")
     tracked = _git(config, "diff", "--name-only", "--diff-filter=d", base) or ""
     fresh = _git(config, "ls-files", "--others", "--exclude-standard") or ""
     listed = _git(config, "ls-tree", "-r", "--name-only", base, "--", *config.sources) or ""
@@ -71,6 +120,8 @@ def read_change(config: Config) -> Change:
         before=tuple(before),
         after=tuple(read_sections(config)),
         messages=_git(config, "log", "--format=%B", f"{base}..HEAD") or "",
+        commits=tuple(read_commits(config, f"{base}..HEAD")),
+        tasks_before=None if export is None else tuple(parse_tasks(export)),
     )
 
 
@@ -149,6 +200,8 @@ def run_gate(change: Change, config: Config) -> GateResult:
             Finding(f"{problem.file}:{problem.line}", problem.message, "Fix the entry.")
         )
     result.failures += _decision_findings(change, config)
+    result.failures += commit_findings(change.commits, config)
+    result.failures += _closed_task_findings(change, config)
     if not after:
         return result
     edited: set[str] = set()

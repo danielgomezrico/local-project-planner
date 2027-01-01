@@ -1,6 +1,6 @@
 # Specs and decision entries
 
-A spec says how one area works. Its decision entries say why the code is the way it is. The code has no comments (`make check` fails on one), so a reason lives here or nowhere.
+A spec says how one area works. An area is a concept of the domain, and its file name is the scope of the tickets and commits about it. Its decision entries say why the code is the way it is. The code has no comments (`make check` fails on one), so a reason lives here or nowhere.
 
 ## Ask before you read code
 
@@ -9,7 +9,7 @@ make specs_ask Q="why does an order keep its price"   # ranked sections with fil
 make specs_why FILE=src/orders/price.ts               # the decisions that govern one file
 make specs_log SINCE=2026-01-01                 # decisions by date, newest first
 make check_change                                  # check this change against the specs
-make tasks_list SPEC=orders.md                       # what is done and what is missing (guide: tasks.md)
+make tasks_list SPEC=orders.md                       # what is done and what is missing (skill: track-work)
 ```
 
 Search is by keyword, with no model and no network. Ask with the words of the code: a file, a function, a limit. An empty answer is not proof that no decision exists: ask once more with other words, then run `make specs_why`.

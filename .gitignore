@@ -14,10 +14,12 @@ __pycache__/
 /.beads/*.db*
 /.beads/backup/
 /.beads/http_target.json
+!/.claude/
 /.claude/*
 !/.claude/settings.json
 !/.claude/hooks/
 !/.claude/hooks/*
+!/.claude/skills/
 .DS_Store
 coverage/
 *.tsbuildinfo

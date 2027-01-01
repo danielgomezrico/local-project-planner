@@ -1,5 +1,9 @@
 {
-  "sources": ["docs/specs", "docs/architecture", "docs/ai"],
+  "sources": [
+    "docs/specs",
+    "docs/architecture",
+    "docs/ai"
+  ],
   "features": "docs/specs/features",
   "gated": [
     "packages/shared/src/",
@@ -11,7 +15,9 @@
     "tools/ai/rules.json",
     "biome.json",
     "config/variables.json",
-    "config/vault.txt"
+    "config/vault.txt",
+    "tools/ai/ignores.json",
+    "vitest.config.mjs"
   ],
   "base": "main",
   "variants": {},
@@ -32,9 +38,14 @@
     "Where do the details of a project live?": "docs/specs/projects.md#the-details-of-a-project-live-in-its-own-repository",
     "How does an agent write project.yaml?": "docs/specs/projects.md#one-guide-describes-the-file-for-all-projects",
     "What counts as backlog?": "docs/specs/projects.md#progress-has-four-stages-and-blocked-work-is-planned-work",
-    "Why can cards not be dragged on the board?": "docs/specs/outline.md#the-board-does-not-change-tickets"
+    "Why can cards not be dragged on the board?": "docs/specs/outline.md#the-board-does-not-change-tickets",
+    "Why are the rule engines not edited here?": "docs/specs/rules.md#the-engines-are-copies-and-are-never-edited-here",
+    "Why does a test command fail when nothing ran?": "docs/specs/rules.md#a-test-command-fails-when-it-ran-nothing"
   },
-  "rules": ["CLAUDE.md", "AGENTS.md"],
+  "rules": [
+    "CLAUDE.md",
+    "AGENTS.md"
+  ],
   "runners": {
     "\\bmake ([a-z][\\w-]*)": "python3 tools/ai/list_make_targets.py"
   }

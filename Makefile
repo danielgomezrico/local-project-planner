@@ -88,6 +88,9 @@ lint_ignores: ## verify all file readers see source and hide bulk/secrets
 lint_project: build_server ## check project.yaml, and that the README does not repeat it
 	@node scripts/check/project.mjs
 
+lint_commit: ## check one commit message: FILE=path
+	@$(SPECS) commit "$(FILE)"
+
 lint: lint_project lint_rules lint_specs lint_ignores ## run all static, rule, spec, and ignore checks
 
 test: ## run all tests that need no other program; ONLY="<file or name>" for some
@@ -138,8 +141,11 @@ specs_tests: ## list tests for features owning FILES
 tasks_list: ## show done and missing tasks for SPEC
 	@$(SPECS) tasks "$(SPEC)"
 
-tasks_save: ## write the tasks to .beads/issues.jsonl
-	@bd export -o .beads/issues.jsonl
+tasks_show: ## show the plan and the commits of one task: T=id
+	@$(SPECS) task "$(T)"
+
+tasks_save: ## write the tasks that are ready to .beads/issues.jsonl
+	@bd export | $(SPECS) save
 
 tasks_load: ## import beads tasks from .beads/issues.jsonl
 	@bd import .beads/issues.jsonl

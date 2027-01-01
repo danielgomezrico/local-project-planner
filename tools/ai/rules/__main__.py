@@ -12,6 +12,7 @@ from collections.abc import Iterator
 from contextlib import contextmanager
 from datetime import date
 from fnmatch import fnmatch
+from itertools import product
 from pathlib import Path
 
 sys.dont_write_bytecode = True
@@ -112,7 +113,7 @@ def check(ledger: Ledger, args: argparse.Namespace) -> int:
     results = evaluate(rules, ledger.checks(), ledger.root)
     failures = [line for result in results for line in report(result)]
     failures += [
-        f"NOT PROVEN {rule.id}: it, its config or its scripts changed after the last proof. Run prove {rule.id}"
+        f"NOT PROVEN {rule.id}: it, its config or its scripts changed after the last proof. Commit the change, run `make rules_prove`, then commit tools/ai/proofs.json"
         for rule in unproven(ledger, rules)
     ]
     print("\n".join(failures) or f"{len(results)} rules pass.")
@@ -147,10 +148,15 @@ def findings(ledger: Ledger, _args: argparse.Namespace) -> int:
     return 0
 
 
+def _matches(file: str, pattern: str) -> bool:
+    first, *rest = pattern.split("**/")
+    shapes = product(("", "*/"), repeat=len(rest))
+    return any(fnmatch(file, first + "".join(map("".join, zip(shape, rest)))) for shape in shapes)
+
+
 def _files_for(rules: list[Rule], files: list[str]) -> list[str]:
     patterns = [pattern for rule in rules for pattern in rule.raw.get("files", ["*"])]
-    patterns += [pattern.replace("**/", "") for pattern in patterns if "**/" in pattern]
-    return [file for file in files if any(fnmatch(file, pattern) for pattern in patterns)]
+    return [file for file in files if any(_matches(file, pattern) for pattern in patterns)]
 
 
 def _orders(rules: list[Rule], done: Run) -> list[str]:
@@ -159,10 +165,11 @@ def _orders(rules: list[Rule], done: Run) -> list[str]:
 
 
 def quick(ledger: Ledger, args: argparse.Namespace) -> int:
+    root = ledger.root.resolve()
     paths = [Path(file).resolve() for file in args.files]
-    kept = [path.relative_to(ledger.root.resolve()).as_posix() for path in paths if path.is_file()]
+    kept = [path.relative_to(root).as_posix() for path in paths if path.is_file() and path.is_relative_to(root)]
     if len(kept) < len(paths):
-        print(f"Skipped {len(paths) - len(kept)} files that do not exist.")
+        print(f"Skipped {len(paths) - len(kept)} files that do not exist here.")
     failed = 0
     for command in dict.fromkeys(rule.raw["quick"] for rule in ledger.checks() if rule.raw.get("quick")):
         rules = [rule for rule in ledger.checks() if rule.raw.get("quick") == command]
