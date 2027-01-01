@@ -159,7 +159,10 @@ tasks_show: ## show the plan and the commits of one task: T=id
 	@$(SPECS) task "$(T)"
 
 tasks_save: ## write the tasks that are ready to .beads/issues.jsonl
-	@bd export | $(SPECS) save
+	@bd export | $(NODE) scripts/privacy/clean.mjs | $(SPECS) save
+
+secrets_push: ## refuse a push with private names of this computer; git gives the commits on stdin
+	@$(NODE) scripts/privacy/check-push.mjs
 
 tasks_load: ## import beads tasks from .beads/issues.jsonl
 	@bd import .beads/issues.jsonl

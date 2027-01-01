@@ -19,3 +19,12 @@ The page on GitHub Pages, and who may use the local server.
 - **Where**: `packages/server/src/adapters/request-access.ts`, `packages/server/src/adapters/http-realtime-bus.ts`, `packages/server/src/server.ts`, `packages/server/src/cli.ts`
 - **Tests**: `packages/server/test/request-access.test.ts` "refuses another site, and a foreign name that points to this computer", `packages/server/test/request-access.test.ts` "applies the same check to the live connection", `packages/server/test/request-access.test.ts` "starts an agent for its own page and never for the published page"
 - **Spec**: [Published page](../published-page.md#only-our-own-page-may-talk-to-the-local-server)
+
+## Keep private names private
+
+- **Id**: `published-page.private-names`
+- **What**: Private names of this computer become sample names in the saved tickets, and a push that holds one is refused.
+- **State**: ready
+- **Where**: `scripts/privacy/private-names.mjs`, `scripts/privacy/clean.mjs`, `scripts/privacy/check-push.mjs`
+- **Tests**: `scripts/privacy/privacy.e2e.test.mjs` "become sample names in the saved tickets, as whole words and the longest first", `scripts/privacy/privacy.e2e.test.mjs` "stop a push in a file, a message or an older commit, and not what is public already"
+- **Spec**: [Published page](../published-page.md#private-names-stay-on-the-computer)

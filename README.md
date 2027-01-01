@@ -2,6 +2,15 @@
 
 All your projects on one page: what each one is, where it runs and how far it is. Then the live outline, board, dependency chains and agent chat of each project. Tickets come from Beads (`.beads`), details from the `project.yaml` of each project.
 
+This repository is also the example of how to plan, track and build a project with AI. Everything that the agents used is here:
+
+- **Plan**: each piece of work is a ticket with What, Why, Who, When, Where, How and How much, in `.beads/issues.jsonl`. [How a ticket looks](.claude/skills/track-work/SKILL.md).
+- **Decide**: each decision is an entry in [the specs](docs/specs/README.md). `make specs_ask Q="…"` answers why the code is like this.
+- **Build**: [`CLAUDE.md`](CLAUDE.md) is what an agent reads first, and [the rules](docs/ai/rules.md) are checks that are proven to catch their mistake.
+- **Follow**: each commit names its ticket, and [`project.yaml`](docs/MANIFESTO.md) says how far the project is.
+
+Open the page: **https://danielgomezrico.github.io/local-project-planner/**
+
 ## Quick Start
 
 Once on a new machine: `make setup`. Then install the command `local-project-planner` and a background server at `http://tasks.local`. The first time it asks for the password, to add the address:
@@ -64,3 +73,7 @@ Checks, builds and publishes the page on GitHub Pages, tests it there, and tells
 - `packages/shared`: Domain types, schema validation adapter, DAG analytics (critical path, transitive bottleneck counts, cycle detection, ready frontier, rollup hints), real-time snapshot differ, and the pure logic of the outline, board, chains, jump and page address, project details and progress.
 - `packages/server`: Local Node/TypeScript daemon with `.beads/**` watcher, adaptive delta poller, WebSocket/HTTP realtime bus, `TaskSourcePort` (`BeadsCliTaskSource`), `ProjectProfilePort` (`YamlProfileSource`), and `AgentSessionPort` (`AgySessionAdapter`, `ClaudeSessionAdapter`).
 - `packages/web`: React page: all projects, and for one project its overview, ticket outline, board, dependency chains, and a side panel with details, streaming Claude/AGY chat and live activity.
+
+## Licence
+
+[PolyForm Noncommercial 1.0.0](LICENSE): use it, change it and share it, but not to make money. Changes made with AI are welcome: [how to contribute](CONTRIBUTING.md).

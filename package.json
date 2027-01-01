@@ -1,6 +1,7 @@
 {
   "name": "local-project-planner",
   "version": "0.1.0",
+  "license": "PolyForm-Noncommercial-1.0.0",
   "private": true,
   "type": "module",
   "packageManager": "pnpm@11.1.2",

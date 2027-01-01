@@ -94,7 +94,7 @@ The guide of the file is [Simple Project Tracking "Manifesto"](../MANIFESTO.md):
 - **When**: 2026-12-31, accepted
 - **Where**: `packages/shared/src/project-standard.ts` (`PROJECT_FILE_KEYS`, `PROJECT_STATUS_MEANINGS`), `packages/web/src/components/ProjectStandard.tsx` (`ProjectStandard`), `packages/web/src/adapters/clipboard.ts` (`copyText`)
 - **How**: The keys and the statuses are records over the types of the schema, so a new one does not compile without its text, and a test compares samples, keys and statuses with the guide word for word. `copyText` falls back to a selection, because `http://tasks.local` is not a secure address and has no clipboard interface.
-- **How much**: A change of these parts of the guide edits two files. The rule about addresses on acme stays only in the guide, because the page is public; the samples name an invented project for the same reason.
+- **How much**: A change of these parts of the guide edits two files. The rule about addresses for showing work stays only in the guide, because the page is public; the samples name an invented project for the same reason.
 
 ### One guide describes the file for all projects
 
@@ -116,14 +116,14 @@ The guide of the file is [Simple Project Tracking "Manifesto"](../MANIFESTO.md):
 - **How**: The rule `project-file` is in `retired` of each ledger, and its outcome in `exempt`, with this reason.
 - **How much**: A wrong `project.yaml` is seen only where it is read: the page shows such a project with its problem.
 
-### An address on acme is internal
+### An address for showing the work is internal
 
-- **What**: A deployment on a domain of acme or on a default address of Cloudflare gives the status `internal`, also when it is open to everybody.
+- **What**: A deployment on a domain where the owner only shows work, or on a default address of Cloudflare gives the status `internal`, also when it is open to everybody.
 - **Why**: Such an address is a place to show the work. Six projects said `prod` with only that, and the list did not show which products have a real home.
 - **Who**: Dan, 2026-12-31.
 - **When**: 2026-12-31, accepted
-- **Where**: `docs/MANIFESTO.md`, `packages/server/src/services/address-rule.ts` (`addressProblem`), `packages/server/src/project-commands.ts` (`checkProject`)
-- **How**: The guide has the rule in "Pick the status", and `local-project-planner project check` refuses `beta` or `prod` when every address is such a one, for the project and for each platform that names its deployments. A domain of its own or a public page in a store makes it `beta` or `prod`. The list of domains is in the server and not in the shared code, because the published page holds the shared code.
+- **Where**: `docs/MANIFESTO.md`, `packages/server/src/services/address-rule.ts` (`addressProblem`), `packages/server/src/adapters/internal-domains.ts` (`readInternalDomains`), `packages/server/src/project-commands.ts` (`checkProject`)
+- **How**: The guide has the rule in "Pick the status", and `local-project-planner project check` refuses `beta` or `prod` when every address is such a one, for the project and for each platform that names its deployments. A domain of its own or a public page in a store makes it `beta` or `prod`. The default addresses are in the server; the domains of the owner are in `internalDomains` of `~/.config/local-project-planner/private.json`, because this repository is public.
 - **How much**: Only the command refuses; the page still shows such a project. An internal track of a store has no address that tells it apart, so only the guide says it. A project changes its status when it moves to its own domain, in the same commit.
 
 ### The projects come from a list of folders

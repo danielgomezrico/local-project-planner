@@ -5,16 +5,16 @@ import { WorkspaceMother } from '../../shared/test/mothers/workspace-mother.js';
 import { addressProblem } from '../src/index.js';
 
 const INTERNAL = [
-  'https://acme.app',
-  'https://shop.retail.acme.app/menu',
-  'https://shop.acme.workers.dev',
+  'https://showcase.example',
+  'https://shop.retail.showcase.example/menu',
+  'https://shop.showcase.workers.dev',
   'https://shop.someone.workers.dev',
   'https://SHOP.pages.dev./'
 ];
 const OWN = [
   'https://shop.example',
   'https://play.google.com/store/apps/details?id=com.shop',
-  'https://notacme.app',
+  'https://notshowcase.example',
   'https://workers.dev.shop.example',
   'https://shop.example/?from=shop.pages.dev'
 ];
@@ -26,11 +26,13 @@ function subject(
   platform?: string
 ) {
   const deployments: Deployment[] = urls.map((url) => ({ name: 'Place', url, platform }));
-  return addressProblem(WorkspaceMother.profile({ status, platforms, deployments }));
+  return addressProblem(WorkspaceMother.profile({ status, platforms, deployments }), [
+    'showcase.example'
+  ]);
 }
 
 describe('the status that an address allows', () => {
-  it('is not prod or beta when every place is on acme or on a default address of Cloudflare', () => {
+  it('is not prod or beta when every place is on an internal domain or on a default address of Cloudflare', () => {
     for (const url of INTERNAL) {
       expect(subject('prod', [url])).toContain('status');
       expect(subject('beta', [url])).toContain('status');
@@ -50,7 +52,9 @@ describe('the status that an address allows', () => {
       { name: 'Web', platform: 'web', url: INTERNAL[2] }
     ];
     const check = (platforms: Record<string, ProjectStatus>, places: Deployment[] = deployments) =>
-      addressProblem(WorkspaceMother.profile({ status: 'prod', platforms, deployments: places }));
+      addressProblem(WorkspaceMother.profile({ status: 'prod', platforms, deployments: places }), [
+        'showcase.example'
+      ]);
 
     expect(check({ android: 'prod', web: 'prod' })).toContain('platforms.web');
     expect(check({ android: 'prod', web: 'internal', ios: 'beta' })).toBeUndefined();

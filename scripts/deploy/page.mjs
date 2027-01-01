@@ -10,6 +10,7 @@ import {
 } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
+import { privateNames } from '../privacy/private-names.mjs';
 
 const REPO = 'danielgomezrico/local-project-planner';
 const BRANCH = 'gh-pages';
@@ -20,7 +21,8 @@ const BUILD = process.env.PAGE_BUILD ?? 'packages/web/dist-page';
 const WAIT_MS = Number(process.env.PAGE_WAIT_MS ?? 5000);
 const TRIES = Number(process.env.PAGE_TRIES ?? 60);
 const HISTORY = 50;
-const PRIVATE = /\/Users\/|\.beads\/issues|\binkto\b|\b(?:workers|pages)\.dev\b/;
+const { found } = privateNames();
+const PRIVATE = /\/Users\/|\.beads\/issues|\b(?:workers|pages)\.dev\b/;
 const SUBJECT = /^build\(page\): (?:publish|back to) (\S+)$/;
 const SIGN_IN = ['-c', 'credential.helper=', '-c', 'credential.helper=!gh auth git-credential'];
 
@@ -132,7 +134,9 @@ function checkBuild() {
   const text = (name) => readFileSync(path.join(BUILD, name), 'utf8');
   if (!text('index.html').includes('Content-Security-Policy'))
     fail('the page has no content policy');
-  const leaks = filesOf(BUILD).filter((name) => PRIVATE.test(text(name)));
+  const leaks = filesOf(BUILD).filter(
+    (name) => PRIVATE.test(text(name)) || found(text(name)).length
+  );
   if (leaks.length) fail(`these files hold private data: ${leaks.join(', ')}`);
 }
 
