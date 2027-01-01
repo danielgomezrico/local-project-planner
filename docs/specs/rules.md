@@ -53,3 +53,13 @@ How this repository keeps itself safe to change: one Makefile, a ledger of rules
 - **Where**: `tools/ai/check_mutants.mjs` (`changedLines`, `survivors`), `packages/shared/stryker.config.json`, `packages/shared/vitest.mutation.config.mjs`
 - **How**: Stryker runs inside the package, because its copy of the repository has no packages of a workspace. Its plugin is named by path, because pnpm hides it from Stryker.
 - **How much**: Only changed lines, so old gaps stay until somebody touches them or closes their ticket. Adapters and screens stay out. A change of tests alone breaks nothing in `make check`: measure it with `make test_mutation ONLY="<file>"`.
+
+### The time of the unit tests is their own time
+
+- **What**: The limit of 15 s counts the main thread of Vitest and its busiest worker: what they compute, and what the tests wait for. The time on the clock is only printed.
+- **Why**: On 2027-01-01 the clock said 31.4 s on a busy Mac, for a suite that takes 3 s of its own, and that stopped a deploy.
+- **Who**: dan
+- **When**: 2027-01-01, accepted
+- **Where**: `tools/ai/check_unit_time.py` (`own_seconds`), `tools/ai/own_time_of_file.mjs`, `tools/ai/own_time_of_main.mjs`, `vitest.config.mjs`
+- **How**: With `OWN_TIMES` set, each test file writes the processor time and the idle time of its worker. Without it the tests run as always.
+- **How much**: Each test still has the 5 s of Vitest on the clock, so a Mac that is about 16 times slower turns tests red. A test that blocks on another program is not counted; no unit test does.

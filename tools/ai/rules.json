@@ -954,8 +954,8 @@
       "requirement": "fast-unit-tests",
       "kind": "check",
       "budget": true,
-      "statement": "Keep make test_unit fast (under 15s) by excluding slow external-process integration tests from the unit target.",
-      "why": "Sub-second feedback lets agents iterate and verify on every edit.",
+      "statement": "Keep make test_unit under 15 s of its own time: the main thread and the busiest worker, computing or waiting.",
+      "why": "Agents run it after every edit. The clock also counts the other programs of a busy Mac: 31 s for a suite that takes 3 s of its own.",
       "command": "python3 tools/ai/check_unit_time.py",
       "finding": "^Makefile:1: make test_unit ",
       "ok_codes": [
@@ -964,16 +964,18 @@
       ],
       "uses": [
         "tools/ai/check_unit_time.py",
+        "tools/ai/own_time_of_file.mjs",
+        "tools/ai/own_time_of_main.mjs",
         "scripts/test/run.mjs",
         "vitest.config.mjs"
       ],
       "limit": 0,
       "probe": {
         "bad": {
-          "packages/shared/test/probe_fail.test.ts": "import { expect, it } from \"vitest\";\nit(\"fails\", () => { expect(1).toBe(2); });\n"
+          "packages/shared/test/probe_slow.test.ts": "import { it } from \"vitest\";\nfor (const n of [1, 2, 3, 4]) it(`waits ${n}`, () => new Promise((done) => setTimeout(done, 4200)), 60_000);\n"
         },
         "good": {
-          "packages/shared/test/probe_fail.test.ts": "import { expect, it } from \"vitest\";\nit(\"passes\", () => { expect(1).toBe(1); });\n"
+          "packages/shared/test/probe_slow.test.ts": "import { expect, it } from \"vitest\";\nit(\"passes\", () => { expect(1).toBe(1); });\n"
         }
       },
       "tool": {
@@ -984,11 +986,11 @@
       },
       "sources": [
         {
-          "from": "trial: make test_unit on this machine",
-          "read": "2026-12-31"
+          "from": "trial: suites that compute 17 s, wait 17 s, wait in 60 files and are red are found; a healthy suite that is paused to 20 s on the clock passes with 8.6 s, and the old check was red at 21.7 s",
+          "read": "2027-01-01"
         }
       ],
-      "reviewed": "2026-12-31"
+      "reviewed": "2027-01-01"
     },
     {
       "id": "e2e-uses-robots",

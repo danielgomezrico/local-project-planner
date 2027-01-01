@@ -5,8 +5,16 @@ const SCENARIOS = ['packages/*/test/e2e/*.e2e.test.ts', 'scripts/*/*.e2e.test.mj
 const REAL = ['packages/*/test/**/*.real.test.ts'];
 const NEVER = [...configDefaults.exclude, '.worktrees/**'];
 
+const measured = process.env.OWN_TIMES
+  ? {
+      setupFiles: ['tools/ai/own_time_of_file.mjs'],
+      globalSetup: ['tools/ai/own_time_of_main.mjs']
+    }
+  : {};
+
 const suite = (name, include, exclude = [], env = {}) => ({
   test: {
+    ...measured,
     name,
     include,
     exclude: [...NEVER, ...exclude],
