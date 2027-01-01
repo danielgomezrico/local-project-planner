@@ -102,7 +102,39 @@ Every process of the project is one command that an agent can run from start to 
 
 Every deploy, release and publication is a make command that holds all its steps. CI, scheduled jobs and other scripts only call it, so everybody takes the same way to production.
 
-- Pending: The check comes with the deploy commands: bv-a9u.3.1
+- **deploy-only-with-make** (checked by a tool): Change the published page only with make deploy and make deploy_rollback. Their steps are in scripts/deploy/; CI, a hook or another script calls make and nothing else. Why: A second way to production skips the test of the live page and the way back.
+
+  Wrong, `scripts/probe-note.sh`:
+
+  ```sh
+  #!/usr/bin/env bash
+  git push origin gh-pages
+  ```
+
+  Wrong, `.github/workflows/probe.yml`:
+
+  ```yml
+  jobs:
+    ship:
+      steps:
+        - run: pnpm build
+  ```
+
+  Right, `scripts/probe-note.sh`:
+
+  ```sh
+  #!/usr/bin/env bash
+  make deploy
+  ```
+
+  Right, `.github/workflows/probe.yml`:
+
+  ```yml
+  jobs:
+    ship:
+      steps:
+        - run: make deploy
+  ```
 
 ## fixed-versions
 
@@ -140,7 +172,7 @@ Where the stack has a living version manager for its runtime, SDK or package man
 
 Search engines know each public web page that is deployed. When the new version is live, make deploy runs make seo_ping, which sends every public address to IndexNow. The site and its sitemap are in the webmaster consoles of Google, Bing, Yandex and Naver.
 
-- Pending: No sitemap and no ping: bv-a9u.3.2
+- **landing-is-announced** (checked by a tool): End make deploy with make seo_ping, which sends each address of the live sitemap to IndexNow. Each public address of project.yaml is in packages/web/public/sitemap.xml, and scripts/seo/consoles.json has the date or the open ticket of each webmaster console. Why: A search engine that nobody tells finds a new page weeks later.
 
 ## managed-variables
 

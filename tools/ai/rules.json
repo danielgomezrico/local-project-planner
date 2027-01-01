@@ -1632,15 +1632,92 @@
           }
         }
       }
+    },
+    {
+      "kind": "check",
+      "limit": 0,
+      "reviewed": "2026-12-31",
+      "command": "python3 tools/ai/check_deploys.py",
+      "ok_codes": [
+        0,
+        1
+      ],
+      "id": "deploy-only-with-make",
+      "requirement": "deploy-through-make",
+      "statement": "Change the published page only with make deploy and make deploy_rollback. Their steps are in scripts/deploy/; CI, a hook or another script calls make and nothing else.",
+      "why": "A second way to production skips the test of the live page and the way back.",
+      "finding": "^\\S+:\\d+: \\[deploy\\]",
+      "uses": [
+        "tools/ai/check_deploys.py",
+        "tools/ai/repo_files.py",
+        "Makefile",
+        ".github/workflows/*"
+      ],
+      "probe": {
+        "bad": {
+          "scripts/probe-note.sh": "#!/usr/bin/env bash\ngit push origin gh-pages\n",
+          ".github/workflows/probe.yml": "jobs:\n  ship:\n    steps:\n      - run: pnpm build\n"
+        },
+        "good": {
+          "scripts/probe-note.sh": "#!/usr/bin/env bash\nmake deploy\n",
+          ".github/workflows/probe.yml": "jobs:\n  ship:\n    steps:\n      - run: make deploy\n"
+        }
+      },
+      "sources": [
+        {
+          "from": "scripts/deploy/deploy.e2e.test.mjs against a local remote, and make deploy_status against the live page",
+          "read": "2026-12-31"
+        }
+      ]
+    },
+    {
+      "kind": "check",
+      "limit": 0,
+      "reviewed": "2026-12-31",
+      "command": "python3 tools/ai/check_deploys.py",
+      "ok_codes": [
+        0,
+        1
+      ],
+      "id": "landing-is-announced",
+      "requirement": "announced-landing",
+      "statement": "End make deploy with make seo_ping, which sends each address of the live sitemap to IndexNow. Each public address of project.yaml is in packages/web/public/sitemap.xml, and scripts/seo/consoles.json has the date or the open ticket of each webmaster console.",
+      "why": "A search engine that nobody tells finds a new page weeks later.",
+      "finding": "^\\S+:\\d+: \\[landing\\]",
+      "uses": [
+        "tools/ai/check_deploys.py",
+        "tools/ai/repo_files.py",
+        "Makefile",
+        "packages/web/public/*",
+        "scripts/seo/consoles.json"
+      ],
+      "probe": {
+        "bad": {
+          "Makefile": {
+            "replace": [
+              "\t@$(MAKE) seo_ping\n",
+              ""
+            ]
+          }
+        },
+        "good": {
+          "Makefile": {
+            "append": "\nseo_note: ## say hi\n\t@echo hi\n"
+          }
+        }
+      },
+      "sources": [
+        {
+          "from": "https://www.indexnow.org/documentation (key file in a folder, keyLocation)",
+          "read": "2026-12-31"
+        }
+      ]
     }
   ],
   "exempt": {
     "detachable-analytics": "Local single-user developer CLI/workbench running on 127.0.0.1 with no product analytics or telemetry."
   },
-  "pending": {
-    "deploy-through-make": "The check comes with the deploy commands: bv-a9u.3.1",
-    "announced-landing": "No sitemap and no ping: bv-a9u.3.2"
-  },
+  "pending": {},
   "retired": {},
   "commands": {
     "things": [],

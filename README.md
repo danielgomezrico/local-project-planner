@@ -57,7 +57,7 @@ beads-viz projects --json    # details and progress of all projects, for agents
 make deploy
 ```
 
-Checks, builds and publishes the page on GitHub Pages. Only code is published: the page reads your tickets from the server on your own computer, so that server must run. Chrome asks once to reach apps on this device. Safari blocks the connection. Agents start only from http://tasks.local.
+Checks, builds and publishes the page on GitHub Pages, tests it there, and tells the search engines. `make deploy_status` says what is live, `make deploy_rollback` puts the version before back. Only code is published: the page reads your tickets from the server on your own computer, so that server must run. Chrome asks once to reach apps on this device. Safari blocks the connection. Agents start only from http://tasks.local.
 
 ## Architecture
 

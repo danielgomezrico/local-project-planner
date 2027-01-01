@@ -39,7 +39,7 @@ build_web: ## build only the page
 	pnpm --filter @beads-viz/web build
 
 clean: ## remove build artifacts
-	rm -rf packages/shared/dist packages/server/dist packages/web/dist .spec-index
+	rm -rf packages/shared/dist packages/server/dist packages/web/dist packages/web/dist-page .spec-index
 
 install: check build ## put the command, the server and http://tasks.local of this commit on this machine
 	@$(SERVER_ENV) bash scripts/install/install.sh
@@ -58,8 +58,22 @@ run: ## run server in foreground at http://tasks.local
 	@echo "Opening http://$(DOMAIN) (http://$(HOST):$(PORT)) watching $(WORKSPACE)"
 	@exec $(NODE) "$(REPO_DIR)/packages/server/dist/cli.js" --default-workspace "$(WORKSPACE)" --host "$(HOST)" --port "$(PORT)"
 
-deploy: check ## publish the page, without tickets, on GitHub Pages
-	@bash "$(REPO_DIR)/scripts/deploy-pages.sh"
+build_page: ## build the page for GitHub Pages, to packages/web/dist-page
+	@pnpm --filter @beads-viz/shared build
+	@pnpm --filter @beads-viz/web exec vite build --mode pages --base=/beads-visualizer/ --outDir dist-page --emptyOutDir --logLevel warn
+
+deploy: check secrets_check build_page ## publish the page, test it live, put the one before back when it is red, tell the search engines
+	@$(NODE) scripts/deploy/page.mjs release
+	@$(MAKE) seo_ping
+
+deploy_rollback: ## put the version of the page before this one back
+	@$(NODE) scripts/deploy/page.mjs rollback
+
+deploy_status: ## say which version of the page is live, and the last ones
+	@$(NODE) scripts/deploy/page.mjs status
+
+seo_ping: ## send each address of the live sitemap to IndexNow
+	@$(NODE) scripts/seo/ping.mjs
 
 install_status: ## say if the installed server runs and answers
 	@echo "LaunchAgent:"
