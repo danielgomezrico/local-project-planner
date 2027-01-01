@@ -11,6 +11,10 @@ nvm="${NVM_DIR:-$HOME/.nvm}/nvm.sh"
 [ -s "$nvm" ] || fail "install nvm first: https://github.com/nvm-sh/nvm"
 command -v uv >/dev/null || fail "install uv first: brew install uv"
 command -v pnpm >/dev/null || fail "install pnpm first: brew install pnpm"
+if ! command -v rg >/dev/null; then
+  [ -n "${GITHUB_ACTIONS:-}" ] || fail "install ripgrep first: brew install ripgrep"
+  sudo apt-get install --yes --quiet --no-install-recommends ripgrep >/dev/null
+fi
 
 set +u
 . "$nvm" --no-use
