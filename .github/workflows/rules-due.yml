@@ -21,6 +21,5 @@ jobs:
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
           version: 0.10.2
-      - run: sudo apt-get install --yes --no-install-recommends ripgrep
       - run: make setup
       - run: make rules_due
