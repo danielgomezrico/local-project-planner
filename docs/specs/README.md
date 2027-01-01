@@ -38,7 +38,7 @@ One decision is one `###` heading under `## Decisions` in the spec of its area. 
 - _How_: how the code does it. Name the function, never line numbers.
 - _How much_: cost, limits and impact, with numbers.
 
-Do not write what the code already says, the history of a bug fix, or a plan. A decision that depends on another links to it: `[text](other.md#anchor)`. Decisions for the whole product go in `docs/architecture/`.
+Do not write what the code already says, the history of a bug fix, or a plan. A decision that depends on another links to it: `[text](other.md#anchor)`. Decisions for the whole product go in `docs/specs/architecture.md`.
 
 A fact of the code whose reason nobody knows goes under `## Facts of the code with no recorded reason`. Never invent a reason.
 

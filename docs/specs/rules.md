@@ -46,10 +46,10 @@ How this repository keeps itself safe to change: one Makefile, a ledger of rules
 
 ### Changed rules are broken on purpose
 
-- **What**: `make check` breaks each changed line of the rules in `packages/shared/src` with Stryker, and is red when all tests stay green. `make test_mutation` does it with all lines.
+- **What**: `make check` breaks each changed line of the rules in `packages/shared/src` with Stryker, and is red when all tests stay green. `make test_mutation` does it with all lines, or with one file by `ONLY`, and then lists what no test sees.
 - **Why**: A green test says nothing about a rule that it does not look at. The first run found 544 such changes.
 - **Who**: dan
 - **When**: 2026-12-31, accepted
 - **Where**: `tools/ai/check_mutants.mjs` (`changedLines`, `survivors`), `packages/shared/stryker.config.json`, `packages/shared/vitest.mutation.config.mjs`
 - **How**: Stryker runs inside the package, because its copy of the repository has no packages of a workspace. Its plugin is named by path, because pnpm hides it from Stryker.
-- **How much**: Only changed lines, so old gaps stay until somebody touches them or closes their ticket. Adapters and screens stay out.
+- **How much**: Only changed lines, so old gaps stay until somebody touches them or closes their ticket. Adapters and screens stay out. A change of tests alone breaks nothing in `make check`: measure it with `make test_mutation ONLY="<file>"`.
