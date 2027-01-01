@@ -9,7 +9,7 @@ import {
   ticketFlags,
   ticketState,
   type WorkItemNode
-} from '@beads-viz/shared';
+} from '@local-project-planner/shared';
 import { type KeyboardEvent, useLayoutEffect, useRef } from 'react';
 import { StateIcon } from '../adapters/icon-adapter.js';
 

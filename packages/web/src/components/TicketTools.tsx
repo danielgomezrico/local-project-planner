@@ -3,7 +3,7 @@ import {
   type StateCounts,
   TICKET_STATE_NAMES,
   type TicketFilter
-} from '@beads-viz/shared';
+} from '@local-project-planner/shared';
 import { StateIcon } from '../adapters/icon-adapter.js';
 
 const FILTER_STATES = ['running', 'ready', 'blocked', 'set-aside'] as const;

@@ -4,7 +4,7 @@ import {
   type TicketIndex,
   ticketState,
   type WorkItemNode
-} from '@beads-viz/shared';
+} from '@local-project-planner/shared';
 import { Children, type ReactNode } from 'react';
 import { Bot, StateIcon } from '../adapters/icon-adapter.js';
 

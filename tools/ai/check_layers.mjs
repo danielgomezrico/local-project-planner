@@ -3,7 +3,7 @@ import path from 'node:path';
 import { finish, importsOf, listFiles } from './source.mjs';
 
 const CODE = ['packages/**/*.{ts,tsx,mjs}', 'scripts/**/*.mjs', 'tools/ai/*.mjs', '*.{ts,mjs}'];
-const OWN = { '@beads-viz/shared': 'packages/shared/src/index.ts' };
+const OWN = { '@local-project-planner/shared': 'packages/shared/src/index.ts' };
 const layers = JSON.parse(readFileSync('tools/ai/layers.json', 'utf8'));
 const files = listFiles(CODE);
 const findings = [];

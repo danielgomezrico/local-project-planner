@@ -4,7 +4,7 @@ import {
   type ProjectSummary,
   type ProjectView,
   type StateCounts
-} from '@beads-viz/shared';
+} from '@local-project-planner/shared';
 import { Activity, AlertTriangle, Menu, MessageSquare } from '../adapters/icon-adapter.js';
 
 const VIEW_NAMES: Record<ProjectView, string> = {

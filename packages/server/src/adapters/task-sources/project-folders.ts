@@ -1,6 +1,6 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
-import { PROJECT_FILE, w } from '@beads-viz/shared';
+import { PROJECT_FILE, w } from '@local-project-planner/shared';
 
 const SKIP_DIRS = new Set([
   '.git',

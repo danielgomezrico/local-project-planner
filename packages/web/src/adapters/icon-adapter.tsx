@@ -3,7 +3,7 @@ import {
   type StateCounts,
   TICKET_STATE_NAMES,
   type TicketState
-} from '@beads-viz/shared';
+} from '@local-project-planner/shared';
 import type { ReactNode } from 'react';
 
 export {

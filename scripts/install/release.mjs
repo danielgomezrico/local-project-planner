@@ -52,7 +52,7 @@ function copyPackages(from, modules, copied = new Map()) {
       continue;
     }
     copied.set(name, source);
-    const isOwn = name.startsWith('@beads-viz/');
+    const isOwn = name.startsWith('@local-project-planner/');
     const parts = isOwn
       ? ['package.json', 'dist']
       : readdirSync(source).filter((part) => part !== 'node_modules');

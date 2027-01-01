@@ -5,7 +5,7 @@ DOMAIN ?= tasks.local
 PORT ?= 4310
 HOST ?= 127.0.0.1
 WORKSPACE ?= $(HOME)/projects
-PLIST_LABEL := com.beads-visualizer.server
+PLIST_LABEL := com.local-project-planner.server
 PLIST_PATH := $(HOME)/Library/LaunchAgents/$(PLIST_LABEL).plist
 REPO_DIR := $(CURDIR)
 NVM_DIR ?= $(HOME)/.nvm
@@ -33,10 +33,10 @@ setup: ## prepare a new machine or worktree to green tests: Node, Python, packag
 build: build_server build_web ## build the server with its command, and the page
 
 build_server: ## build only the shared code, the server and the command
-	pnpm --filter @beads-viz/shared --filter @beads-viz/server build
+	pnpm --filter @local-project-planner/shared --filter @local-project-planner/server build
 
 build_web: ## build only the page
-	pnpm --filter @beads-viz/web build
+	pnpm --filter @local-project-planner/web build
 
 clean: ## remove build artifacts
 	rm -rf packages/shared/dist packages/server/dist packages/web/dist packages/web/dist-page .spec-index
@@ -59,8 +59,8 @@ run: ## run server in foreground at http://tasks.local
 	@exec $(NODE) "$(REPO_DIR)/packages/server/dist/cli.js" --default-workspace "$(WORKSPACE)" --host "$(HOST)" --port "$(PORT)"
 
 build_page: ## build the page for GitHub Pages, to packages/web/dist-page
-	@pnpm --filter @beads-viz/shared build
-	@pnpm --filter @beads-viz/web exec vite build --mode pages --base=/beads-visualizer/ --outDir dist-page --emptyOutDir --logLevel warn
+	@pnpm --filter @local-project-planner/shared build
+	@pnpm --filter @local-project-planner/web exec vite build --mode pages --base=/local-project-planner/ --outDir dist-page --emptyOutDir --logLevel warn
 
 deploy: check secrets_check build_page ## publish the page, test it live, put the one before back when it is red, tell the search engines
 	@$(NODE) scripts/deploy/page.mjs release
@@ -84,7 +84,7 @@ install_status: ## say if the installed server runs and answers
 	@curl -fsS "http://$(HOST):$(PORT)/api/health" 2>/dev/null && echo "" || echo "  unreachable on http://$(HOST):$(PORT)"
 
 logs_server: ## print the last LINES=100 of the log of the installed server
-	@tail -n $(LINES) "$(HOME)/Library/Logs/beads-visualizer/stdout.log" "$(HOME)/Library/Logs/beads-visualizer/stderr.log"
+	@tail -n $(LINES) "$(HOME)/Library/Logs/local-project-planner/stdout.log" "$(HOME)/Library/Logs/local-project-planner/stderr.log"
 
 format: ## format all TypeScript and TSX files with Biome
 	pnpm exec biome format --write
@@ -159,7 +159,10 @@ tasks_show: ## show the plan and the commits of one task: T=id
 	@$(SPECS) task "$(T)"
 
 tasks_save: ## write the tasks that are ready to .beads/issues.jsonl
-	@bd export | $(SPECS) save
+	@bd export | $(NODE) scripts/privacy/clean.mjs | $(SPECS) save
+
+secrets_push: ## refuse a push with private names of this computer; git gives the commits on stdin
+	@$(NODE) scripts/privacy/check-push.mjs
 
 tasks_load: ## import beads tasks from .beads/issues.jsonl
 	@bd export | $(SPECS) load | bd import -

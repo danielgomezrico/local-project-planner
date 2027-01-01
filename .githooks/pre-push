@@ -2,4 +2,5 @@
 set -euo pipefail
 
 unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE
+make secrets_push
 make check

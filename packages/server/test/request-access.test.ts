@@ -2,7 +2,7 @@ import fs from 'node:fs/promises';
 import http from 'node:http';
 import os from 'node:os';
 import path from 'node:path';
-import { PUBLISHED_PAGE_ORIGIN } from '@beads-viz/shared';
+import { PUBLISHED_PAGE_ORIGIN } from '@local-project-planner/shared';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { WebSocket } from 'ws';
 import { NodeHttpRealtimeServer } from '../src/adapters/http-realtime-bus.js';
@@ -104,7 +104,7 @@ describe('who may use the local server', () => {
   });
 
   it('starts an agent for its own page and never for the published page', async () => {
-    const rootPath = await fs.mkdtemp(path.join(os.tmpdir(), 'beads-viz-access-'));
+    const rootPath = await fs.mkdtemp(path.join(os.tmpdir(), 'local-project-planner-access-'));
     const runTurn = vi.fn(async () => ({}));
     const agent = (provider: 'agy' | 'claude'): AgentSessionPort => ({
       provider,

@@ -3,7 +3,7 @@ import {
   PROJECT_ORDER_NAMES,
   PROJECT_ORDERS,
   type ProjectOrder
-} from '@beads-viz/shared';
+} from '@local-project-planner/shared';
 import { ArrowUpDown } from '../adapters/icon-adapter.js';
 
 export interface ProjectOrderChoiceProps {

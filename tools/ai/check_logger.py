@@ -20,7 +20,7 @@ def main() -> int:
             continue
         for lineno, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
             if CONSOLE_RE.search(line):
-                findings.append(f"{rel}:{lineno}: raw console call forbidden (use bare d/w/e from @beads-viz/shared)")
+                findings.append(f"{rel}:{lineno}: raw console call forbidden (use bare d/w/e from @local-project-planner/shared)")
             if PREFIXED_LOGGER_RE.search(line):
                 findings.append(f"{rel}:{lineno}: prefixed logger call forbidden (call bare d/w/e directly)")
     for f in findings:

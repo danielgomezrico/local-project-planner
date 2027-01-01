@@ -1,7 +1,7 @@
-import { formatAddress, type Page, parseAddress } from '@beads-viz/shared';
+import { formatAddress, type Page, parseAddress } from '@local-project-planner/shared';
 import { useCallback, useMemo, useSyncExternalStore } from 'react';
 
-const ADDRESS_CHANGE = 'beads-viz:address';
+const ADDRESS_CHANGE = 'local-project-planner:address';
 
 function subscribe(onChange: () => void): () => void {
   window.addEventListener('popstate', onChange);

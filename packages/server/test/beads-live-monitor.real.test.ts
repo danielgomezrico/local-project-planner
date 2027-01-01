@@ -1,7 +1,7 @@
 import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
-import type { RealtimeTransitionEvent, WorkspaceSnapshot } from '@beads-viz/shared';
+import type { RealtimeTransitionEvent, WorkspaceSnapshot } from '@local-project-planner/shared';
 import { afterEach, describe, expect, it } from 'vitest';
 import { ChokidarFileWatcher } from '../src/adapters/file-watcher.js';
 import { NodeProcessRunner } from '../src/adapters/process-runner.js';
@@ -39,8 +39,8 @@ function subject(root: string, runner: NodeProcessRunner, env: NodeJS.ProcessEnv
 
 describe('BeadsLiveMonitor multi-project real-time integration', () => {
   it('discovers multiple bd projects, builds hierarchy + hints, and emits live transitions', async () => {
-    const root = await fs.mkdtemp(path.join(os.tmpdir(), 'beads-viz-ws-'));
-    const tempHome = await fs.mkdtemp(path.join(os.tmpdir(), 'beads-viz-home-'));
+    const root = await fs.mkdtemp(path.join(os.tmpdir(), 'local-project-planner-ws-'));
+    const tempHome = await fs.mkdtemp(path.join(os.tmpdir(), 'local-project-planner-home-'));
     tempDirs.push(root, tempHome);
 
     const alphaDir = path.join(root, 'proj-alpha');

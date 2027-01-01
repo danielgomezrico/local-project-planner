@@ -1,7 +1,7 @@
 import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
-import type { WorkspaceSnapshot } from '@beads-viz/shared';
+import type { WorkspaceSnapshot } from '@local-project-planner/shared';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { BeadsCliTaskSource, BeadsLiveMonitor } from '../src/index.js';
 
@@ -12,7 +12,7 @@ afterEach(async () => {
 });
 
 async function subject(projects: string[], folders: string[]) {
-  const root = await fs.mkdtemp(path.join(os.tmpdir(), 'beads-viz-many-'));
+  const root = await fs.mkdtemp(path.join(os.tmpdir(), 'local-project-planner-many-'));
   cleanups.push(() => fs.rm(root, { recursive: true, force: true }));
   const inRoot = (names: string[]) => names.map((name) => path.join(root, name));
   for (const project of inRoot(projects)) {

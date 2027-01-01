@@ -6,7 +6,7 @@ import { pick, verdict } from './pick.mjs';
 
 const suites = process.argv.slice(2);
 const only = process.env.ONLY ?? '';
-const folder = mkdtempSync(path.join(tmpdir(), 'beads-viz-tests-'));
+const folder = mkdtempSync(path.join(tmpdir(), 'local-project-planner-tests-'));
 const report = path.join(folder, 'report.json');
 const files = globSync(['packages/*/test/**/*.test.ts', 'scripts/*/*.test.mjs']);
 

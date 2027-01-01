@@ -1,7 +1,7 @@
 import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
-import { w } from '@beads-viz/shared';
+import { w } from '@local-project-planner/shared';
 
 export type FolderChange = { ok: true; folders: string[] } | { ok: false; error: string };
 
@@ -22,8 +22,8 @@ export class ProjectFolderStore {
     const configRoot = process.env.XDG_CONFIG_HOME ?? path.join(this.homeDir, '.config');
     this.stateFilePath =
       options.stateFilePath ??
-      process.env.BEADS_VIZ_STATE_FILE ??
-      path.join(configRoot, 'beads-visualizer', 'state.json');
+      process.env.LOCAL_PROJECT_PLANNER_STATE_FILE ??
+      path.join(configRoot, 'local-project-planner', 'state.json');
   }
 
   async load(): Promise<string[]> {

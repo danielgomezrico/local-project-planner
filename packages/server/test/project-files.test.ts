@@ -11,7 +11,7 @@ afterEach(async () => {
 });
 
 async function subject(files: Record<string, string>) {
-  const root = await fs.mkdtemp(path.join(os.tmpdir(), 'beads-viz-files-'));
+  const root = await fs.mkdtemp(path.join(os.tmpdir(), 'local-project-planner-files-'));
   tempDirs.push(root);
   for (const [name, text] of Object.entries(files)) {
     await fs.mkdir(path.dirname(path.join(root, name)), { recursive: true });

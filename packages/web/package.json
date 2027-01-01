@@ -1,5 +1,5 @@
 {
-  "name": "@beads-viz/web",
+  "name": "@local-project-planner/web",
   "version": "0.1.0",
   "type": "module",
   "scripts": {
@@ -8,7 +8,7 @@
     "typecheck": "tsc -p tsconfig.json --noEmit"
   },
   "dependencies": {
-    "@beads-viz/shared": "workspace:*",
+    "@local-project-planner/shared": "workspace:*",
     "lucide-react": "0.511.0",
     "react": "19.3.1",
     "react-dom": "19.3.1"

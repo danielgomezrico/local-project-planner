@@ -4,7 +4,7 @@ import {
   searchJumpTargets,
   type TicketIndex,
   ticketState
-} from '@beads-viz/shared';
+} from '@local-project-planner/shared';
 import { type KeyboardEvent, useEffect, useMemo, useState } from 'react';
 import { Folder, StateIcon } from '../adapters/icon-adapter.js';
 

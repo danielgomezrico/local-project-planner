@@ -495,7 +495,7 @@
       "id": "bare-short-logger",
       "requirement": "short-logger",
       "kind": "check",
-      "statement": "Use bare d(...), w(...), e(...) from @beads-viz/shared instead of console.* or prefixed logger calls.",
+      "statement": "Use bare d(...), w(...), e(...) from @local-project-planner/shared instead of console.* or prefixed logger calls.",
       "why": "Centralizes log routing in one configurable sink without noisy prefixes.",
       "command": "python3 tools/ai/check_logger.py",
       "finding": "^.+:\\d+: (?:raw console|prefixed logger) call forbidden",
@@ -517,7 +517,7 @@
           "packages/server/src/services/probe_log.ts": "console.log('hi');\n"
         },
         "good": {
-          "packages/server/src/services/probe_log.ts": "import { d } from '@beads-viz/shared';\nd('hi');\n"
+          "packages/server/src/services/probe_log.ts": "import { d } from '@local-project-planner/shared';\nd('hi');\n"
         }
       },
       "sources": [
@@ -785,7 +785,7 @@
           "packages/web/src/components/probe_router.ts": "export const open = () => window.history.pushState(null, '', '?project=alpha');\n"
         },
         "good": {
-          "packages/web/src/components/probe_router.ts": "import type { Page } from '@beads-viz/shared';\nexport const open = (navigate: (page: Page) => void) =>\n  navigate({ name: 'project', projectId: 'alpha', view: 'board' });\n"
+          "packages/web/src/components/probe_router.ts": "import type { Page } from '@local-project-planner/shared';\nexport const open = (navigate: (page: Page) => void) =>\n  navigate({ name: 'project', projectId: 'alpha', view: 'board' });\n"
         }
       },
       "sources": [

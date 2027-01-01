@@ -1,7 +1,7 @@
 import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
-import type { WorkspaceSnapshot } from '@beads-viz/shared';
+import type { WorkspaceSnapshot } from '@local-project-planner/shared';
 import { describe, expect, it } from 'vitest';
 import { WorkspaceMother } from '../../../shared/test/mothers/workspace-mother.js';
 import { BeadsCliTaskSource, startVisualizerServer } from '../../src/index.js';
@@ -60,7 +60,7 @@ async function createRealDriver(root: string): Promise<VisualizerDriver> {
 }
 
 async function subject() {
-  const root = await fs.mkdtemp(path.join(os.tmpdir(), 'beads-viz-e2e-'));
+  const root = await fs.mkdtemp(path.join(os.tmpdir(), 'local-project-planner-e2e-'));
   for (const [folder, project] of Object.entries(PROJECTS)) {
     await fs.mkdir(path.join(root, folder, project, '.beads'), { recursive: true });
   }
@@ -78,7 +78,7 @@ async function subject() {
   };
 }
 
-describe('Beads Visualizer dual-mode E2E scenarios', () => {
+describe('Local Project Planner dual-mode E2E scenarios', () => {
   it('shows the projects of each folder that is set, and refuses one that does not exist', async () => {
     const { robot, home, work, gone, cleanup } = await subject();
     try {

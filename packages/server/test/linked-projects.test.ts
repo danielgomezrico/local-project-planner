@@ -13,7 +13,9 @@ afterEach(async () => {
 
 async function twoDrives(): Promise<{ root: string; drive: string }> {
   const [root, drive] = await Promise.all(
-    ['root', 'drive'].map((name) => fs.mkdtemp(path.join(os.tmpdir(), `beads-viz-${name}-`)))
+    ['root', 'drive'].map((name) =>
+      fs.mkdtemp(path.join(os.tmpdir(), `local-project-planner-${name}-`))
+    )
   );
   tempDirs.push(root, drive);
   return { root, drive };

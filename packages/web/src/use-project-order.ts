@@ -1,4 +1,8 @@
-import { DEFAULT_PROJECT_ORDER, isProjectOrder, type ProjectOrder } from '@beads-viz/shared';
+import {
+  DEFAULT_PROJECT_ORDER,
+  isProjectOrder,
+  type ProjectOrder
+} from '@local-project-planner/shared';
 import { useState } from 'react';
 import type { PreferenceStorePort } from './adapters/preference-store.js';
 

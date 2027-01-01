@@ -1,6 +1,6 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
-import { w } from '@beads-viz/shared';
+import { w } from '@local-project-planner/shared';
 import type { LastCommitPort } from '../ports/last-commit-port.js';
 import type { ProcessRunnerPort } from './process-runner.js';
 import { runWithConcurrency } from './run-with-concurrency.js';

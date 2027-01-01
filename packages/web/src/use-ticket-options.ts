@@ -5,7 +5,7 @@ import {
   type TicketIndex,
   ticketState,
   type WorkItemNode
-} from '@beads-viz/shared';
+} from '@local-project-planner/shared';
 import { useCallback, useMemo, useState } from 'react';
 import { looseGroupKey } from './components/TicketOutline.js';
 

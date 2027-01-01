@@ -1,4 +1,4 @@
-import { configureLoggerSink, type WorkspaceSnapshot } from '@beads-viz/shared';
+import { configureLoggerSink, type WorkspaceSnapshot } from '@local-project-planner/shared';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { WorkspaceMother } from '../../shared/test/mothers/workspace-mother.js';
 import { BeadsLiveMonitor } from '../src/index.js';

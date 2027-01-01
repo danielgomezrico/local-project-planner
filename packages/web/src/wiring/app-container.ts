@@ -1,4 +1,8 @@
-import { createServiceToken, LOCAL_SERVER_URL, ServiceContainer } from '@beads-viz/shared';
+import {
+  createServiceToken,
+  LOCAL_SERVER_URL,
+  ServiceContainer
+} from '@local-project-planner/shared';
 import { BrowserPreferenceStore, type PreferenceStorePort } from '../adapters/preference-store.js';
 import {
   BrowserRealtimeClient,

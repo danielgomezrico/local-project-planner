@@ -11,7 +11,7 @@ import {
   type WorkItemNode,
   type WorkspaceSnapshot,
   w
-} from '@beads-viz/shared';
+} from '@local-project-planner/shared';
 import type { FileWatcherHandle, FileWatcherPort } from '../adapters/file-watcher.js';
 import { runWithConcurrency } from '../adapters/run-with-concurrency.js';
 import type { AgentSessionPort } from '../ports/agent-session-port.js';

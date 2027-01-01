@@ -13,7 +13,7 @@ import {
   projectTitle,
   type ServiceContainer,
   type WorkspaceSnapshot
-} from '@beads-viz/shared';
+} from '@local-project-planner/shared';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityList } from './components/ActivityList.js';
 import { AgentChatWorkbench } from './components/AgentChatWorkbench.js';

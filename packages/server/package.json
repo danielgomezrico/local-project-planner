@@ -1,5 +1,5 @@
 {
-  "name": "@beads-viz/server",
+  "name": "@local-project-planner/server",
   "version": "0.1.0",
   "type": "module",
   "files": [
@@ -7,7 +7,7 @@
   ],
   "main": "./dist/index.js",
   "bin": {
-    "beads-viz": "./dist/cli.js"
+    "local-project-planner": "./dist/cli.js"
   },
   "scripts": {
     "build": "tsc -p tsconfig.json",
@@ -15,7 +15,7 @@
     "typecheck": "tsc -p tsconfig.json --noEmit"
   },
   "dependencies": {
-    "@beads-viz/shared": "workspace:*",
+    "@local-project-planner/shared": "workspace:*",
     "chokidar": "4.0.3",
     "ws": "8.23.4",
     "yaml": "2.9.1"

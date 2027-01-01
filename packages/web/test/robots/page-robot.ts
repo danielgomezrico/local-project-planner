@@ -3,7 +3,7 @@ import {
   type ServerPushMessage,
   ServiceContainer,
   type WorkspaceSnapshot
-} from '@beads-viz/shared';
+} from '@local-project-planner/shared';
 import { act, createElement } from 'react';
 import { createRoot } from 'react-dom/client';
 import { type Mock, vi } from 'vitest';

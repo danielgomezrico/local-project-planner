@@ -1,7 +1,7 @@
 import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
-import { configureLoggerSink } from '@beads-viz/shared';
+import { configureLoggerSink } from '@local-project-planner/shared';
 import { afterEach, describe, expect, it } from 'vitest';
 import { NodeProcessRunner } from '../src/adapters/process-runner.js';
 import { GitLastCommitSource } from '../src/index.js';
@@ -13,7 +13,7 @@ afterEach(async () => {
 });
 
 async function subject() {
-  const root = await fs.mkdtemp(path.join(os.tmpdir(), 'beads-viz-commits-'));
+  const root = await fs.mkdtemp(path.join(os.tmpdir(), 'local-project-planner-commits-'));
   tempDirs.push(root);
   const runner = new NodeProcessRunner();
   const outside = Object.fromEntries(

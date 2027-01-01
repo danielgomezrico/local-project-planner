@@ -9,7 +9,7 @@ import {
   PROJECT_STATUSES,
   type ProgressStage,
   SMALLEST_PROJECT_FILE
-} from '@beads-viz/shared';
+} from '@local-project-planner/shared';
 import { createElement, Fragment, type ReactNode } from 'react';
 import { CopyButton } from '../adapters/copy-button.js';
 
@@ -67,8 +67,8 @@ export function ProjectStandard({ emptyFolders = [], folderForm }: ProjectStanda
           <CopyButton text={SMALLEST_PROJECT_FILE} label="Copy" />
         </div>
         <p>
-          <code>beads-viz project check .</code> says if the file is right. The project then appears
-          here by itself, within a minute.
+          <code>local-project-planner project check .</code> says if the file is right. The project
+          then appears here by itself, within a minute.
         </p>
       </section>
 

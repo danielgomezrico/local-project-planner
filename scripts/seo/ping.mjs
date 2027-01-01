@@ -1,7 +1,7 @@
 import { globSync } from 'node:fs';
 import path from 'node:path';
 
-const PAGE = process.env.PAGE_URL ?? 'https://danielgomezrico.github.io/beads-visualizer/';
+const PAGE = process.env.PAGE_URL ?? 'https://danielgomezrico.github.io/local-project-planner/';
 const SERVICE = process.env.INDEXNOW_URL ?? 'https://api.indexnow.org/indexnow';
 const BUILD = process.env.PAGE_BUILD ?? 'packages/web/public';
 

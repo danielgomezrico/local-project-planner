@@ -1,4 +1,4 @@
-import type { WorkspaceSnapshot } from '@beads-viz/shared';
+import type { WorkspaceSnapshot } from '@local-project-planner/shared';
 
 const ANSWER_LIMIT_MS = 5_000;
 

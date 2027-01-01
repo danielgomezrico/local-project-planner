@@ -16,7 +16,7 @@ import path from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 
 const SCRIPTS = path.resolve('scripts/install');
-const COMMAND = `import { word } from '@beads-viz/shared';
+const COMMAND = `import { word } from '@local-project-planner/shared';
 import { end } from 'ender';
 console.log(word + end + process.argv.slice(2).join(' '));
 process.exitCode = process.argv[4] === 'wrong' ? 1 : 0;
@@ -37,10 +37,13 @@ function pack(name, dependencies = {}) {
 function checkout(root) {
   writeAll(root, {
     'project.yaml': 'name: Shop\n',
-    'packages/server/package.json': pack('server', { '@beads-viz/shared': '*', ender: '1' }),
+    'packages/server/package.json': pack('server', {
+      '@local-project-planner/shared': '*',
+      ender: '1'
+    }),
     'packages/server/dist/cli.js': COMMAND,
     'packages/web/dist/index.html': 'page',
-    'packages/shared/package.json': pack('@beads-viz/shared', { ender: '1' }),
+    'packages/shared/package.json': pack('@local-project-planner/shared', { ender: '1' }),
     'packages/shared/dist/index.js': "export const word = 'hello';",
     'store/ender/package.json': pack('ender'),
     'store/ender/dist/index.js': "export const end = '! ';"
@@ -49,13 +52,13 @@ function checkout(root) {
     mkdirSync(path.dirname(path.join(root, name)), { recursive: true });
     symlinkSync(path.join(root, target), path.join(root, name));
   };
-  link('packages/shared', 'packages/server/node_modules/@beads-viz/shared');
+  link('packages/shared', 'packages/server/node_modules/@local-project-planner/shared');
   link('store/ender', 'packages/server/node_modules/ender');
   link('store/ender', 'packages/shared/node_modules/ender');
 }
 
 function subject({ answers = true, address = true } = {}) {
-  const root = mkdtempSync(path.join(tmpdir(), 'beads-viz-install-'));
+  const root = mkdtempSync(path.join(tmpdir(), 'local-project-planner-install-'));
   folders.push(root);
   const at = (name) => path.join(root, name);
   const calls = at('calls.txt');
@@ -95,8 +98,8 @@ function subject({ answers = true, address = true } = {}) {
     writeAll(root, {
       'etc/hosts': '127.0.0.1 localhost\n127.0.0.1 tasks.local\n::1 tasks.local\n',
       'etc/pf.conf':
-        'rdr-anchor "com.apple/*"\nrdr-anchor "beads-visualizer"\nanchor "com.apple/*"\nanchor "beads-visualizer"\n',
-      'etc/pf.anchors/beads-visualizer': rules.stdout
+        'rdr-anchor "com.apple/*"\nrdr-anchor "local-project-planner"\nanchor "com.apple/*"\nanchor "local-project-planner"\n',
+      'etc/pf.anchors/local-project-planner': rules.stdout
     });
   }
   return {
@@ -106,9 +109,9 @@ function subject({ answers = true, address = true } = {}) {
     address: (order) => run('address.sh', order),
     uninstall: () => run('uninstall.sh'),
     calls: () => readFileSync(calls, 'utf8'),
-    releases: () => readdirSync(at('home/.local/share/beads-visualizer/releases')),
+    releases: () => readdirSync(at('home/.local/share/local-project-planner/releases')),
     command: (...args) =>
-      spawnSync(at('home/.local/bin/beads-viz'), args, {
+      spawnSync(at('home/.local/bin/local-project-planner'), args, {
         encoding: 'utf8',
         env: { PATH: '/usr/bin:/bin' }
       })
@@ -131,7 +134,7 @@ describe('make install', () => {
     expect(right).toMatchObject({ status: 0, stdout: 'hello! project check right\n' });
     expect(machine.command('project', 'check', 'wrong').status).toBe(1);
     const plist = readFileSync(
-      machine.at('home/Library/LaunchAgents/com.beads-visualizer.server.plist'),
+      machine.at('home/Library/LaunchAgents/com.local-project-planner.server.plist'),
       'utf8'
     );
     expect(plist).toContain('/current/packages/server/dist/cli.js');
@@ -191,9 +194,9 @@ describe('the address', () => {
     expect(readFileSync(machine.at('etc/hosts'), 'utf8')).toBe(
       '10.0.0.9 nas\n127.0.0.1 tasks.local\n::1 tasks.local\n'
     );
-    expect(readFileSync(machine.at('etc/pf.conf'), 'utf8').match(/^anchor "beads/gm)).toHaveLength(
-      1
-    );
+    expect(
+      readFileSync(machine.at('etc/pf.conf'), 'utf8').match(/^anchor "local-project-planner"/gm)
+    ).toHaveLength(1);
 
     expect(machine.address('remove').status).toBe(0);
     expect(readFileSync(machine.at('etc/hosts'), 'utf8')).toBe('10.0.0.9 nas\n');
@@ -205,14 +208,14 @@ describe('make uninstall', () => {
   it('removes the command, the releases and the server, and keeps the saved settings', () => {
     const machine = subject();
     machine.install();
-    cpSync(machine.at('etc/hosts'), machine.at('home/.config/beads-visualizer/state.json'));
+    cpSync(machine.at('etc/hosts'), machine.at('home/.config/local-project-planner/state.json'));
     writeFileSync(machine.at('etc/hosts'), '127.0.0.1 localhost\n');
     writeFileSync(machine.at('etc/pf.conf'), 'anchor "com.apple/*"\n');
     rmSync(machine.at('etc/pf.anchors'), { recursive: true });
     expect(machine.uninstall().status).toBe(0);
-    expect(existsSync(machine.at('home/.local/bin/beads-viz'))).toBe(false);
-    expect(existsSync(machine.at('home/.local/share/beads-visualizer'))).toBe(false);
-    expect(existsSync(machine.at('home/.config/beads-visualizer/state.json'))).toBe(true);
+    expect(existsSync(machine.at('home/.local/bin/local-project-planner'))).toBe(false);
+    expect(existsSync(machine.at('home/.local/share/local-project-planner'))).toBe(false);
+    expect(existsSync(machine.at('home/.config/local-project-planner/state.json'))).toBe(true);
     expect(machine.calls()).not.toContain('sudo');
   });
 });

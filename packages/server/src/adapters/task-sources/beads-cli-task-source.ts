@@ -8,7 +8,7 @@ import {
   type WorkItemKind,
   type WorkItemNode,
   type WorkItemStatusCategory
-} from '@beads-viz/shared';
+} from '@local-project-planner/shared';
 import type {
   DiscoveredProject,
   Discovery,

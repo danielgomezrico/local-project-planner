@@ -11,7 +11,7 @@ afterEach(async () => {
 });
 
 async function subject(gitPointers: Record<string, (root: string) => string | null>) {
-  const root = await fs.mkdtemp(path.join(os.tmpdir(), 'beads-viz-wt-'));
+  const root = await fs.mkdtemp(path.join(os.tmpdir(), 'local-project-planner-wt-'));
   tempDirs.push(root);
   for (const [name, pointer] of Object.entries(gitPointers)) {
     await fs.mkdir(path.join(root, name, '.beads', 'embeddeddolt'), { recursive: true });

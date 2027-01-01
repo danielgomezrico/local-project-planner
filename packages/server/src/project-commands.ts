@@ -7,8 +7,9 @@ import {
   type ProjectReport,
   reportProjects,
   type WorkspaceSnapshot
-} from '@beads-viz/shared';
+} from '@local-project-planner/shared';
 import { GitLastCommitSource } from './adapters/git-last-commit-source.js';
+import { readInternalDomains } from './adapters/internal-domains.js';
 import { NodeProcessRunner } from './adapters/process-runner.js';
 import { fetchRunningSnapshot } from './adapters/running-server.js';
 import { BeadsCliTaskSource } from './adapters/task-sources/beads-cli-task-source.js';
@@ -35,7 +36,7 @@ export async function runProjectCommand(
   }
   if (command === 'project') {
     if (paths[0] === 'check') return checkProject(paths[1] ?? '.', context.print);
-    context.print('Use: beads-viz project check [folder]');
+    context.print('Use: local-project-planner project check [folder]');
     return 1;
   }
   return null;
@@ -82,7 +83,8 @@ async function checkProject(folder: string, print: (line: string) => void): Prom
     print(`${file} does not exist`);
     return 1;
   }
-  const error = read.state === 'bad' ? read.error : addressProblem(read.profile);
+  const error =
+    read.state === 'bad' ? read.error : addressProblem(read.profile, await readInternalDomains());
   if (read.state === 'bad' || error) {
     print(`${file} is wrong: ${error}`);
     return 1;

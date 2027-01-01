@@ -6,7 +6,7 @@ PORT="${PORT:-4310}"
 ETC_DIR="${ETC_DIR:-/etc}"
 HOSTS="$ETC_DIR/hosts"
 PF_CONF="$ETC_DIR/pf.conf"
-ANCHOR="beads-visualizer"
+ANCHOR="local-project-planner"
 ANCHOR_FILE="$ETC_DIR/pf.anchors/$ANCHOR"
 
 rules() {

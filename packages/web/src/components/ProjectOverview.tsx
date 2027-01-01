@@ -9,7 +9,7 @@ import {
   type StageCounts,
   stageTotal,
   ticketState
-} from '@beads-viz/shared';
+} from '@local-project-planner/shared';
 import { type ReactNode, useState } from 'react';
 import { AlertTriangle, ChevronRight } from '../adapters/icon-adapter.js';
 import {

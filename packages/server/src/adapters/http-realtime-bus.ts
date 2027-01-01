@@ -1,7 +1,7 @@
 import fs from 'node:fs/promises';
 import http, { type IncomingMessage, type ServerResponse } from 'node:http';
 import path from 'node:path';
-import { PUBLISHED_PAGE_ORIGIN, type ServerPushMessage } from '@beads-viz/shared';
+import { PUBLISHED_PAGE_ORIGIN, type ServerPushMessage } from '@local-project-planner/shared';
 import { WebSocket, WebSocketServer } from 'ws';
 import { requestAccess } from './request-access.js';
 
@@ -144,7 +144,7 @@ export class NodeHttpRealtimeServer implements HttpRealtimeServerPort {
     res.setHeader('Vary', 'Origin');
     if (access === 'refused') {
       res.writeHead(403, { 'Content-Type': 'text/plain; charset=utf-8' });
-      res.end('This site may not use the Beads Visualizer server');
+      res.end('This site may not use the Local Project Planner server');
       return;
     }
     if (access === 'published') {

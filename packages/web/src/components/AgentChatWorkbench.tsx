@@ -1,4 +1,4 @@
-import type { DiscoveredAgentSession, WorkItemNode } from '@beads-viz/shared';
+import type { DiscoveredAgentSession, WorkItemNode } from '@local-project-planner/shared';
 import { type FormEvent, useState } from 'react';
 import { Bot, Play, RefreshCw, Send, Sparkles, Square, X } from '../adapters/icon-adapter.js';
 

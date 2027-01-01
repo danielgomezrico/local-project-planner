@@ -401,7 +401,7 @@ Any code gets the instance it needs from one dependency injection container, a l
 
 One logger of ours, called by bare name from anywhere: d(...) for debug, w(...) for warning, e(...) for error. No class or object before the name. Where the lines go is decided in one place.
 
-- **bare-short-logger** (checked by a tool): Use bare d(...), w(...), e(...) from @beads-viz/shared instead of console.* or prefixed logger calls. Why: Centralizes log routing in one configurable sink without noisy prefixes.
+- **bare-short-logger** (checked by a tool): Use bare d(...), w(...), e(...) from @local-project-planner/shared instead of console.* or prefixed logger calls. Why: Centralizes log routing in one configurable sink without noisy prefixes.
 
   Wrong, `packages/server/src/services/probe_log.ts`:
 
@@ -412,7 +412,7 @@ One logger of ours, called by bare name from anywhere: d(...) for debug, w(...) 
   Right, `packages/server/src/services/probe_log.ts`:
 
   ```ts
-  import { d } from '@beads-viz/shared';
+  import { d } from '@local-project-planner/shared';
   d('hi');
   ```
 
@@ -431,7 +431,7 @@ One router of ours does all navigation. It receives a page object, and that obje
   Right, `packages/web/src/components/probe_router.ts`:
 
   ```ts
-  import type { Page } from '@beads-viz/shared';
+  import type { Page } from '@local-project-planner/shared';
   export const open = (navigate: (page: Page) => void) =>
     navigate({ name: 'project', projectId: 'alpha', view: 'board' });
   ```

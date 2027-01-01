@@ -1,4 +1,4 @@
-import type { DiscoveredAgentSession, WorkspaceSnapshot } from '@beads-viz/shared';
+import type { DiscoveredAgentSession, WorkspaceSnapshot } from '@local-project-planner/shared';
 
 export interface VisualizerDriver {
   getSnapshot(): Promise<{ snapshot: WorkspaceSnapshot | null }>;

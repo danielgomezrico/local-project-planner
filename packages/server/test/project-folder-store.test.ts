@@ -11,7 +11,7 @@ afterEach(async () => {
 });
 
 async function subject() {
-  const home = await fs.mkdtemp(path.join(os.tmpdir(), 'beads-viz-folders-'));
+  const home = await fs.mkdtemp(path.join(os.tmpdir(), 'local-project-planner-folders-'));
   tempDirs.push(home);
   for (const name of ['projects', 'work']) await fs.mkdir(path.join(home, name));
   const open = (options: ProjectFolderStoreOptions = {}) =>

@@ -1,4 +1,4 @@
-import type { ChatStreamChunk, WorkItemNode } from '@beads-viz/shared';
+import type { ChatStreamChunk, WorkItemNode } from '@local-project-planner/shared';
 import { useCallback, useRef, useState } from 'react';
 import type { RealtimeClientPort } from './adapters/realtime-client-adapter.js';
 import type { ChatTurnParams, ChatTurnRecord } from './components/AgentChatWorkbench.js';

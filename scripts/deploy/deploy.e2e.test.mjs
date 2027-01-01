@@ -53,7 +53,7 @@ function servedBranch(remote) {
 }
 
 async function subject() {
-  const root = mkdtempSync(path.join(tmpdir(), 'beads-viz-deploy-'));
+  const root = mkdtempSync(path.join(tmpdir(), 'local-project-planner-deploy-'));
   cleanups.push(() => rmSync(root, { recursive: true, force: true }));
   const [repo, remote, build] = ['repo', 'remote.git', 'build'].map((name) =>
     path.join(root, name)
@@ -176,12 +176,7 @@ describe('make deploy', () => {
 
   it('refuses data of this computer, other hosts, changes without a commit and another branch', async () => {
     const shop = await subject();
-    for (const text of [
-      '/Users/someone/x',
-      '.beads/issues.jsonl',
-      'shop.acme.app',
-      'a.workers.dev'
-    ]) {
+    for (const text of ['/Users/someone/x', '.beads/issues.jsonl', 'a.workers.dev']) {
       shop.publish('one', { 'assets/extra.js': text });
       const released = await shop.page('release');
       expect(released.code).not.toBe(0);

@@ -24,15 +24,25 @@
 - **How**: `requestAccess` compares `Origin` with `Host`, and accepts only an address, `localhost` or the local domain as `Host`, so a foreign name that points to this computer is refused. HTTP and WebSocket use the same check.
 - **How much**: All GitHub Pages sites of the account share one origin, so each of them can read the tickets. That is why the published page cannot start agents.
 
-### The repository of the page holds only the built page
+### One public repository holds the page and the code
 
-- **What**: `make deploy` pushes the build to the branch `gh-pages` of a public repository, without source or tickets.
-- **Why**: The specs and the task history name private projects.
+- **What**: `local-project-planner` on GitHub holds the code, the specs and the tickets on `main`, and the built page on `gh-pages`. Its licence, PolyForm Noncommercial, lets everybody use and change it without making money with it.
+- **Why**: It is the repository that shows how to plan, track and build a project with AI, so the plan and its history are part of it. Before, it held only the built page, because the specs and the tickets named private projects.
 - **Who**: dan
-- **When**: 2026-12-31, accepted
-- **Where**: `scripts/deploy/page.mjs` (`checkBuild`, `push`), `tools/ai/rules.json`
-- **How**: `make build_page` builds. The script refuses a build with a path of the computer, a name of the private hosts or no content policy, adds one commit with the private address that GitHub gives, and pushes it.
-- **How much**: No CI. A deploy with no change pushes nothing.
+- **When**: 2027-01-01, accepted
+- **Where**: `LICENSE`, `NOTICE`, `CONTRIBUTING.md`, `scripts/deploy/page.mjs` (`checkBuild`, `push`), `tools/ai/rules.json`
+- **How**: `make build_page` builds. The script refuses a build with a path of the computer, a private name or no content policy, adds one commit to `gh-pages` with the private address that GitHub gives, and pushes it. The history before this day was rewritten once, with sample names for the private projects.
+- **How much**: A ticket about a private project shows a sample name here. A deploy with no change pushes nothing.
+
+### Private names stay on the computer
+
+- **What**: `~/.config/local-project-planner/private.json` pairs each private name with a sample name. `make tasks_save` writes the sample names, and a push with a private name in a file, a message or an author is refused.
+- **Why**: The tickets talk about other projects of the owner, and every later export would publish their names again. A list of the names in this repository would publish them too.
+- **Who**: dan
+- **When**: 2027-01-01, accepted
+- **Where**: `scripts/privacy/private-names.mjs` (`privateNames`), `scripts/privacy/clean.mjs`, `scripts/privacy/check-push.mjs`, `.githooks/pre-push`
+- **How**: A name counts only as a whole word, and the longest one wins. The push check reads each commit that the remote does not have, so a name that a later commit removes is found too.
+- **How much**: A new private project needs its line in the file. A computer without the file checks nothing, and `git push --no-verify` goes around it.
 
 ### A red page goes back by itself
 
