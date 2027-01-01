@@ -1,4 +1,8 @@
-import { type ChatTurnRequest, type DiscoveredAgentSession, v } from '@beads-viz/shared';
+import {
+  type ChatTurnRequest,
+  type DiscoveredAgentSession,
+  v
+} from '@local-project-planner/shared';
 import { AgySessionAdapter } from './adapters/agent-sessions/agy-session-adapter.js';
 import { ClaudeSessionAdapter } from './adapters/agent-sessions/claude-session-adapter.js';
 import { ChokidarFileWatcher, type FileWatcherPort } from './adapters/file-watcher.js';

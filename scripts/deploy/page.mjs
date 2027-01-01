@@ -11,9 +11,10 @@ import {
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 
-const REPO = 'danielgomezrico/beads-visualizer';
+const REPO = 'danielgomezrico/local-project-planner';
 const BRANCH = 'gh-pages';
-const URL_OF_PAGE = process.env.PAGE_URL ?? 'https://danielgomezrico.github.io/beads-visualizer/';
+const URL_OF_PAGE =
+  process.env.PAGE_URL ?? 'https://danielgomezrico.github.io/local-project-planner/';
 const REMOTE = process.env.PAGE_REMOTE ?? `https://github.com/${REPO}.git`;
 const BUILD = process.env.PAGE_BUILD ?? 'packages/web/dist-page';
 const WAIT_MS = Number(process.env.PAGE_WAIT_MS ?? 5000);
@@ -23,7 +24,7 @@ const PRIVATE = /\/Users\/|\.beads\/issues|\binkto\b|\b(?:workers|pages)\.dev\b/
 const SUBJECT = /^build\(page\): (?:publish|back to) (\S+)$/;
 const SIGN_IN = ['-c', 'credential.helper=', '-c', 'credential.helper=!gh auth git-credential'];
 
-const site = mkdtempSync(path.join(tmpdir(), 'beads-viz-page-'));
+const site = mkdtempSync(path.join(tmpdir(), 'local-project-planner-page-'));
 process.on('exit', () => rmSync(site, { recursive: true, force: true }));
 
 function fail(message) {

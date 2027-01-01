@@ -1,4 +1,4 @@
-import { LOCAL_SERVER_URL } from '@beads-viz/shared';
+import { LOCAL_SERVER_URL } from '@local-project-planner/shared';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { BrowserRealtimeClient } from '../src/adapters/realtime-client-adapter.js';
 

@@ -1,4 +1,4 @@
-import type { DependencyEdge, ProjectSummary, WorkItemNode } from '@beads-viz/shared';
+import type { DependencyEdge, ProjectSummary, WorkItemNode } from '@local-project-planner/shared';
 
 export interface DiscoveredProject {
   id: string;

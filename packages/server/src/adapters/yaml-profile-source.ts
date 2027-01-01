@@ -1,6 +1,6 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
-import { checkProfile, PROJECT_FILE, type ProfileRead } from '@beads-viz/shared';
+import { checkProfile, PROJECT_FILE, type ProfileRead } from '@local-project-planner/shared';
 import { parse } from 'yaml';
 import type { ProjectProfilePort } from '../ports/project-profile-port.js';
 

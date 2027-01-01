@@ -1,6 +1,6 @@
 import type { IncomingHttpHeaders } from 'node:http';
 import { isIP } from 'node:net';
-import { PUBLISHED_PAGE_ORIGIN } from '@beads-viz/shared';
+import { PUBLISHED_PAGE_ORIGIN } from '@local-project-planner/shared';
 
 export type RequestAccess = 'local' | 'published' | 'refused';
 

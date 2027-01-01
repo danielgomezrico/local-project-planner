@@ -1,4 +1,4 @@
-name: Beads Visualizer
+name: Local Project Planner
 summary: Every project with its details, progress and tickets, live
 status: prod
 kind: web
@@ -7,7 +7,7 @@ platforms:
 deployments:
   - name: Page
     platform: web
-    url: https://danielgomezrico.github.io/beads-visualizer/
+    url: https://danielgomezrico.github.io/local-project-planner/
     host: GitHub Pages
     note: Only code. It reads the tickets from the server on the computer that opens it.
   - name: Server

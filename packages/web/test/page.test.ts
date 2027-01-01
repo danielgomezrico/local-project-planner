@@ -4,7 +4,7 @@ import {
   type ProjectProfile,
   type WorkItemNode,
   type WorkspaceSnapshot
-} from '@beads-viz/shared';
+} from '@local-project-planner/shared';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { WorkspaceMother } from '../../shared/test/mothers/workspace-mother.js';
 import { PageRobot } from './robots/page-robot.js';

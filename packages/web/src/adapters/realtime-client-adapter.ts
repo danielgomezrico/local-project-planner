@@ -4,7 +4,7 @@ import type {
   RealtimeTransitionEvent,
   ServerPushMessage,
   WorkspaceSnapshot
-} from '@beads-viz/shared';
+} from '@local-project-planner/shared';
 
 export type ConnectionState = 'connecting' | 'live' | 'reconnecting' | 'offline';
 
@@ -28,7 +28,7 @@ export interface RealtimeClientPort {
 }
 
 const NO_LOCAL_SERVER =
-  'This page reads your projects from the Beads Visualizer server on this computer, and it does not answer. ' +
+  'This page reads your projects from the Local Project Planner server on this computer, and it does not answer. ' +
   'Start it with make run. If the browser asks to reach apps on this device, allow it. ' +
   'Safari blocks this connection: use Chrome or Firefox.';
 

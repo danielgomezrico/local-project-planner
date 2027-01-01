@@ -2,7 +2,7 @@
 
 Every project says what it is, where it runs and how far it is.
 
-It says so in one file, `project.yaml`, in the root of the repository. This guide tells an AI agent how to write it for any project. People and agents read the same file, and Beads Visualizer shows it.
+It says so in one file, `project.yaml`, in the root of the repository. This guide tells an AI agent how to write it for any project. People and agents read the same file, and Local Project Planner shows it.
 
 ## The smallest file
 
@@ -73,10 +73,10 @@ The status of the project is the status of its most advanced platform. Waiting f
 1. **Look for facts, in this order.** The README, the deploy configuration (`wrangler.jsonc`, `firebase.json`, `fly.toml`, `vercel.json`, CI workflows), the store identifiers, `git remote get-url origin`.
 2. **Open each address before you write it.** A page behind a login may answer 401 or 403: write who can open it in `access`. An address that does not answer is not a deployment.
 3. **Leave out what you do not know.** Never invent a platform, an address or a status. If the status is not clear from the facts, ask the owner.
-4. **Check the file** by hand, where `beads-viz` is installed. No build, test or deploy runs this, and a missing command stops nothing:
+4. **Check the file** by hand, where `local-project-planner` is installed. No build, test or deploy runs this, and a missing command stops nothing:
 
    ```bash
-   beads-viz project check .
+   local-project-planner project check .
    ```
 
 5. **Commit it** with the change that made it true.
@@ -102,6 +102,6 @@ Do not write the status or the deployments anywhere else, the README included. T
 ## Read the others
 
 ```bash
-beads-viz projects          # one line for each project
-beads-viz projects --json   # details, tickets by stage and problems
+local-project-planner projects          # one line for each project
+local-project-planner projects --json   # details, tickets by stage and problems
 ```

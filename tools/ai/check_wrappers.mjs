@@ -1,7 +1,7 @@
 import { finish, importsOf, listFiles } from './source.mjs';
 
 const FRAMEWORK = /^(?:react|react-dom)(?:\/|$)/;
-const OWN = /^(?:\.|@beads-viz\/)/;
+const OWN = /^(?:\.|@local-project-planner\/)/;
 const isBuiltIn = (name) => name.startsWith('node:') && name !== 'node:child_process';
 
 const findings = listFiles(['packages/*/src/**/*.{ts,tsx}'], ['**/adapters/**']).flatMap((file) =>

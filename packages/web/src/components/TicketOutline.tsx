@@ -8,7 +8,7 @@ import {
   type TicketIndex,
   ticketFlags,
   ticketState
-} from '@beads-viz/shared';
+} from '@local-project-planner/shared';
 import { type KeyboardEvent, type MouseEvent, useState } from 'react';
 import { ChevronRight, ProgressGlyph, StateIcon } from '../adapters/icon-adapter.js';
 

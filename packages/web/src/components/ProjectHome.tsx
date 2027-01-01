@@ -11,7 +11,7 @@ import {
   sortProjects,
   stageTotal,
   type TicketIndex
-} from '@beads-viz/shared';
+} from '@local-project-planner/shared';
 import { useMemo } from 'react';
 import {
   OutsideLink,

@@ -1,7 +1,7 @@
 import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
-import type { ChatStreamChunk } from '@beads-viz/shared';
+import type { ChatStreamChunk } from '@local-project-planner/shared';
 import { describe, expect, it } from 'vitest';
 import type {
   ExecResult,
@@ -126,7 +126,7 @@ describe('AgentSession adapters', () => {
   });
 
   it('lists the newest Claude sessions and reads only the end of a long transcript', async () => {
-    const root = await fs.mkdtemp(path.join(os.tmpdir(), 'beads-viz-claude-'));
+    const root = await fs.mkdtemp(path.join(os.tmpdir(), 'local-project-planner-claude-'));
     const dir = path.join(root, '-tmp-alpha');
     await fs.mkdir(dir);
     const writeSession = async (id: string, minutesAgo: number, lines: string[]) => {

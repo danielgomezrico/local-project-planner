@@ -67,7 +67,7 @@ async function main() {
   });
 
   process.stdout.write(
-    `Beads Visualizer listening on ${running.url}\nProjects in: ${running.monitor.getFolders().join(', ')}\n`
+    `Local Project Planner listening on ${running.url}\nProjects in: ${running.monitor.getFolders().join(', ')}\n`
   );
 
   const shutdown = async () => {

@@ -1,6 +1,6 @@
 # Architecture
 
-Beads Visualizer is a three-package TypeScript monorepo (`shared`, `server`, `web`) with strict unidirectional layer boundaries (`tools/ai/layers.json`), wrapped third-party adapters, bare logger functions (`d`, `w`, `e`), detachable monitoring, and a typed service container.
+Local Project Planner is a three-package TypeScript monorepo (`shared`, `server`, `web`) with strict unidirectional layer boundaries (`tools/ai/layers.json`), wrapped third-party adapters, bare logger functions (`d`, `w`, `e`), detachable monitoring, and a typed service container.
 
 ## Decisions
 

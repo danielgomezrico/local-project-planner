@@ -1,4 +1,4 @@
-import type { Deployment, ProjectStatus } from '@beads-viz/shared';
+import type { Deployment, ProjectStatus } from '@local-project-planner/shared';
 import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { WorkspaceMother } from '../../shared/test/mothers/workspace-mother.js';

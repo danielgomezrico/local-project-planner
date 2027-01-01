@@ -23,7 +23,7 @@ importers:
 
   packages/server:
     dependencies:
-      '@beads-viz/shared':
+      '@local-project-planner/shared':
         specifier: workspace:*
         version: link:../shared
       chokidar:
@@ -73,7 +73,7 @@ importers:
 
   packages/web:
     dependencies:
-      '@beads-viz/shared':
+      '@local-project-planner/shared':
         specifier: workspace:*
         version: link:../shared
       lucide-react:

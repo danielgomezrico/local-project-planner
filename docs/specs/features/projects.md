@@ -14,7 +14,7 @@ What each project is, where it runs and how far it is.
 ## Project commands for agents
 
 - **Id**: `projects.commands`
-- **What**: `beads-viz projects --json` prints the details and the progress of all projects. `beads-viz project check` says if a file is right, and refuses a status that its addresses do not allow.
+- **What**: `local-project-planner projects --json` prints the details and the progress of all projects. `local-project-planner project check` says if a file is right, and refuses a status that its addresses do not allow.
 - **State**: ready
 - **Where**: `packages/server/src/project-commands.ts`, `packages/server/src/services/address-rule.ts`, `packages/server/src/adapters/running-server.ts`, `packages/shared/src/project-report.ts`
 - **Tests**: `packages/server/test/project-commands.test.ts` "prints the details and the progress of each project as JSON, without worktree copies", `packages/server/test/project-commands.test.ts` "checks one project.yaml and fails with the reason", `packages/server/test/project-commands.test.ts` "accepts every sample of the guide", `packages/server/test/project-commands.test.ts` "refuses prod when the only address is a default one of Cloudflare", `packages/server/test/address-rule.test.ts` "is judged for each platform by its own places"

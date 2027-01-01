@@ -1,14 +1,14 @@
 {
-  "name": "beads-visualizer",
+  "name": "local-project-planner",
   "version": "0.1.0",
   "private": true,
   "type": "module",
   "packageManager": "pnpm@11.1.2",
   "bin": {
-    "beads-viz": "./packages/server/dist/cli.js"
+    "local-project-planner": "./packages/server/dist/cli.js"
   },
   "scripts": {
-    "typecheck": "pnpm --filter @beads-viz/shared typecheck && pnpm --filter @beads-viz/server typecheck && pnpm --filter @beads-viz/web typecheck"
+    "typecheck": "pnpm --filter @local-project-planner/shared typecheck && pnpm --filter @local-project-planner/server typecheck && pnpm --filter @local-project-planner/web typecheck"
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.12",

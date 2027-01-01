@@ -4,7 +4,7 @@ import type {
   RealtimeTransitionEvent,
   ServerPushMessage,
   WorkspaceSnapshot
-} from '@beads-viz/shared';
+} from '@local-project-planner/shared';
 import { useCallback, useEffect, useState } from 'react';
 import type { ConnectionState, RealtimeClientPort } from './adapters/realtime-client-adapter.js';
 
@@ -74,7 +74,7 @@ export function useWorkspace(
         setEvents((known) => (known.length > 0 ? known : first.recentEvents));
       })
       .catch((error: unknown) =>
-        setLoadError(messageOf(error, 'The Beads Visualizer server does not answer'))
+        setLoadError(messageOf(error, 'The Local Project Planner server does not answer'))
       );
     void refreshSessions();
     return client.connect({ onMessage: receive, onConnectionChange: setConnection });

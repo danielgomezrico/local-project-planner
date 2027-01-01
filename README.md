@@ -1,10 +1,10 @@
-# Beads Visualizer
+# Local Project Planner
 
 All your projects on one page: what each one is, where it runs and how far it is. Then the live outline, board, dependency chains and agent chat of each project. Tickets come from Beads (`.beads`), details from the `project.yaml` of each project.
 
 ## Quick Start
 
-Once on a new machine: `make setup`. Then install the command `beads-viz` and a background server at `http://tasks.local`. The first time it asks for the password, to add the address:
+Once on a new machine: `make setup`. Then install the command `local-project-planner` and a background server at `http://tasks.local`. The first time it asks for the password, to add the address:
 
 ```bash
 make install
@@ -18,7 +18,7 @@ Run in the foreground instead, or show only one folder for one run:
 
 ```bash
 make run
-beads-viz /path/to/project-or-folder --port 4311
+local-project-planner /path/to/project-or-folder --port 4311
 ```
 
 Check status or remove local routing/daemon:
@@ -47,8 +47,8 @@ deployments:
 The full guide, for people and agents: [Simple Project Tracking "Manifesto"](docs/MANIFESTO.md).
 
 ```bash
-beads-viz project check .    # is the file right?
-beads-viz projects --json    # details and progress of all projects, for agents
+local-project-planner project check .    # is the file right?
+local-project-planner projects --json    # details and progress of all projects, for agents
 ```
 
 ## Publish the page

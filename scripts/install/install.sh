@@ -6,9 +6,9 @@ export DOMAIN="${DOMAIN:-tasks.local}" PORT="${PORT:-4310}"
 HOST="${HOST:-127.0.0.1}"
 WORKSPACE="${WORKSPACE:-$HOME/projects}"
 REPO_DIR="${REPO_DIR:-$(cd "$HERE/../.." && pwd)}"
-SHARE="$HOME/.local/share/beads-visualizer"
-LOGS="$HOME/Library/Logs/beads-visualizer"
-LABEL="${PLIST_LABEL:-com.beads-visualizer.server}"
+SHARE="$HOME/.local/share/local-project-planner"
+LOGS="$HOME/Library/Logs/local-project-planner"
+LABEL="${PLIST_LABEL:-com.local-project-planner.server}"
 PLIST="${PLIST_PATH:-$HOME/Library/LaunchAgents/$LABEL.plist}"
 SESSION="gui/$(id -u)"
 
@@ -81,7 +81,7 @@ answers() {
   return 1
 }
 
-"$NODE" "$HERE/release.mjs" "$REPO_DIR" "$SHARE" "$HOME/.local/bin/beads-viz"
+"$NODE" "$HERE/release.mjs" "$REPO_DIR" "$SHARE" "$HOME/.local/bin/local-project-planner"
 write_plist
 start_server
 

@@ -1,4 +1,4 @@
-import type { RealtimeTransitionEvent } from '@beads-viz/shared';
+import type { RealtimeTransitionEvent } from '@local-project-planner/shared';
 
 export interface ActivityListProps {
   events: RealtimeTransitionEvent[];

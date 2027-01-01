@@ -7,7 +7,7 @@ import {
   type ProjectReport,
   reportProjects,
   type WorkspaceSnapshot
-} from '@beads-viz/shared';
+} from '@local-project-planner/shared';
 import { GitLastCommitSource } from './adapters/git-last-commit-source.js';
 import { NodeProcessRunner } from './adapters/process-runner.js';
 import { fetchRunningSnapshot } from './adapters/running-server.js';
@@ -35,7 +35,7 @@ export async function runProjectCommand(
   }
   if (command === 'project') {
     if (paths[0] === 'check') return checkProject(paths[1] ?? '.', context.print);
-    context.print('Use: beads-viz project check [folder]');
+    context.print('Use: local-project-planner project check [folder]');
     return 1;
   }
   return null;

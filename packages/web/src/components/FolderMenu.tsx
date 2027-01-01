@@ -1,4 +1,4 @@
-import type { WorkspaceSnapshot } from '@beads-viz/shared';
+import type { WorkspaceSnapshot } from '@local-project-planner/shared';
 import { type ReactNode, useRef, useState } from 'react';
 import { AlertTriangle, ChevronRight, Folder, RefreshCw, X } from '../adapters/icon-adapter.js';
 import type { ConnectionState } from '../adapters/realtime-client-adapter.js';

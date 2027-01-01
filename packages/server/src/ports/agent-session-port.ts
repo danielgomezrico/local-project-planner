@@ -1,4 +1,8 @@
-import type { ChatStreamChunk, DiscoveredAgentSession, LiveAgentPresence } from '@beads-viz/shared';
+import type {
+  ChatStreamChunk,
+  DiscoveredAgentSession,
+  LiveAgentPresence
+} from '@local-project-planner/shared';
 
 export interface AgentTurnDispatch {
   turnId: string;

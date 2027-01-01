@@ -42,7 +42,7 @@
     "Why are the rule engines not edited here?": "docs/specs/rules.md#the-engines-are-copies-and-are-never-edited-here",
     "Why does a test command fail when nothing ran?": "docs/specs/rules.md#a-test-command-fails-when-it-ran-nothing",
     "Why does make use the Node of nvm?": "docs/specs/rules.md#one-file-holds-each-version-and-nvm-gives-the-node",
-    "Why does beads-viz not run from the build folder?": "docs/specs/local-domain.md#the-installed-command-is-a-copy-of-its-own",
+    "Why does local-project-planner not run from the build folder?": "docs/specs/local-domain.md#the-installed-command-is-a-copy-of-its-own",
     "When does make install need a password?": "docs/specs/local-domain.md#the-address-asks-for-a-password-only-when-it-is-missing",
     "What happens when a deploy is broken?": "docs/specs/published-page.md#a-red-page-goes-back-by-itself",
     "How do search engines find the page?": "docs/specs/published-page.md#search-engines-hear-of-each-new-page",

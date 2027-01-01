@@ -1,7 +1,7 @@
 import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
-import type { DiscoveredAgentSession, LiveAgentPresence } from '@beads-viz/shared';
+import type { DiscoveredAgentSession, LiveAgentPresence } from '@local-project-planner/shared';
 import type { AgentSessionPort, AgentTurnDispatch } from '../../ports/agent-session-port.js';
 import type { ProcessRunnerPort } from '../process-runner.js';
 import { parseStreamJsonLine } from './agy-session-adapter.js';

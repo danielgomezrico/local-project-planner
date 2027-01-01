@@ -16,18 +16,18 @@
 
 ### PF redirect anchor plus loopback filter pass rule
 
-- **What:** `/etc/pf.anchors/beads-visualizer` includes both `rdr pass` rules for port `80 -> 4310` and `pass quick on lo0` rules for direct port `4310`, loaded via both `rdr-anchor` and `anchor` in `/etc/pf.conf`.
+- **What:** `/etc/pf.anchors/local-project-planner` includes both `rdr pass` rules for port `80 -> 4310` and `pass quick on lo0` rules for direct port `4310`, loaded via both `rdr-anchor` and `anchor` in `/etc/pf.conf`.
 - **Why:** Enabling macOS `pf` via `pfctl -ef` activates `com.apple/*` filter rules that drop direct connections to `127.0.0.1:4310` unless explicitly passed.
 - **Who:** dan
 - **When:** 2026-12-30, accepted
 - **Where:** `scripts/install/address.sh` (`set_rules`), `packages/server/src/cli.ts` (`parseArgs`)
-- **How:** Register `rdr-anchor "beads-visualizer"` and `anchor "beads-visualizer"` in `/etc/pf.conf` pointing at `/etc/pf.anchors/beads-visualizer`.
+- **How:** Register `rdr-anchor "local-project-planner"` and `anchor "local-project-planner"` in `/etc/pf.conf` pointing at `/etc/pf.anchors/local-project-planner`.
 - **How much:** Both `http://tasks.local` and `http://127.0.0.1:4310` respond immediately.
 
 ### The installed command is a copy of its own
 
-- **What**: `make install` copies the built command, the page and the few packages that they need to `~/.local/share/beads-visualizer/releases`, tries the copy, and only then moves the link `current` and the command `beads-viz` to it. The background server starts from the same link.
-- **Why**: The command ran from the build folder of this checkout. `make build`, `make clean` or a wrong edit here broke `beads-viz project check` in all other projects, while agents worked there.
+- **What**: `make install` copies the built command, the page and the few packages that they need to `~/.local/share/local-project-planner/releases`, tries the copy, and only then moves the link `current` and the command `local-project-planner` to it. The background server starts from the same link.
+- **Why**: The command ran from the build folder of this checkout. `make build`, `make clean` or a wrong edit here broke `local-project-planner project check` in all other projects, while agents worked there.
 - **Who**: dan, and agents of all projects
 - **When**: 2026-12-31, accepted
 - **Where**: `scripts/install/release.mjs` (`copyPackages`, `replace`), `scripts/install/install.sh` (`write_plist`)
@@ -46,7 +46,7 @@
 
 ### Persist last visited workspace and ancestor navigation
 
-- **What:** The server kept `lastRootPath` and up to 12 recent folders in `~/.config/beads-visualizer/state.json`, and the page could go up to the parent folder.
+- **What:** The server kept `lastRootPath` and up to 12 recent folders in `~/.config/local-project-planner/state.json`, and the page could go up to the parent folder.
 - **Why:** Users switching between single projects and parent multi-project folders want reopening `http://tasks.local` to restore their last view and offer one-click parent zoom-out.
 - **Who:** dan
 - **When:** 2026-12-30, replaced by [The projects come from a list of folders](projects.md#the-projects-come-from-a-list-of-folders)

@@ -1,4 +1,4 @@
-import type { ChatTurnRequest, WorkspaceSnapshot } from '@beads-viz/shared';
+import type { ChatTurnRequest, WorkspaceSnapshot } from '@local-project-planner/shared';
 
 export function buildTaskChangePrompt(
   request: ChatTurnRequest,
@@ -13,7 +13,7 @@ export function buildTaskChangePrompt(
   const addDirs = targetProjects.map((p) => p.path);
 
   const lines: string[] = [
-    'You are updating Beads (`bd`) task graphs from Beads Visualizer.',
+    'You are updating Beads (`bd`) task graphs from Local Project Planner.',
     request.mode === 'preview'
       ? 'MODE: PREVIEW ONLY. Do NOT execute mutating `bd` commands. Output the exact `bd` commands you would run and explain the resulting hierarchy/dependency changes.'
       : 'MODE: EXECUTE LIVE. Apply the requested changes directly using `bd -C <projectPath> ...` commands (create, update, dep, close, reopen). Keep dependencies acyclic and report each modified bead ID.',

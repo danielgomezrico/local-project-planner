@@ -8,7 +8,7 @@ import {
   projectTitle,
   sortProjects,
   type TicketIndex
-} from '@beads-viz/shared';
+} from '@local-project-planner/shared';
 import { type ReactNode, useMemo, useState } from 'react';
 import { ChevronRight, ProgressGlyph, Search, StateIcon } from '../adapters/icon-adapter.js';
 import { shownDay } from '../adapters/project-marks.js';

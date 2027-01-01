@@ -7,7 +7,7 @@ import {
   percentImplemented,
   type StageCounts,
   stageTotal
-} from '@beads-viz/shared';
+} from '@local-project-planner/shared';
 import type { ReactNode } from 'react';
 import { ExternalLink } from './icon-adapter.js';
 

@@ -1,4 +1,4 @@
-# Beads Visualizer Features
+# Local Project Planner Features
 
 ## Multi-project discovery and ticket hints
 

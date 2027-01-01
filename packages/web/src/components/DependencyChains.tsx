@@ -4,7 +4,7 @@ import {
   type DependencyChain,
   type ProjectChains,
   ticketState
-} from '@beads-viz/shared';
+} from '@local-project-planner/shared';
 import { useId, useState } from 'react';
 import { ChevronRight, StateIcon } from '../adapters/icon-adapter.js';
 

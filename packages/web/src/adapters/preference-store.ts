@@ -1,4 +1,4 @@
-import { w } from '@beads-viz/shared';
+import { w } from '@local-project-planner/shared';
 
 export interface PreferenceStorePort {
   read(name: string): string | null;

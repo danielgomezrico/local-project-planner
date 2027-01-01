@@ -42,7 +42,7 @@ async function subject(...args: string[]) {
 }
 
 async function folderWith(text?: string): Promise<string> {
-  const folder = await fs.mkdtemp(path.join(os.tmpdir(), 'beads-viz-check-'));
+  const folder = await fs.mkdtemp(path.join(os.tmpdir(), 'local-project-planner-check-'));
   tempDirs.push(folder);
   if (text) await fs.writeFile(path.join(folder, 'project.yaml'), text);
   return folder;

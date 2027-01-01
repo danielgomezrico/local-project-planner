@@ -1,4 +1,4 @@
-import type { Deployment, ProjectProfile, ProjectStatus } from '@beads-viz/shared';
+import type { Deployment, ProjectProfile, ProjectStatus } from '@local-project-planner/shared';
 
 const INTERNAL_DOMAINS = ['acme.app', 'workers.dev', 'pages.dev'];
 const ABOVE_INTERNAL: readonly ProjectStatus[] = ['prod', 'beta'];

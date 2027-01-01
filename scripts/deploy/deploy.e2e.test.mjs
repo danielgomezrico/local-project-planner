@@ -53,7 +53,7 @@ function servedBranch(remote) {
 }
 
 async function subject() {
-  const root = mkdtempSync(path.join(tmpdir(), 'beads-viz-deploy-'));
+  const root = mkdtempSync(path.join(tmpdir(), 'local-project-planner-deploy-'));
   cleanups.push(() => rmSync(root, { recursive: true, force: true }));
   const [repo, remote, build] = ['repo', 'remote.git', 'build'].map((name) =>
     path.join(root, name)

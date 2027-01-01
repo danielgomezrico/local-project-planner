@@ -38,7 +38,7 @@ The guide of the file is [Simple Project Tracking "Manifesto"](../MANIFESTO.md):
 
 ### The commands ask the running server first
 
-- **What**: `beads-viz projects` prints what the running server knows, and reads the folder itself only when no server answers or another folder is asked for.
+- **What**: `local-project-planner projects` prints what the running server knows, and reads the folder itself only when no server answers or another folder is asked for.
 - **Why**: Two `bd` reads of one project at the same time fail on its lock.
 - **Who**: The agents that ask for the state of the projects.
 - **When**: 2026-12-31, accepted
@@ -70,7 +70,7 @@ The guide of the file is [Simple Project Tracking "Manifesto"](../MANIFESTO.md):
 
 - **What**: `lastCommitAt` is the newest commit of any local branch, asked from `git` at the start, on each full read and once a minute.
 - **Why**: Features are built in worktrees on their own branch, so the open branch of the main folder can look idle for days.
-- **Who**: dan; the agents that read `lastCommitAt` in `beads-viz projects --json`.
+- **Who**: dan; the agents that read `lastCommitAt` in `local-project-planner projects --json`.
 - **When**: 2026-12-31, replaced by [The last commit is the one of the default branch](#the-last-commit-is-the-one-of-the-default-branch)
 - **Where**: `packages/server/src/adapters/git-last-commit-source.ts` (`GitLastCommitSource`), `packages/server/src/services/beads-live-monitor.ts` (`BeadsLiveMonitor`)
 - **How**: A project that is a folder inside a larger repository counts only the commits of its folder. The variables `GIT_*` are left out, because inside a git hook they point to another repository. When `git` gives no answer in 5 s, the last known date stays.
@@ -80,7 +80,7 @@ The guide of the file is [Simple Project Tracking "Manifesto"](../MANIFESTO.md):
 
 - **What**: `lastCommitAt` is the last commit of the default branch of the repository, asked from `git` at the start, on each full read and once a minute.
 - **Why**: Agents commit to worktree branches in the background, and counting those put a project near the top whose default branch had not changed for hours.
-- **Who**: dan; the agents that read `lastCommitAt` in `beads-viz projects --json`.
+- **Who**: dan; the agents that read `lastCommitAt` in `local-project-planner projects --json`.
 - **When**: 2026-12-31, accepted
 - **Where**: `packages/server/src/adapters/git-last-commit-source.ts` (`GitLastCommitSource`, `defaultBranchOf`), `packages/server/src/services/beads-live-monitor.ts` (`BeadsLiveMonitor`)
 - **How**: The default branch is the one that `origin/HEAD` names, else `main`, else `master`, else the open branch. The local branch counts, not the fetched one. A folder inside a larger repository counts only the commits of its folder. The variables `GIT_*` are left out, because inside a git hook they point to another repository. When `git` gives no answer in 5 s, the last known date stays.
@@ -103,12 +103,12 @@ The guide of the file is [Simple Project Tracking "Manifesto"](../MANIFESTO.md):
 - **Who**: The agents that document a project.
 - **When**: 2026-12-31, accepted
 - **Where**: `docs/MANIFESTO.md`, `packages/server/test/project-commands.test.ts`
-- **How**: A test runs each YAML sample of the guide through `beads-viz project check`, so the guide and the schema cannot differ.
+- **How**: A test runs each YAML sample of the guide through `local-project-planner project check`, so the guide and the schema cannot differ.
 - **How much**: One page to keep. A new key changes the schema and the guide in one commit.
 
 ### No check of project.yaml stops a project
 
-- **What**: No `make` command, hook or CI of any project runs `beads-viz project check` or refuses a status in the README. The command stays for a person or an agent who wants to look.
+- **What**: No `make` command, hook or CI of any project runs `local-project-planner project check` or refuses a status in the README. The command stays for a person or an agent who wants to look.
 - **Why**: The check was part of `make check` in all projects. When the command left this machine, builds, tests and deploys of products that work were red because of a description.
 - **Who**: Dan, 2027-01-01; the agents of all projects.
 - **When**: 2027-01-01, accepted
@@ -123,7 +123,7 @@ The guide of the file is [Simple Project Tracking "Manifesto"](../MANIFESTO.md):
 - **Who**: Dan, 2026-12-31.
 - **When**: 2026-12-31, accepted
 - **Where**: `docs/MANIFESTO.md`, `packages/server/src/services/address-rule.ts` (`addressProblem`), `packages/server/src/project-commands.ts` (`checkProject`)
-- **How**: The guide has the rule in "Pick the status", and `beads-viz project check` refuses `beta` or `prod` when every address is such a one, for the project and for each platform that names its deployments. A domain of its own or a public page in a store makes it `beta` or `prod`. The list of domains is in the server and not in the shared code, because the published page holds the shared code.
+- **How**: The guide has the rule in "Pick the status", and `local-project-planner project check` refuses `beta` or `prod` when every address is such a one, for the project and for each platform that names its deployments. A domain of its own or a public page in a store makes it `beta` or `prod`. The list of domains is in the server and not in the shared code, because the published page holds the shared code.
 - **How much**: Only the command refuses; the page still shows such a project. An internal track of a store has no address that tells it apart, so only the guide says it. A project changes its status when it moves to its own domain, in the same commit.
 
 ### The projects come from a list of folders
@@ -134,7 +134,7 @@ The guide of the file is [Simple Project Tracking "Manifesto"](../MANIFESTO.md):
 - **When**: 2026-12-31, accepted
 - **Where**: `packages/server/src/services/project-folder-store.ts` (`ProjectFolderStore`), `packages/server/src/adapters/task-sources/project-folders.ts` (`ProjectFolders`), `packages/server/src/services/beads-live-monitor.ts` (`BeadsLiveMonitor`), `packages/web/src/components/FolderMenu.tsx` (`FolderMenu`), `packages/web/src/components/FolderForm.tsx` (`FolderForm`)
 - **How**: The first folder of the list names its projects first, so a folder that is added changes no address of a project. A project in two folders is listed once; a second project with the same name also shows its folder. A change reads only the new projects. Each folder has its own `LinkGate`, so a drive that waits for an answer of macOS does not hide the others. A folder that cannot be read stays in the list and says so.
-- **How much**: It replaces the last folder, Up and the recent folders. The path is typed, because a browser does not give the path of a folder. `beads-viz <folder>` shows only that folder for one run and saves nothing. An open question of macOS blocks one thread for each such folder.
+- **How much**: It replaces the last folder, Up and the recent folders. The path is typed, because a browser does not give the path of a folder. `local-project-planner <folder>` shows only that folder for one run and saves nothing. An open question of macOS blocks one thread for each such folder.
 
 ### A project behind a link is a project
 
