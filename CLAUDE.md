@@ -2,7 +2,7 @@
 
 - Every command goes through `make`, in CI and scripts too; `make help` lists them. `run` starts it here, `test ONLY="…"` runs some tests, `install` puts the release build on this machine, `deploy` sends the page to production. After an edit: `make check_quick FILES="…"`. Done means `make check` passes (lints, `make check_change`, and tests). It says `NOT PROVEN` after you changed a rule, its config or a file in its `uses`: commit, `make rules_prove`, commit `tools/ai/proofs.json`.
 - A new worktree needs `make setup` once. Versions are exact and change only with `make deps_update`.
-- All projects run `beads-viz project check .`, so the installed command may never break. Run `make install` only from a commit that passed `make check`.
+- No check of any project runs `beads-viz`: a description must not stop work. Run `make install` only when the user asks for it, from a commit that passed `make check`.
 - Commits: `<type>(<scope>): <description> (<task id>)`, such as `fix(projects): keep the old order (bv-x1y)`. Always the scope, one task for each commit. `make tasks_show T=<id>` gives the plan and the commits of a task.
 - Rules with their reasons, wrong and right samples: `docs/ai/rules.md`, from `tools/ai/rules.json`. Change a rule only with the skill `ai-architecture:evolve-ai-rules`.
 - `project.yaml` holds status, platforms and deployments, and nothing else does. Change it in the commit that deploys, moves or retires something.

@@ -1305,55 +1305,6 @@
       "kind": "check",
       "limit": 0,
       "reviewed": "2026-12-31",
-      "id": "project-file",
-      "requirement": "project-says-what-it-is",
-      "statement": "Say in project.yaml what the project is, its status, its platforms and where it runs, and nowhere else. Change it in the commit that deploys, moves or retires something.",
-      "why": "Two copies of a status drift, and then nobody knows if people can use the product.",
-      "command": "node scripts/check/project.mjs",
-      "finding": "^(?:project\\.yaml|README\\.md:\\d+): ",
-      "ok_codes": [
-        0,
-        1
-      ],
-      "uses": [
-        "scripts/check/project.mjs",
-        "project.yaml",
-        "packages/shared/src/project-profile.ts",
-        "packages/server/src/project-commands.ts"
-      ],
-      "probe": {
-        "bad": {
-          "project.yaml": {
-            "replace": [
-              "status: prod\nkind",
-              "status: almost\nkind"
-            ]
-          }
-        },
-        "good": {
-          "project.yaml": {
-            "replace": [
-              "status: prod\nkind",
-              "status: beta\nkind"
-            ]
-          }
-        }
-      },
-      "sources": [
-        {
-          "from": "docs/MANIFESTO.md",
-          "read": "2026-12-31"
-        },
-        {
-          "from": "trial: make lint_project with a wrong status and with a status block in the README",
-          "read": "2026-12-31"
-        }
-      ]
-    },
-    {
-      "kind": "check",
-      "limit": 0,
-      "reviewed": "2026-12-31",
       "id": "one-instruction-file",
       "requirement": "one-instruction-file",
       "statement": "Write a guideline for agents in CLAUDE.md. AGENTS.md only points to it.",
@@ -1636,10 +1587,13 @@
     }
   ],
   "exempt": {
-    "detachable-analytics": "Local single-user developer CLI/workbench running on 127.0.0.1 with no product analytics or telemetry."
+    "detachable-analytics": "Local single-user developer CLI/workbench running on 127.0.0.1 with no product analytics or telemetry.",
+    "project-says-what-it-is": "The owner, 2027-01-01: remove this check from every project, it must not stop a build, a run, a test or a deploy. project.yaml stays the only place of status, platforms and deployments, as a text for agents."
   },
   "pending": {},
-  "retired": {},
+  "retired": {
+    "project-file": "The owner, 2027-01-01: remove this check from every project, it must not stop a build, a run, a test or a deploy. project.yaml stays the only place of status, platforms and deployments, as a text for agents."
+  },
   "commands": {
     "things": [],
     "skip": {

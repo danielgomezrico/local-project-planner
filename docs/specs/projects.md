@@ -106,6 +106,16 @@ The guide of the file is [Simple Project Tracking "Manifesto"](../MANIFESTO.md):
 - **How**: A test runs each YAML sample of the guide through `beads-viz project check`, so the guide and the schema cannot differ.
 - **How much**: One page to keep. A new key changes the schema and the guide in one commit.
 
+### No check of project.yaml stops a project
+
+- **What**: No `make` command, hook or CI of any project runs `beads-viz project check` or refuses a status in the README. The command stays for a person or an agent who wants to look.
+- **Why**: The check was part of `make check` in all projects. When the command left this machine, builds, tests and deploys of products that work were red because of a description.
+- **Who**: Dan, 2027-01-01; the agents of all projects.
+- **When**: 2027-01-01, accepted
+- **Where**: `packages/server/src/project-commands.ts` (`checkProject`), `docs/MANIFESTO.md`
+- **How**: The rule `project-file` is in `retired` of each ledger, and its outcome in `exempt`, with this reason.
+- **How much**: A wrong `project.yaml` is seen only where it is read: the page shows such a project with its problem.
+
 ### An address on acme is internal
 
 - **What**: A deployment on a domain of acme or on a default address of Cloudflare gives the status `internal`, also when it is open to everybody.

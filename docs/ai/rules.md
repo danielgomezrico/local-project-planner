@@ -84,7 +84,7 @@ Each commit is a conventional commit, always with its scope, and its first line 
 
 project.yaml in the root says what the project is, its status, its platforms and each place where it runs, in the one format of all projects. It changes in the same commit that first deploys, moves or retires something. Nothing else repeats it.
 
-- **project-file** (checked by a tool): Say in project.yaml what the project is, its status, its platforms and where it runs, and nowhere else. Change it in the commit that deploys, moves or retires something. Why: Two copies of a status drift, and then nobody knows if people can use the product.
+- Exempt: The owner, 2027-01-01: remove this check from every project, it must not stop a build, a run, a test or a deploy. project.yaml stays the only place of status, platforms and deployments, as a text for agents.
 
 ## one-makefile
 

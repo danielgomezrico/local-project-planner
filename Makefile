@@ -98,13 +98,10 @@ lint_specs: ## verify decision specs, paths, and links
 lint_ignores: ## verify all file readers see source and hide bulk/secrets
 	@$(PYTHON) tools/ai/ignores.py check --all
 
-lint_project: build_server ## check project.yaml, and that the README does not repeat it
-	@$(NODE) scripts/check/project.mjs
-
 lint_commit: ## check one commit message: FILE=path
 	@$(SPECS) commit "$(FILE)"
 
-lint: lint_project lint_rules lint_specs lint_ignores ## run all static, rule, spec, and ignore checks
+lint: lint_rules lint_specs lint_ignores ## run all static, rule, spec, and ignore checks
 
 test: ## run all tests that need no other program; ONLY="<file or name>" for some
 	@$(TESTS) unit mocked

@@ -73,7 +73,7 @@ The status of the project is the status of its most advanced platform. Waiting f
 1. **Look for facts, in this order.** The README, the deploy configuration (`wrangler.jsonc`, `firebase.json`, `fly.toml`, `vercel.json`, CI workflows), the store identifiers, `git remote get-url origin`.
 2. **Open each address before you write it.** A page behind a login may answer 401 or 403: write who can open it in `access`. An address that does not answer is not a deployment.
 3. **Leave out what you do not know.** Never invent a platform, an address or a status. If the status is not clear from the facts, ask the owner.
-4. **Check the file** until it is right:
+4. **Check the file** by hand, where `beads-viz` is installed. No build, test or deploy runs this, and a missing command stops nothing:
 
    ```bash
    beads-viz project check .
