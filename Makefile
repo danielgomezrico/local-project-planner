@@ -5,7 +5,6 @@ DOMAIN ?= tasks.local
 PORT ?= 4310
 HOST ?= 127.0.0.1
 WORKSPACE ?= $(HOME)/projects
-BIN_DIR ?= $(HOME)/.local/bin
 PLIST_LABEL := com.beads-visualizer.server
 PLIST_PATH := $(HOME)/Library/LaunchAgents/$(PLIST_LABEL).plist
 REPO_DIR := $(CURDIR)
@@ -17,6 +16,7 @@ PYTHON := .venv/bin/python3
 SPECS := $(PYTHON) tools/ai/specs
 RULES := $(PYTHON) tools/ai/rules
 TESTS := $(NODE) scripts/test/run.mjs
+SERVER_ENV = NODE="$(NODE)" DOMAIN="$(DOMAIN)" PORT="$(PORT)" HOST="$(HOST)" WORKSPACE="$(WORKSPACE)" PLIST_LABEL="$(PLIST_LABEL)" PLIST_PATH="$(PLIST_PATH)"
 FILES ?= $(shell { git diff --name-only --diff-filter=d HEAD; git ls-files --others --exclude-standard; } | sort -u)
 LINES ?= 100
 export ONLY
@@ -41,15 +41,11 @@ build_web: ## build only the page
 clean: ## remove build artifacts
 	rm -rf packages/shared/dist packages/server/dist packages/web/dist .spec-index
 
-install: build ## build, link CLI, map http://tasks.local, and install LaunchAgent
-	@mkdir -p "$(BIN_DIR)"
-	@printf '#!/bin/sh\nexec node "%s/packages/server/dist/cli.js" "$$@"\n' "$(REPO_DIR)" > "$(BIN_DIR)/beads-viz"
-	@chmod +x "$(BIN_DIR)/beads-viz"
-	@DOMAIN="$(DOMAIN)" PORT="$(PORT)" HOST="$(HOST)" WORKSPACE="$(WORKSPACE)" REPO_DIR="$(REPO_DIR)" PLIST_LABEL="$(PLIST_LABEL)" PLIST_PATH="$(PLIST_PATH)" bash "$(REPO_DIR)/scripts/install-local-domain.sh"
+install: check build ## put the command, the server and http://tasks.local of this commit on this machine
+	@$(SERVER_ENV) bash scripts/install/install.sh
 
-uninstall: ## remove LaunchAgent, CLI link, and tasks.local routing
-	@rm -f "$(BIN_DIR)/beads-viz"
-	@DOMAIN="$(DOMAIN)" PLIST_LABEL="$(PLIST_LABEL)" PLIST_PATH="$(PLIST_PATH)" bash "$(REPO_DIR)/scripts/uninstall-local-domain.sh"
+uninstall: ## remove the command, the server and http://tasks.local from this machine
+	@$(SERVER_ENV) bash scripts/install/uninstall.sh
 
 run: ## run server in foreground at http://tasks.local
 	@if [ ! -f "$(REPO_DIR)/packages/server/dist/cli.js" ] || [ ! -f "$(REPO_DIR)/packages/web/dist/index.html" ]; then \

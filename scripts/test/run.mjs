@@ -8,7 +8,7 @@ const suites = process.argv.slice(2);
 const only = process.env.ONLY ?? '';
 const folder = mkdtempSync(path.join(tmpdir(), 'beads-viz-tests-'));
 const report = path.join(folder, 'report.json');
-const files = globSync(['packages/*/test/**/*.test.ts', 'scripts/test/*.test.mjs']);
+const files = globSync(['packages/*/test/**/*.test.ts', 'scripts/*/*.test.mjs']);
 
 const { status } = spawnSync(
   'node_modules/.bin/vitest',

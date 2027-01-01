@@ -1,7 +1,7 @@
 import { configDefaults, defineConfig } from 'vitest/config';
 
-const TESTS = ['packages/*/test/**/*.test.ts', 'scripts/test/*.test.mjs'];
-const SCENARIOS = ['packages/*/test/e2e/*.e2e.test.ts'];
+const TESTS = ['packages/*/test/**/*.test.ts', 'scripts/*/*.test.mjs'];
+const SCENARIOS = ['packages/*/test/e2e/*.e2e.test.ts', 'scripts/*/*.e2e.test.mjs'];
 const REAL = ['packages/*/test/**/*.real.test.ts'];
 const NEVER = [...configDefaults.exclude, '.worktrees/**'];
 

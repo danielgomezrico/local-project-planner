@@ -50,7 +50,7 @@
 - **Why:** With no `ProcessType`, launchd limits the CPU of the server and of each `bd` that it starts. On a busy machine the same reads took about 11 s in the LaunchAgent and 1.3 s without the limit, so many passed the 15 s limit and their projects showed 0 tickets.
 - **Who:** dan
 - **When:** 2026-12-31, accepted
-- **Where:** `scripts/install-local-domain.sh`, `packages/server/src/services/beads-live-monitor.ts` (`BeadsLiveMonitor`)
+- **Where:** `scripts/install/install.sh`, `packages/server/src/services/beads-live-monitor.ts` (`BeadsLiveMonitor`)
 - **How:** The installer writes the key. An agent overlay publishes without a read, and only one sync runs at a time, so two `bd` never read one project together.
 - **How much:** The server competes with apps as an equal while it reads. An agent installed before this change needs `make install` again.
 

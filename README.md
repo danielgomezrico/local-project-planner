@@ -4,7 +4,7 @@ All your projects on one page: what each one is, where it runs and how far it is
 
 ## Quick Start
 
-Install once to build, link `beads-viz`, map `http://tasks.local` (IPv4 + IPv6 `/etc/hosts` + macOS loopback port 80→4310 redirect), and register a background LaunchAgent:
+Once on a new machine: `make setup`. Then install the command `beads-viz` and a background server at `http://tasks.local`. The first time it asks for the password, to add the address:
 
 ```bash
 make install

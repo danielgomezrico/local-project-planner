@@ -41,7 +41,9 @@
     "Why can cards not be dragged on the board?": "docs/specs/outline.md#the-board-does-not-change-tickets",
     "Why are the rule engines not edited here?": "docs/specs/rules.md#the-engines-are-copies-and-are-never-edited-here",
     "Why does a test command fail when nothing ran?": "docs/specs/rules.md#a-test-command-fails-when-it-ran-nothing",
-    "Why does make use the Node of nvm?": "docs/specs/rules.md#one-file-holds-each-version-and-nvm-gives-the-node"
+    "Why does make use the Node of nvm?": "docs/specs/rules.md#one-file-holds-each-version-and-nvm-gives-the-node",
+    "Why does beads-viz not run from the build folder?": "docs/specs/local-domain.md#the-installed-command-is-a-copy-of-its-own",
+    "When does make install need a password?": "docs/specs/local-domain.md#the-address-asks-for-a-password-only-when-it-is-missing"
   },
   "rules": [
     "CLAUDE.md",
