@@ -24,7 +24,7 @@ beads-viz /path/to/project-or-folder --port 4311
 Check status or remove local routing/daemon:
 
 ```bash
-make status
+make install_status
 make uninstall
 ```
 

@@ -31,5 +31,5 @@
 - **Who**: dan
 - **When**: 2026-12-31, accepted
 - **Where**: `scripts/deploy-pages.sh`, `tools/ai/rules.json`
-- **How**: The script builds in a temporary folder, stops when it finds a path of the computer in the build, adds one commit with the private address that GitHub gives, and waits until the new page is live. `make deploy` is the short name of `make deploy_production`, because there is only one place.
+- **How**: The script builds in a temporary folder, stops when it finds a path of the computer in the build, adds one commit with the private address that GitHub gives, and waits until the new page is live.
 - **How much**: No CI. A deploy with no change pushes nothing.
