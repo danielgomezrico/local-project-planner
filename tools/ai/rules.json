@@ -1589,12 +1589,12 @@
     }
   ],
   "exempt": {
-    "detachable-analytics": "Local single-user developer CLI/workbench running on 127.0.0.1 with no product analytics or telemetry.",
-    "project-says-what-it-is": "The owner, 2027-01-01: remove this check from every project, it must not stop a build, a run, a test or a deploy. project.yaml stays the only place of status, platforms and deployments, as a text for agents."
+    "detachable-analytics": "Local single-user developer CLI/workbench running on 127.0.0.1 with no product analytics or telemetry."
   },
   "pending": {},
   "retired": {
-    "project-file": "The owner, 2027-01-01: remove this check from every project, it must not stop a build, a run, a test or a deploy. project.yaml stays the only place of status, platforms and deployments, as a text for agents."
+    "project-file": "The owner, 2027-01-01: remove this check from every project, it must not stop a build, a run, a test or a deploy. project.yaml stays the only place of status, platforms and deployments, as a text for agents.",
+    "project-says-what-it-is": "The owner, 2027-01-01: remove this check from every project, it must not stop a build, a run, a test or a deploy. project.yaml stays the only place of status, platforms and deployments, as a text for agents."
   },
   "commands": {
     "things": [],

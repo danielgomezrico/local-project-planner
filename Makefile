@@ -162,7 +162,7 @@ tasks_save: ## write the tasks that are ready to .beads/issues.jsonl
 	@bd export | $(SPECS) save
 
 tasks_load: ## import beads tasks from .beads/issues.jsonl
-	@bd import .beads/issues.jsonl
+	@bd export | $(SPECS) load | bd import -
 
 rules_prove: ## prove every rule in tools/ai/rules.json catches its violation
 	@$(RULES) prove
