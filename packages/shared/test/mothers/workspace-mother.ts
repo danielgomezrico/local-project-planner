@@ -2,6 +2,7 @@ import * as fc from 'fast-check';
 import {
   type DependencyEdge,
   emptyVisualHints,
+  type ProjectProfile,
   type ProjectSummary,
   type WorkItemKind,
   type WorkItemNode,
@@ -25,6 +26,10 @@ export const WorkspaceMother = {
       hasRisk: false,
       ...overrides
     };
+  },
+
+  profile(overrides: Partial<ProjectProfile> = {}): ProjectProfile {
+    return { name: 'Alpha shop', status: 'prod', ...overrides };
   },
 
   item(overrides: Partial<WorkItemNode> = {}): WorkItemNode {

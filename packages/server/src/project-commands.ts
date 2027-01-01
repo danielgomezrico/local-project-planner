@@ -13,6 +13,7 @@ import { NodeProcessRunner } from './adapters/process-runner.js';
 import { fetchRunningSnapshot } from './adapters/running-server.js';
 import { BeadsCliTaskSource } from './adapters/task-sources/beads-cli-task-source.js';
 import { YamlProfileSource } from './adapters/yaml-profile-source.js';
+import { addressProblem } from './services/address-rule.js';
 import { BeadsLiveMonitor } from './services/beads-live-monitor.js';
 import { ProjectFolderStore } from './services/project-folder-store.js';
 
@@ -77,12 +78,17 @@ async function checkProject(folder: string, print: (line: string) => void): Prom
   const root = await folderOf(path.resolve(folder));
   const read = await new YamlProfileSource().read(root);
   const file = path.join(root, PROJECT_FILE);
-  if (read.state === 'good') {
-    print(`${file} is right: ${read.profile.name}, ${read.profile.status}`);
-    return 0;
+  if (read.state === 'missing') {
+    print(`${file} does not exist`);
+    return 1;
   }
-  print(read.state === 'missing' ? `${file} does not exist` : `${file} is wrong: ${read.error}`);
-  return 1;
+  const error = read.state === 'bad' ? read.error : addressProblem(read.profile);
+  if (read.state === 'bad' || error) {
+    print(`${file} is wrong: ${error}`);
+    return 1;
+  }
+  print(`${file} is right: ${read.profile.name}, ${read.profile.status}`);
+  return 0;
 }
 
 async function folderOf(target: string): Promise<string> {

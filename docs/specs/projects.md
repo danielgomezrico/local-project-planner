@@ -112,9 +112,9 @@ The guide of the file is [Simple Project Tracking "Manifesto"](../MANIFESTO.md):
 - **Why**: Such an address is a place to show the work. Six projects said `prod` with only that, and the list did not show which products have a real home.
 - **Who**: Dan, 2026-12-31.
 - **When**: 2026-12-31, accepted
-- **Where**: `docs/MANIFESTO.md`
-- **How**: The guide has the rule in "Pick the status". A domain of its own or a public page in a store makes it `beta` or `prod`.
-- **How much**: A project changes its status when it moves to its own domain, in the same commit.
+- **Where**: `docs/MANIFESTO.md`, `packages/server/src/services/address-rule.ts` (`addressProblem`), `packages/server/src/project-commands.ts` (`checkProject`)
+- **How**: The guide has the rule in "Pick the status", and `beads-viz project check` refuses `beta` or `prod` when every address is such a one, for the project and for each platform that names its deployments. A domain of its own or a public page in a store makes it `beta` or `prod`. The list of domains is in the server and not in the shared code, because the published page holds the shared code.
+- **How much**: Only the command refuses; the page still shows such a project. An internal track of a store has no address that tells it apart, so only the guide says it. A project changes its status when it moves to its own domain, in the same commit.
 
 ### The projects come from a list of folders
 

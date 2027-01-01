@@ -82,6 +82,23 @@ describe('the project commands', () => {
     expect(missing.output).toContain('does not exist');
   });
 
+  it('refuses prod when the only address is a default one of Cloudflare', async () => {
+    const fileWith = (status: string, url: string) =>
+      folderWith(`name: Shop\nstatus: ${status}\ndeployments:\n  - name: Web\n    url: ${url}\n`);
+
+    const folder = await fileWith('prod', 'https://shop.someone.workers.dev');
+    const refused = await subject('project', 'check', folder);
+    expect(refused.exitCode).toBe(1);
+    expect(refused.output).toContain(`${path.join(folder, 'project.yaml')} is wrong: status`);
+    for (const [status, url] of [
+      ['internal', 'https://shop.someone.workers.dev'],
+      ['prod', 'https://shop.example']
+    ]) {
+      const accepted = await subject('project', 'check', await fileWith(status, url));
+      expect(accepted).toMatchObject({ exitCode: 0 });
+    }
+  });
+
   it('accepts every sample of the guide', async () => {
     const guide = await fs.readFile(new URL('../../../docs/MANIFESTO.md', import.meta.url), 'utf8');
     const samples = [...guide.matchAll(/```yaml\n([\s\S]*?)```/g)].map(([, sample]) => sample);
