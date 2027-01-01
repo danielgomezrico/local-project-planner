@@ -13,3 +13,5 @@ deployments:
   - name: Server
     url: http://tasks.local
     host: each computer that runs make install
+links:
+  repo: https://github.com/danielgomezrico/local-project-planner
