@@ -30,6 +30,26 @@
 - **Why**: The specs and the task history name private projects.
 - **Who**: dan
 - **When**: 2026-12-31, accepted
-- **Where**: `scripts/deploy-pages.sh`, `tools/ai/rules.json`
-- **How**: The script builds in a temporary folder, stops when it finds a path of the computer in the build, adds one commit with the private address that GitHub gives, and waits until the new page is live.
+- **Where**: `scripts/deploy/page.mjs` (`checkBuild`, `push`), `tools/ai/rules.json`
+- **How**: `make build_page` builds. The script refuses a build with a path of the computer, a name of the private hosts or no content policy, adds one commit with the private address that GitHub gives, and pushes it.
 - **How much**: No CI. A deploy with no change pushes nothing.
+
+### A red page goes back by itself
+
+- **What**: `make deploy` compares each file of the live page with the build. When they are not the same in time, it puts the version before back and fails. `make deploy_rollback` does the same by hand, and `make deploy_status` says what is live.
+- **Why**: The script only waited for the name of one file, so a broken page stayed until somebody saw it.
+- **Who**: dan
+- **When**: 2026-12-31, accepted
+- **Where**: `scripts/deploy/page.mjs` (`isLive`, `goBack`, `versionBefore`)
+- **How**: Each publication is one commit on `gh-pages`, and going back is a new commit with the old files, so nothing needs a forced push. Only a clean `main` is published, after `make check`.
+- **How much**: GitHub needs some time to serve a new commit, so the way back also takes that time. The comparison does not run the page in a browser.
+
+### Search engines hear of each new page
+
+- **What**: The last step of `make deploy` sends each address of the live sitemap to IndexNow. Google does not take part there; it and the other consoles have a ticket.
+- **Why**: Nobody found the page by searching.
+- **Who**: dan
+- **When**: 2026-12-31, accepted
+- **Where**: `scripts/seo/ping.mjs`, `packages/web/public/sitemap.xml`, `scripts/seo/consoles.json`
+- **How**: The key file is next to the page, because IndexNow accepts a key in a folder for the addresses in that folder, and the root of the account is another site. The key is public by design. Nothing is sent before the live key file answers.
+- **How much**: One address. A wrong answer makes `make deploy` red although the page is live; `make seo_ping` sends again.
