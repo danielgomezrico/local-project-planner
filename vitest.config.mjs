@@ -1,5 +1,20 @@
 import { configDefaults, defineConfig } from 'vitest/config';
 
+const TESTS = ['packages/*/test/**/*.test.ts', 'scripts/test/*.test.mjs'];
+const SCENARIOS = ['packages/*/test/e2e/*.e2e.test.ts'];
+const REAL = ['packages/*/test/**/*.real.test.ts'];
+const NEVER = [...configDefaults.exclude, '.worktrees/**'];
+
+const suite = (name, include, exclude = [], env = {}) => ({
+  test: { name, include, exclude: [...NEVER, ...exclude], env }
+});
+
 export default defineConfig({
-  test: { exclude: [...configDefaults.exclude, '.worktrees/**'] }
+  test: {
+    projects: [
+      suite('unit', TESTS, [...SCENARIOS, ...REAL]),
+      suite('mocked', SCENARIOS, [], { E2E_MODE: 'mock' }),
+      suite('real', [...SCENARIOS, ...REAL], [], { E2E_MODE: 'real' })
+    ]
+  }
 });

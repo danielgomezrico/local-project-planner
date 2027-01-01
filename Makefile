@@ -1,4 +1,6 @@
-SHELL := /bin/zsh
+.DEFAULT_GOAL := help
+SHELL := /bin/bash
+MAKEFLAGS += --no-print-directory
 DOMAIN ?= tasks.local
 PORT ?= 4310
 HOST ?= 127.0.0.1
@@ -9,8 +11,12 @@ PLIST_PATH := $(HOME)/Library/LaunchAgents/$(PLIST_LABEL).plist
 REPO_DIR := $(CURDIR)
 SPECS := python3 tools/ai/specs
 RULES := python3 tools/ai/rules
+TESTS := node scripts/test/run.mjs
+FILES ?= $(shell { git diff --name-only --diff-filter=d HEAD; git ls-files --others --exclude-standard; } | sort -u)
+LINES ?= 100
+export ONLY
 
-.PHONY: help setup install uninstall clean run build test test_unit test_e2e test_e2e_real format lint lint_rules lint_specs lint_ignores check check_quick check_change deps_update secrets_check secrets_run specs_ask specs_why specs_log specs_show specs_tests tasks_list tasks_save tasks_load rules_prove rules_due status deploy deploy_production
+.PHONY: $(shell sed -n 's/^\([a-z][a-z0-9_]*\):.*/\1/p' $(MAKEFILE_LIST))
 
 help: ## list all project commands
 	@awk 'BEGIN {FS = ":.*## "} /^[a-zA-Z0-9_-]+:.*## / {printf "  make %-18s %s\n", $$1, $$2}' $(MAKEFILE_LIST)
@@ -21,8 +27,13 @@ setup: ## prepare a new machine to green tests
 	$(MAKE) build
 	$(MAKE) test_unit
 
-build: ## build shared, web, and server packages
-	pnpm build
+build: build_server build_web ## build the server with its command, and the page
+
+build_server: ## build only the shared code, the server and the command
+	pnpm --filter @beads-viz/shared --filter @beads-viz/server build
+
+build_web: ## build only the page
+	pnpm --filter @beads-viz/web build
 
 clean: ## remove build artifacts
 	rm -rf packages/shared/dist packages/server/dist packages/web/dist .spec-index
@@ -48,18 +59,19 @@ run: ## run server in foreground at http://tasks.local
 	@echo "Opening http://$(DOMAIN) (http://$(HOST):$(PORT)) watching $(WORKSPACE)"
 	@exec node "$(REPO_DIR)/packages/server/dist/cli.js" --default-workspace "$(WORKSPACE)" --host "$(HOST)" --port "$(PORT)"
 
-deploy: deploy_production ## the short name of deploy_production
-
-deploy_production: check ## publish the page, without tickets, on GitHub Pages
+deploy: check ## publish the page, without tickets, on GitHub Pages
 	@bash "$(REPO_DIR)/scripts/deploy-pages.sh"
 
-status: ## check LaunchAgent, /etc/hosts, and localhost health
+install_status: ## say if the installed server runs and answers
 	@echo "LaunchAgent:"
 	@launchctl list "$(PLIST_LABEL)" >/dev/null 2>&1 && echo "  running ($(PLIST_LABEL))" || echo "  stopped"
 	@echo "Hosts:"
 	@grep -E "[[:space:]]$(DOMAIN)($$|[[:space:]])" /etc/hosts || echo "  missing ($(DOMAIN) not in /etc/hosts)"
 	@echo "Health:"
 	@curl -fsS "http://$(HOST):$(PORT)/api/health" 2>/dev/null && echo "" || echo "  unreachable on http://$(HOST):$(PORT)"
+
+logs_server: ## print the last LINES=100 of the log of the installed server
+	@tail -n $(LINES) "$(HOME)/Library/Logs/beads-visualizer/stdout.log" "$(HOME)/Library/Logs/beads-visualizer/stderr.log"
 
 format: ## format all TypeScript and TSX files with Biome
 	pnpm exec biome format --write
@@ -73,25 +85,29 @@ lint_specs: ## verify decision specs, paths, and links
 lint_ignores: ## verify all file readers see source and hide bulk/secrets
 	@python3 tools/ai/ignores.py check --all
 
-lint: lint_rules lint_specs lint_ignores ## run all static, rule, spec, and ignore checks
+lint_project: build_server ## check project.yaml, and that the README does not repeat it
+	@node scripts/check/project.mjs
 
-test_unit: ## run fast unit, property, and boundary tests
-	./node_modules/.bin/vitest run packages/shared/test packages/server/test/agent-sessions.test.ts packages/server/test/project-folder-store.test.ts packages/server/test/project-folders.test.ts packages/server/test/project-reads.test.ts packages/server/test/project-files.test.ts packages/server/test/project-commands.test.ts packages/server/test/worktree-discovery.test.ts packages/server/test/linked-projects.test.ts packages/server/test/last-commits.test.ts packages/server/test/request-access.test.ts packages/web/test
+lint: lint_project lint_rules lint_specs lint_ignores ## run all static, rule, spec, and ignore checks
 
-test_e2e: ## run headless E2E scenarios in mock mode
-	E2E_MODE=mock ./node_modules/.bin/vitest run packages/server/test/e2e/scenarios.e2e.test.ts
+test: ## run all tests that need no other program; ONLY="<file or name>" for some
+	@$(TESTS) unit mocked
 
-test_e2e_real: ## run headless E2E scenarios and live bd monitor in real mode
-	E2E_MODE=real ./node_modules/.bin/vitest run --no-file-parallelism packages/server/test/e2e/scenarios.e2e.test.ts packages/server/test/beads-live-monitor.test.ts
+test_unit: ## run the unit tests; ONLY="<file or name>" for some
+	@$(TESTS) unit
 
-test: test_unit test_e2e ## run unit and mocked E2E tests
+test_e2e: ## run the scenarios without a server; ONLY="<file or name>" for some
+	@$(TESTS) mocked
 
-check_change: ## check this change against decision specs
+test_e2e_real: ## run the same scenarios with a real server, and bd on a temporary project; ONLY="<file or name>" for some
+	@$(TESTS) real
+
+check_change: ## check this change, its commits and its tasks against the specs
 	@$(SPECS) gate
 
-check_quick: ## run quick rule checks on changed FILES plus unit tests
-	@$(RULES) quick $(FILES)
-	$(MAKE) test_unit
+check_quick: ## run the quick checks on FILES="a b" (the changed files when empty), and the unit tests
+	@$(if $(strip $(FILES)),$(RULES) quick $(FILES))
+	@$(MAKE) test_unit
 
 check: lint check_change test ## run full lint, spec gate, and test suite
 
@@ -122,7 +138,7 @@ specs_tests: ## list tests for features owning FILES
 tasks_list: ## show done and missing tasks for SPEC
 	@$(SPECS) tasks "$(SPEC)"
 
-tasks_save: ## export beads tasks to .beads/issues.jsonl
+tasks_save: ## write the tasks to .beads/issues.jsonl
 	@bd export -o .beads/issues.jsonl
 
 tasks_load: ## import beads tasks from .beads/issues.jsonl
