@@ -9,9 +9,14 @@ BIN_DIR ?= $(HOME)/.local/bin
 PLIST_LABEL := com.beads-visualizer.server
 PLIST_PATH := $(HOME)/Library/LaunchAgents/$(PLIST_LABEL).plist
 REPO_DIR := $(CURDIR)
-SPECS := python3 tools/ai/specs
-RULES := python3 tools/ai/rules
-TESTS := node scripts/test/run.mjs
+NVM_DIR ?= $(HOME)/.nvm
+NODE_HOME := $(NVM_DIR)/versions/node/v$(shell cat .nvmrc)
+export PATH := $(NODE_HOME)/bin:$(CURDIR)/node_modules/.bin:$(CURDIR)/.venv/bin:$(PATH)
+NODE := $(NODE_HOME)/bin/node
+PYTHON := .venv/bin/python3
+SPECS := $(PYTHON) tools/ai/specs
+RULES := $(PYTHON) tools/ai/rules
+TESTS := $(NODE) scripts/test/run.mjs
 FILES ?= $(shell { git diff --name-only --diff-filter=d HEAD; git ls-files --others --exclude-standard; } | sort -u)
 LINES ?= 100
 export ONLY
@@ -21,11 +26,9 @@ export ONLY
 help: ## list all project commands
 	@awk 'BEGIN {FS = ":.*## "} /^[a-zA-Z0-9_-]+:.*## / {printf "  make %-18s %s\n", $$1, $$2}' $(MAKEFILE_LIST)
 
-setup: ## prepare a new machine to green tests
-	pnpm install --frozen-lockfile
-	git config core.hooksPath .githooks
-	$(MAKE) build
-	$(MAKE) test_unit
+setup: ## prepare a new machine or worktree to green tests: Node, Python, packages, git hooks, build, tickets
+	@bash scripts/setup/setup.sh
+	@$(MAKE) build test_unit
 
 build: build_server build_web ## build the server with its command, and the page
 
@@ -57,7 +60,7 @@ run: ## run server in foreground at http://tasks.local
 		launchctl bootout "gui/$$(id -u)" "$(PLIST_PATH)" >/dev/null 2>&1 || true; \
 	fi
 	@echo "Opening http://$(DOMAIN) (http://$(HOST):$(PORT)) watching $(WORKSPACE)"
-	@exec node "$(REPO_DIR)/packages/server/dist/cli.js" --default-workspace "$(WORKSPACE)" --host "$(HOST)" --port "$(PORT)"
+	@exec $(NODE) "$(REPO_DIR)/packages/server/dist/cli.js" --default-workspace "$(WORKSPACE)" --host "$(HOST)" --port "$(PORT)"
 
 deploy: check ## publish the page, without tickets, on GitHub Pages
 	@bash "$(REPO_DIR)/scripts/deploy-pages.sh"
@@ -83,10 +86,10 @@ lint_specs: ## verify decision specs, paths, and links
 	@$(SPECS) check
 
 lint_ignores: ## verify all file readers see source and hide bulk/secrets
-	@python3 tools/ai/ignores.py check --all
+	@$(PYTHON) tools/ai/ignores.py check --all
 
 lint_project: build_server ## check project.yaml, and that the README does not repeat it
-	@node scripts/check/project.mjs
+	@$(NODE) scripts/check/project.mjs
 
 lint_commit: ## check one commit message: FILE=path
 	@$(SPECS) commit "$(FILE)"
@@ -114,11 +117,12 @@ check_quick: ## run the quick checks on FILES="a b" (the changed files when empt
 
 check: lint check_change test ## run full lint, spec gate, and test suite
 
-deps_update: ## check for outdated workspace dependencies
-	pnpm outdated || true
+deps_update: ## move Node, Python, pnpm, the packages and the CI actions to the newest version, then check
+	@$(NODE) scripts/deps/update.mjs
+	@$(MAKE) setup check
 
 secrets_check: ## verify variable registry, vault scoping, and absence of .env files
-	@python3 tools/ai/check_variables.py
+	@$(PYTHON) tools/ai/check_variables.py
 
 secrets_run: ## run CMD with variables injected from 1Password project vault
 	@bash "$(REPO_DIR)/scripts/secrets-run.sh" $(CMD)

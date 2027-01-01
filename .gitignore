@@ -9,6 +9,7 @@ dist/
 /.worktrees/
 /.spec-index/
 __pycache__/
+.venv/
 /.gitnexus/
 /.beads/dolt/
 /.beads/*.db*

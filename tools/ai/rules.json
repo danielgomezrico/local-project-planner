@@ -1517,6 +1517,121 @@
           "read": "2026-12-31"
         }
       ]
+    },
+    {
+      "kind": "check",
+      "limit": 0,
+      "reviewed": "2026-12-31",
+      "command": "python3 tools/ai/check_versions.py",
+      "ok_codes": [
+        0,
+        1
+      ],
+      "uses": [
+        "tools/ai/check_versions.py",
+        "tools/ai/repo_files.py",
+        "package.json",
+        "packages/*/package.json",
+        "pnpm-workspace.yaml",
+        ".nvmrc",
+        ".python-version",
+        ".github/workflows/*",
+        "Makefile"
+      ],
+      "sources": [
+        {
+          "from": "https://github.com/pnpm/pnpm.io/blob/main/docs/settings/build.md (verifyDepsBeforeRun)",
+          "read": "2026-12-31"
+        },
+        {
+          "from": "https://github.com/pnpm/pnpm.io/blob/main/docs/package_json.md (packageManager)",
+          "read": "2026-12-31"
+        },
+        {
+          "from": "https://github.com/nvm-sh/nvm/blob/master/README.md (.nvmrc, nvm install)",
+          "read": "2026-12-31"
+        },
+        {
+          "from": "trial: pnpm install --frozen-lockfile with a manifest that the lock file does not have, and make lint_project with a PATH that has no node",
+          "read": "2026-12-31"
+        }
+      ],
+      "id": "exact-versions",
+      "requirement": "fixed-versions",
+      "statement": "Write one exact version, and let only make deps_update move it. A package, an action of CI or a tool with a range, with latest or outside the lock file is refused.",
+      "why": "The same commit then builds the same product on each machine, and an update is a change that somebody can see and undo.",
+      "finding": "^\\S+:\\d+: \\[moving\\]",
+      "probe": {
+        "bad": {
+          "packages/shared/package.json": {
+            "replace": [
+              "\"zod\": \"3.25.76\"",
+              "\"zod\": \"^3.25.76\""
+            ]
+          },
+          "scripts/probe-note.sh": "#!/usr/bin/env bash\nnpx cowsay hi\n"
+        },
+        "good": {
+          "scripts/probe-note.sh": "#!/usr/bin/env bash\npnpm install --frozen-lockfile\n"
+        }
+      }
+    },
+    {
+      "kind": "check",
+      "limit": 0,
+      "reviewed": "2026-12-31",
+      "command": "python3 tools/ai/check_versions.py",
+      "ok_codes": [
+        0,
+        1
+      ],
+      "uses": [
+        "tools/ai/check_versions.py",
+        "tools/ai/repo_files.py",
+        "package.json",
+        "packages/*/package.json",
+        "pnpm-workspace.yaml",
+        ".nvmrc",
+        ".python-version",
+        ".github/workflows/*",
+        "Makefile"
+      ],
+      "sources": [
+        {
+          "from": "https://github.com/pnpm/pnpm.io/blob/main/docs/settings/build.md (verifyDepsBeforeRun)",
+          "read": "2026-12-31"
+        },
+        {
+          "from": "https://github.com/pnpm/pnpm.io/blob/main/docs/package_json.md (packageManager)",
+          "read": "2026-12-31"
+        },
+        {
+          "from": "https://github.com/nvm-sh/nvm/blob/master/README.md (.nvmrc, nvm install)",
+          "read": "2026-12-31"
+        },
+        {
+          "from": "trial: pnpm install --frozen-lockfile with a manifest that the lock file does not have, and make lint_project with a PATH that has no node",
+          "read": "2026-12-31"
+        }
+      ],
+      "id": "managed-runtimes",
+      "requirement": "managed-toolchain",
+      "statement": "Start Node and Python in the Makefile as $(NODE) and $(PYTHON). Their versions are in .nvmrc and .python-version, the one of pnpm in package.json, and in no other file; make setup installs them.",
+      "why": "The Node of a machine is another one after each upgrade of that machine.",
+      "finding": "^\\S+:\\d+: \\[machine\\]",
+      "probe": {
+        "bad": {
+          "Makefile": {
+            "append": "\nrun_note: ## say hi\n\t@node -p 1\n"
+          },
+          ".tool-versions": "nodejs 22.0.0\n"
+        },
+        "good": {
+          "Makefile": {
+            "append": "\nrun_note: ## say hi\n\t@$(NODE) -p 1\n"
+          }
+        }
+      }
     }
   ],
   "exempt": {
@@ -1524,8 +1639,6 @@
   },
   "pending": {
     "deploy-through-make": "The check comes with the deploy commands: bv-a9u.3.1",
-    "fixed-versions": "package.json files hold ranges: bv-a9u.2.2",
-    "managed-toolchain": "make takes the node of the shell: bv-a9u.2.2",
     "announced-landing": "No sitemap and no ping: bv-a9u.3.2"
   },
   "retired": {},

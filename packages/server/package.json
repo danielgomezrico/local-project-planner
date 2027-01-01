@@ -2,6 +2,9 @@
   "name": "@beads-viz/server",
   "version": "0.1.0",
   "type": "module",
+  "files": [
+    "dist"
+  ],
   "main": "./dist/index.js",
   "bin": {
     "beads-viz": "./dist/cli.js"
@@ -9,20 +12,19 @@
   "scripts": {
     "build": "tsc -p tsconfig.json",
     "dev": "tsx watch src/cli.ts",
-    "typecheck": "tsc -p tsconfig.json --noEmit",
-    "test": "vitest run"
+    "typecheck": "tsc -p tsconfig.json --noEmit"
   },
   "dependencies": {
     "@beads-viz/shared": "workspace:*",
-    "chokidar": "^4.0.3",
-    "ws": "^8.18.1",
-    "yaml": "^2.9.1"
+    "chokidar": "4.0.3",
+    "ws": "8.23.4",
+    "yaml": "2.9.1"
   },
   "devDependencies": {
-    "@types/node": "^22.14.0",
-    "@types/ws": "^8.18.1",
-    "tsx": "^4.19.3",
-    "typescript": "^5.8.2",
-    "vitest": "^3.1.1"
+    "@types/node": "22.20.8",
+    "@types/ws": "8.18.2",
+    "tsx": "4.23.16",
+    "typescript": "5.9.3",
+    "vitest": "3.2.7"
   }
 }

@@ -23,3 +23,13 @@ How this repository keeps itself safe to change: one Makefile, a ledger of rules
 - **Where**: `scripts/test/run.mjs`, `scripts/test/pick.mjs` (`pick`, `verdict`), `vitest.config.mjs`
 - **How**: `vitest.config.mjs` finds the files of each suite by their name: `*.e2e.test.ts` is a scenario, `*.real.test.ts` needs another program, the rest is a unit test. The runner counts the tests in the JSON report.
 - **How much**: One small script around the runner.
+
+### One file holds each version, and nvm gives the Node
+
+- **What**: `.nvmrc`, `.python-version`, `packageManager` in `package.json` and the lock file hold every version. `make` starts Node from the folder of nvm and Python from `.venv`, also when the shell has others.
+- **Why**: The packages had ranges, and `make` took the Node of the shell, so two machines could build two products. nvm stays because macOS gave the access to the external drive to the Node in that folder; another manager would bring another Node, and the question of macOS again.
+- **Who**: dan, and each agent that builds.
+- **When**: 2026-12-31, accepted
+- **Where**: `Makefile`, `scripts/setup/setup.sh`, `scripts/deps/update.mjs` (`updateNode`, `updateActions`), `tools/ai/check_versions.py` (`toolchain_problems`)
+- **How**: `make setup` installs all of it. pnpm stops when the packages are not those of the lock file (`verifyDepsBeforeRun`). Only `make deps_update` moves a version.
+- **How much**: A new worktree needs `make setup` once. After a new Node, macOS asks again for the access to the drive. The runner-up was `devEngines` of pnpm.

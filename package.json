@@ -3,21 +3,18 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
+  "packageManager": "pnpm@11.1.2",
   "bin": {
     "beads-viz": "./packages/server/dist/cli.js"
   },
   "scripts": {
-    "build": "pnpm --filter @beads-viz/shared build && pnpm --filter @beads-viz/web build && pnpm --filter @beads-viz/server build",
-    "dev": "pnpm --parallel --filter @beads-viz/server --filter @beads-viz/web dev",
-    "test": "pnpm --filter @beads-viz/shared test && pnpm --filter @beads-viz/server test && pnpm --filter @beads-viz/web test",
-    "typecheck": "pnpm --filter @beads-viz/shared typecheck && pnpm --filter @beads-viz/server typecheck && pnpm --filter @beads-viz/web typecheck",
-    "beads-viz": "node packages/server/dist/cli.js"
+    "typecheck": "pnpm --filter @beads-viz/shared typecheck && pnpm --filter @beads-viz/server typecheck && pnpm --filter @beads-viz/web typecheck"
   },
   "devDependencies": {
-    "@biomejs/biome": "^2.6.12",
-    "fast-check": "^5.0.1",
-    "typescript": "^5.8.2",
-    "vitest": "^3.1.1"
+    "@biomejs/biome": "2.6.12",
+    "fast-check": "5.0.1",
+    "typescript": "5.9.3",
+    "vitest": "3.2.7"
   },
   "pnpm": {
     "onlyBuiltDependencies": [

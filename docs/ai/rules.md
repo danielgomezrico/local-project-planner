@@ -108,13 +108,33 @@ Every deploy, release and publication is a make command that holds all its steps
 
 Everything that the product is built from has one exact version in git: direct dependencies in the manifest, the rest in the lock file, and also the runtime, the SDK, the tools, the actions of CI and the base images. setup, CI and deploy take just those, and fail when manifest and lock file differ. A version changes only through make deps_update, in a commit of its own that passed make check.
 
-- Pending: package.json files hold ranges: bv-a9u.2.2
+- **exact-versions** (checked by a tool): Write one exact version, and let only make deps_update move it. A package, an action of CI or a tool with a range, with latest or outside the lock file is refused. Why: The same commit then builds the same product on each machine, and an update is a change that somebody can see and undo.
+
+  Wrong, `scripts/probe-note.sh`:
+
+  ```sh
+  #!/usr/bin/env bash
+  npx cowsay hi
+  ```
+
+  Right, `scripts/probe-note.sh`:
+
+  ```sh
+  #!/usr/bin/env bash
+  pnpm install --frozen-lockfile
+  ```
 
 ## managed-toolchain
 
 Where the stack has a living version manager for its runtime, SDK or package manager, the project uses it. One file in git holds the version, setup installs it, and every make command runs through it.
 
-- Pending: make takes the node of the shell: bv-a9u.2.2
+- **managed-runtimes** (checked by a tool): Start Node and Python in the Makefile as $(NODE) and $(PYTHON). Their versions are in .nvmrc and .python-version, the one of pnpm in package.json, and in no other file; make setup installs them. Why: The Node of a machine is another one after each upgrade of that machine.
+
+  Wrong, `.tool-versions`:
+
+  ```
+  nodejs 22.0.0
+  ```
 
 ## announced-landing
 

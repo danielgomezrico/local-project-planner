@@ -40,7 +40,8 @@
     "What counts as backlog?": "docs/specs/projects.md#progress-has-four-stages-and-blocked-work-is-planned-work",
     "Why can cards not be dragged on the board?": "docs/specs/outline.md#the-board-does-not-change-tickets",
     "Why are the rule engines not edited here?": "docs/specs/rules.md#the-engines-are-copies-and-are-never-edited-here",
-    "Why does a test command fail when nothing ran?": "docs/specs/rules.md#a-test-command-fails-when-it-ran-nothing"
+    "Why does a test command fail when nothing ran?": "docs/specs/rules.md#a-test-command-fails-when-it-ran-nothing",
+    "Why does make use the Node of nvm?": "docs/specs/rules.md#one-file-holds-each-version-and-nvm-gives-the-node"
   },
   "rules": [
     "CLAUDE.md",

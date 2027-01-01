@@ -9,7 +9,9 @@
     ".beads/issues.jsonl",
     "CLAUDE.md",
     "AGENTS.md",
-    "tools/ai/rules.json"
+    "tools/ai/rules.json",
+    ".claude/settings.json",
+    ".claude/skills/track-work/SKILL.md"
   ],
   "noise": [
     "pnpm-lock.yaml",
@@ -31,8 +33,11 @@
     },
     "gitnexus": {
       "lists": "python3 tools/ai/graph_files.py",
-      "when": "test -r \"$HOME/.gitnexus/registry.json\"",
-      "only": ["packages/*.ts", "packages/*.tsx"],
+      "when": "test -r \"$HOME/.gitnexus/registry.json\" && test -d .git",
+      "only": [
+        "packages/*.ts",
+        "packages/*.tsx"
+      ],
       "may_miss": {
         "packages/*/test/*": "Test files are indexed selectively by GitNexus"
       }
