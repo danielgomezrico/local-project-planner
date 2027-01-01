@@ -13,7 +13,8 @@ const RULES = new Set(
 const git = (...args) => execFileSync('git', args, { encoding: 'utf8', maxBuffer: Infinity });
 
 function changedLines() {
-  const start = git('merge-base', 'main', 'HEAD').trim();
+  const base = git('branch', '--list', 'main') ? 'main' : 'origin/main';
+  const start = git('merge-base', base, 'HEAD').trim();
   const ranges = [];
   let file = '';
   const diff = git(
