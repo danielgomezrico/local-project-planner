@@ -108,8 +108,13 @@ export interface ProjectSummary {
   profileError?: string;
 }
 
+export interface ProjectFolder {
+  path: string;
+  isReadable: boolean;
+}
+
 export interface WorkspaceSnapshot {
-  rootPath: string;
+  folders: ProjectFolder[];
   mode: 'single' | 'multi';
   generatedAt: string;
   revision: number;
@@ -188,27 +193,13 @@ export interface ChatStreamChunk {
   timestamp: string;
 }
 
-export interface PathBreadcrumb {
-  label: string;
-  path: string;
-}
-
-export interface WorkspaceNavigationState {
-  currentPath: string;
-  parentPath: string | null;
-  breadcrumbs: PathBreadcrumb[];
-  recentPaths: string[];
-}
-
 export type ServerPushMessage =
   | {
       type: 'snapshot.full';
       snapshot: WorkspaceSnapshot;
       recentEvents: RealtimeTransitionEvent[];
-      navigation?: WorkspaceNavigationState;
     }
   | { type: 'snapshot.update'; snapshot: WorkspaceSnapshot; events: RealtimeTransitionEvent[] }
-  | { type: 'workspace.nav'; navigation: WorkspaceNavigationState }
   | { type: 'chat.chunk'; chunk: ChatStreamChunk }
   | {
       type: 'sessions.list';

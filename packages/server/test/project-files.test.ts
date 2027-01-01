@@ -23,7 +23,7 @@ async function subject(files: Record<string, string>) {
     exitCode: 0
   }));
   const monitor = new BeadsLiveMonitor({
-    rootPath: root,
+    folders: [root],
     taskSource: new BeadsCliTaskSource({
       exec,
       streamLines: async () => ({ exitCode: 0 }),

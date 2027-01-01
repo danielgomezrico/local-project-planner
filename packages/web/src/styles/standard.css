@@ -8,6 +8,8 @@
 .standard pre b { color: var(--color-ink); font-weight: 500; }
 .standard__head { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
 
+.standard .folder-form { max-width: 460px; margin-top: 14px; }
+
 .sample { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; max-width: 460px; margin: 12px 0; padding: 12px 10px 12px 16px; border-radius: 8px; background: var(--color-side); }
 .copy-button { display: flex; flex: none; align-items: center; gap: 6px; padding: 5px 9px; border-radius: 6px; color: var(--color-ink-soft); font-size: 13px; transition: background 0.12s, color 0.12s, transform 0.12s var(--ease-out); }
 .copy-button:hover { background: var(--color-selected); color: var(--color-ink); }

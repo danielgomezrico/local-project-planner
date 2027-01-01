@@ -9,7 +9,7 @@ export function buildTaskChangePrompt(
     (p) => request.projectIds.includes(p.id) || selectedNodes.some((n) => n.projectId === p.id)
   );
   const targetProjects = selectedProjects.length > 0 ? selectedProjects : snapshot.projects;
-  const primaryCwd = targetProjects[0]?.path ?? snapshot.rootPath;
+  const primaryCwd = targetProjects[0]?.path ?? snapshot.folders[0]?.path ?? process.cwd();
   const addDirs = targetProjects.map((p) => p.path);
 
   const lines: string[] = [

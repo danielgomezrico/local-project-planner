@@ -17,6 +17,7 @@ const SKIP_DIRS = new Set([
 ]);
 
 export interface ProjectPlace {
+  name: string;
   projectPath: string;
   realPath: string;
 }
@@ -53,7 +54,7 @@ export class LinkGate {
     const tooLate = new Promise<boolean>((resolve) => {
       timer = setTimeout(() => {
         w(
-          `${link} does not open. Linked projects are left out until it does; macOS may be asking for access to its drive.`
+          `${link} does not open. Its projects are left out until it does; macOS may be asking for access to its drive.`
         );
         resolve(false);
       }, this.maxWaitMs);
@@ -63,12 +64,49 @@ export class LinkGate {
 }
 
 export class ProjectFolders {
+  private readonly gates = new Map<string, LinkGate>();
+
   constructor(private readonly links: LinkGate) {}
 
-  async find(root: string, depth: number): Promise<ProjectPlace[]> {
+  async findAll(
+    roots: string[],
+    depth: number
+  ): Promise<{ places: ProjectPlace[]; unreadable: string[] }> {
+    const answers = await Promise.all(
+      roots.map(async (root) => {
+        if (!(await this.gateOf(root).opens(root))) return null;
+        if (!(await isProjectDir(root))) return this.find(root, depth);
+        return [{ name: path.basename(root), projectPath: root, realPath: await realPath(root) }];
+      })
+    );
+    const placeByRealPath = new Map<string, ProjectPlace>();
+    const usedNames = new Set<string>();
+    for (const [position, places] of answers.entries()) {
+      for (const place of places ?? []) {
+        if (placeByRealPath.has(place.realPath)) continue;
+        const isNameFree = !usedNames.has(place.name);
+        const name = isNameFree ? place.name : `${place.name} (${path.basename(roots[position])})`;
+        usedNames.add(name);
+        placeByRealPath.set(place.realPath, { ...place, name });
+      }
+    }
+    return {
+      places: [...placeByRealPath.values()],
+      unreadable: roots.filter((_, position) => answers[position] === null)
+    };
+  }
+
+  private gateOf(root: string): LinkGate {
+    const gate = this.gates.get(root) ?? new LinkGate();
+    this.gates.set(root, gate);
+    return gate;
+  }
+
+  private async find(root: string, depth: number): Promise<ProjectPlace[]> {
     const realRoot = await realPath(root);
     const places = await Promise.all(
       (await this.findPaths(root, depth)).map(async (projectPath) => ({
+        name: path.relative(root, projectPath),
         projectPath,
         realPath: await realPath(projectPath)
       }))
@@ -85,7 +123,7 @@ export class ProjectFolders {
     for (const place of bestNameFirst) {
       if (!placeByRealPath.has(place.realPath)) placeByRealPath.set(place.realPath, place);
     }
-    return [...placeByRealPath.values()];
+    return [...placeByRealPath.values()].sort((a, b) => a.name.localeCompare(b.name));
   }
 
   private async findPaths(dir: string, depthLeft: number): Promise<string[]> {

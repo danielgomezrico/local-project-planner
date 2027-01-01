@@ -76,7 +76,7 @@ lint_ignores: ## verify all file readers see source and hide bulk/secrets
 lint: lint_rules lint_specs lint_ignores ## run all static, rule, spec, and ignore checks
 
 test_unit: ## run fast unit, property, and boundary tests
-	./node_modules/.bin/vitest run packages/shared/test packages/server/test/agent-sessions.test.ts packages/server/test/workspace-history-store.test.ts packages/server/test/project-reads.test.ts packages/server/test/project-files.test.ts packages/server/test/project-commands.test.ts packages/server/test/worktree-discovery.test.ts packages/server/test/linked-projects.test.ts packages/server/test/last-commits.test.ts packages/server/test/request-access.test.ts packages/web/test
+	./node_modules/.bin/vitest run packages/shared/test packages/server/test/agent-sessions.test.ts packages/server/test/project-folder-store.test.ts packages/server/test/project-folders.test.ts packages/server/test/project-reads.test.ts packages/server/test/project-files.test.ts packages/server/test/project-commands.test.ts packages/server/test/worktree-discovery.test.ts packages/server/test/linked-projects.test.ts packages/server/test/last-commits.test.ts packages/server/test/request-access.test.ts packages/web/test
 
 test_e2e: ## run headless E2E scenarios in mock mode
 	E2E_MODE=mock ./node_modules/.bin/vitest run packages/server/test/e2e/scenarios.e2e.test.ts

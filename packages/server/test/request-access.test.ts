@@ -114,12 +114,12 @@ describe('who may use the local server', () => {
       runTurn
     });
     const server = await startVisualizerServer({
-      rootPath,
+      onlyFolder: rootPath,
       stateFilePath: path.join(rootPath, 'state.json'),
       port: 0,
       taskSource: {
         kind: 'beads',
-        discoverProjects: async () => ({ mode: 'multi', projects: [] }),
+        discoverProjects: async () => ({ mode: 'multi', projects: [], unreadableFolders: [] }),
         loadProject: () => Promise.reject(new Error('no projects'))
       },
       fileWatcher: { watch: () => ({ close: async () => {} }) },

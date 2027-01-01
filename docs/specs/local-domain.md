@@ -1,6 +1,6 @@
-# Local Domain Routing and Workspace Memory
+# Local Domain Routing
 
-`make install` maps `http://tasks.local` to the local daemon on macOS without third-party reverse proxies, and `WorkspaceHistoryStore` remembers the last visited folder across restarts.
+`make install` maps `http://tasks.local` to the local daemon on macOS without third-party reverse proxies. The folders that it reads are in [Projects](projects.md#the-projects-come-from-a-list-of-folders).
 
 ## Decisions
 
@@ -26,10 +26,10 @@
 
 ### Persist last visited workspace and ancestor navigation
 
-- **What:** `WorkspaceHistoryStore` persists `lastRootPath` and up to 12 `recentPaths` in `~/.config/beads-visualizer/state.json`, resumed automatically when started with `--default-workspace`.
+- **What:** The server kept `lastRootPath` and up to 12 recent folders in `~/.config/beads-visualizer/state.json`, and the page could go up to the parent folder.
 - **Why:** Users switching between single projects and parent multi-project folders want reopening `http://tasks.local` to restore their last view and offer one-click parent zoom-out.
 - **Who:** dan
-- **When:** 2026-12-30, accepted
-- **Where:** `packages/server/src/services/workspace-history-store.ts` (`WorkspaceHistoryStore`, `buildBreadcrumbs`)
-- **How:** Record each `/api/workspace` visit on disk, expose `parentPath` and `breadcrumbs` in `/api/snapshot` and `snapshot.full`, and fall back to `--default-workspace` only if no saved path exists.
+- **When:** 2026-12-30, replaced by [The projects come from a list of folders](projects.md#the-projects-come-from-a-list-of-folders)
+- **Where:** `packages/server/src/services/project-folder-store.ts` (`ProjectFolderStore`)
+- **How:** Record each visited folder on disk, and fall back to `--default-workspace` only if no saved path exists.
 - **How much:** One small JSON file in XDG config; zero database overhead.

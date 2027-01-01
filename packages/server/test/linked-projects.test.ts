@@ -33,8 +33,8 @@ function sourceWith(links?: LinkGate): BeadsCliTaskSource {
   return new BeadsCliTaskSource(runner, { links });
 }
 
-async function subject(root: string, source = sourceWith()) {
-  const { projects } = await source.discoverProjects(root);
+async function subject(folders: string | string[], source = sourceWith()) {
+  const { projects } = await source.discoverProjects([folders].flat());
   return Object.fromEntries(projects.map((p) => [p.name, p.worktreeOf ?? null]));
 }
 

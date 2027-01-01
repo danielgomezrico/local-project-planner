@@ -71,7 +71,7 @@ export const WorkspaceMother = {
     const items = overrides.items ?? [];
     const projects = overrides.projects ?? [WorkspaceMother.project()];
     return {
-      rootPath: '/tmp/ws',
+      folders: [{ path: '/tmp/ws', isReadable: true }],
       mode: projects.length > 1 ? 'multi' : 'single',
       generatedAt: '2026-12-30T10:00:00Z',
       revision: 1,

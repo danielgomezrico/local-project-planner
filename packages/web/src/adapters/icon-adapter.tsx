@@ -9,7 +9,6 @@ import type { ReactNode } from 'react';
 export {
   Activity,
   AlertTriangle,
-  ArrowUp,
   ArrowUpDown,
   Bot,
   Check,

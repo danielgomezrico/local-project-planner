@@ -11,17 +11,12 @@ import {
 } from '@beads-viz/shared';
 import type {
   DiscoveredProject,
+  Discovery,
   ProjectLoadResult,
   TaskSourcePort
 } from '../../ports/task-source-port.js';
 import type { ProcessRunnerPort } from '../process-runner.js';
-import {
-  hasBeadsDir,
-  isProjectDir,
-  LinkGate,
-  ProjectFolders,
-  realPath
-} from './project-folders.js';
+import { hasBeadsDir, LinkGate, ProjectFolders, realPath } from './project-folders.js';
 
 interface RawBeadDep {
   issue_id: string;
@@ -85,50 +80,25 @@ export class BeadsCliTaskSource implements TaskSourcePort {
     this.folders = new ProjectFolders(options.links ?? new LinkGate());
   }
 
-  async discoverProjects(
-    rootPath: string
-  ): Promise<{ mode: 'single' | 'multi'; projects: DiscoveredProject[] }> {
-    const absRoot = path.resolve(rootPath);
-    if (await isProjectDir(absRoot)) {
-      const name = path.basename(absRoot);
-      return {
-        mode: 'single',
-        projects: [
-          {
-            id: slugify(name),
-            name,
-            path: absRoot,
-            watchPaths: watchPathsOf(absRoot),
-            sourceKind: 'beads',
-            hasTickets: await hasBeadsDir(absRoot)
-          }
-        ]
-      };
-    }
-
-    const places = await this.folders.find(absRoot, this.options.maxScanDepth ?? 3);
-    const named = await Promise.all(
-      places.map(async ({ projectPath }) => ({
-        projectPath,
-        name: path.relative(absRoot, projectPath),
-        hasTickets: await hasBeadsDir(projectPath)
-      }))
+  async discoverProjects(folders: string[]): Promise<Discovery> {
+    const { places, unreadable } = await this.folders.findAll(
+      folders,
+      this.options.maxScanDepth ?? 3
     );
+    const ticketsOf = await Promise.all(places.map((place) => hasBeadsDir(place.projectPath)));
     const usedIds = new Set<string>();
-    const found = named
-      .sort((a, b) => a.name.localeCompare(b.name))
-      .map(({ projectPath, name, hasTickets }): DiscoveredProject => {
-        const id = unusedId(slugify(name), usedIds);
-        usedIds.add(id);
-        return {
-          id,
-          name,
-          path: projectPath,
-          watchPaths: watchPathsOf(projectPath),
-          sourceKind: 'beads',
-          hasTickets
-        };
-      });
+    const found = places.map(({ projectPath, name }, position): DiscoveredProject => {
+      const id = unusedId(slugify(name), usedIds);
+      usedIds.add(id);
+      return {
+        id,
+        name,
+        path: projectPath,
+        watchPaths: watchPathsOf(projectPath),
+        sourceKind: 'beads',
+        hasTickets: ticketsOf[position]
+      };
+    });
     const realPathOf = new Map(places.map((p) => [p.projectPath, p.realPath]));
     const idByPath = new Map(found.map((p) => [realPathOf.get(p.path), p.id]));
     const projects = await Promise.all(
@@ -138,7 +108,8 @@ export class BeadsCliTaskSource implements TaskSourcePort {
         return worktreeOf ? { ...project, worktreeOf } : project;
       })
     );
-    return { mode: 'multi', projects };
+    const isOneProject = folders.length === 1 && projects[0]?.path === folders[0];
+    return { mode: isOneProject ? 'single' : 'multi', projects, unreadableFolders: unreadable };
   }
 
   async loadProject(project: DiscoveredProject): Promise<ProjectLoadResult> {

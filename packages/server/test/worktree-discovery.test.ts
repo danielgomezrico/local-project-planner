@@ -25,7 +25,7 @@ async function subject(gitPointers: Record<string, (root: string) => string | nu
     streamLines: async () => ({ exitCode: 0 }),
     binaryExists: async () => true
   });
-  const { projects } = await source.discoverProjects(root);
+  const { projects } = await source.discoverProjects([root]);
   return Object.fromEntries(projects.map((p) => [p.name, p.worktreeOf]));
 }
 

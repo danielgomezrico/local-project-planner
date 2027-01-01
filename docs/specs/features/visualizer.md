@@ -27,11 +27,11 @@
 - **Tests**: `packages/server/test/agent-sessions.test.ts` "parses stream-json lines and attributes bead IDs for AGY turns", `packages/server/test/agent-sessions.test.ts` "lists the newest Claude sessions and reads only the end of a long transcript"
 - **Spec**: [Real-time reads](../realtime.md#read-only-the-end-of-the-newest-claude-transcripts)
 
-## Workspace memory and directory navigation
+## Folders where the projects are
 
 - **Id**: `workspace.folders`
-- **What**: Remembers the last visited workspace across restarts and opens another folder from the menu on the folder name: a typed path, Up, a recent folder, or a new read of all projects.
+- **What**: The menu at the top left lists the folders with projects and how many each has, adds and removes one, and reads all again. The page without projects has the same field. The list is saved and starts with `~/projects`.
 - **State**: ready
-- **Where**: `packages/server/src/services/workspace-history-store.ts`, `packages/web/src/components/FolderMenu.tsx`
-- **Tests**: `packages/server/test/workspace-history-store.test.ts` "persists lastRootPath, deduplicates recentPaths, and resumes last visited folder"
-- **Spec**: [Local domain](../local-domain.md)
+- **Where**: `packages/server/src/services/project-folder-store.ts`, `packages/web/src/components/FolderMenu.tsx`, `packages/web/src/components/FolderForm.tsx`
+- **Tests**: `packages/server/test/project-folder-store.test.ts` "is the folder projects of the user until another one is set", `packages/server/test/project-folder-store.test.ts` "keeps the chosen folders after a restart, each once", `packages/server/test/project-folder-store.test.ts` "refuses a folder that does not exist, and an empty list", `packages/server/test/project-folder-store.test.ts` "keeps a saved folder whose drive is away", `packages/server/test/project-folder-store.test.ts` "does not save the folder of one run", `packages/server/test/project-folders.test.ts` "lists the projects of all folders, and names the folder when two are called the same", `packages/server/test/project-folders.test.ts` "lists a project once when one folder is inside another, and a folder that is a project", `packages/server/test/project-folders.test.ts` "reads only the projects of a folder that is added, and drops those of one that is removed", `packages/server/test/project-folders.test.ts` "never shows the tickets of one project under another that takes its id", `packages/server/test/project-folders.test.ts` "says which folder cannot be read, and shows the projects of the others", `packages/web/test/page.test.ts` "adds and removes the folders where the projects are", `packages/web/test/page.test.ts` "takes the folder of the projects on the page without projects"
+- **Spec**: [Projects](../projects.md#the-projects-come-from-a-list-of-folders)

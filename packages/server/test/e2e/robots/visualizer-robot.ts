@@ -1,18 +1,8 @@
-import type {
-  DiscoveredAgentSession,
-  WorkspaceNavigationState,
-  WorkspaceSnapshot
-} from '@beads-viz/shared';
+import type { DiscoveredAgentSession, WorkspaceSnapshot } from '@beads-viz/shared';
 
 export interface VisualizerDriver {
-  getSnapshot(): Promise<{
-    snapshot: WorkspaceSnapshot | null;
-    navigation?: WorkspaceNavigationState;
-  }>;
-  switchWorkspace(
-    rootPath: string
-  ): Promise<{ snapshot: WorkspaceSnapshot; navigation?: WorkspaceNavigationState }>;
-  navigateUp(): Promise<{ snapshot: WorkspaceSnapshot; navigation?: WorkspaceNavigationState }>;
+  getSnapshot(): Promise<{ snapshot: WorkspaceSnapshot | null }>;
+  setFolders(folders: string[]): Promise<{ snapshot?: WorkspaceSnapshot; error?: string }>;
   listSessions(): Promise<{
     sessions: DiscoveredAgentSession[];
     availability: { agy: boolean; claude: boolean };
@@ -23,12 +13,9 @@ export interface VisualizerDriver {
 export class VisualizerRobot {
   constructor(private readonly driver: VisualizerDriver) {}
 
-  async openWorkspace(rootPath: string) {
-    return this.driver.switchWorkspace(rootPath);
-  }
-
-  async goUpToParentFolder() {
-    return this.driver.navigateUp();
+  async keepProjectsIn(...folders: string[]) {
+    const { snapshot, error } = await this.driver.setFolders(folders);
+    return { projects: snapshot?.projects.map(({ name }) => name) ?? null, error };
   }
 
   async readCurrentView() {

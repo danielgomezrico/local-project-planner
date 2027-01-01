@@ -91,7 +91,7 @@ describe('BeadsLiveMonitor multi-project real-time integration', () => {
     let latestSnapshot: WorkspaceSnapshot | null = null;
 
     const monitor = new BeadsLiveMonitor({
-      rootPath: root,
+      folders: [root],
       taskSource: new BeadsCliTaskSource(runner, { env }),
       profileSource: new YamlProfileSource(),
       lastCommitSource: { readAll: async () => new Map() },

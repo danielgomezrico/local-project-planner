@@ -1,248 +1,93 @@
 import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
-import {
-  emptyVisualHints,
-  type WorkspaceNavigationState,
-  type WorkspaceSnapshot
-} from '@beads-viz/shared';
+import type { WorkspaceSnapshot } from '@beads-viz/shared';
 import { describe, expect, it } from 'vitest';
-import type { FileWatcherPort } from '../../src/adapters/file-watcher.js';
-import { startVisualizerServer, type TaskSourcePort } from '../../src/index.js';
-import { buildBreadcrumbs } from '../../src/services/workspace-history-store.js';
+import { WorkspaceMother } from '../../../shared/test/mothers/workspace-mother.js';
+import { BeadsCliTaskSource, startVisualizerServer } from '../../src/index.js';
 import { type VisualizerDriver, VisualizerRobot } from './robots/visualizer-robot.js';
 
-function createMockDriver(rootDir: string, childDir: string): VisualizerDriver {
-  let currentPath = childDir;
+const PROJECTS = { home: 'shop', work: 'api' };
 
-  const makeSnap = (p: string): WorkspaceSnapshot => ({
-    rootPath: p,
-    mode: p === rootDir ? 'multi' : 'single',
-    generatedAt: '2026-12-30T10:00:00Z',
-    revision: 1,
-    projects: [
-      {
-        id: 'alpha',
-        name: 'alpha',
-        path: childDir,
-        sourceKind: 'beads',
-        lastSyncedAt: '2026-12-30T10:00:00Z',
-        totalCount: 1,
-        doneCount: 0,
-        inProgressCount: 0,
-        readyCount: 1,
-        blockedCount: 0,
-        activeAgents: [],
-        hasRisk: false
-      }
-    ],
-    items: [
-      {
-        uid: 'alpha:a-1',
-        id: 'a-1',
-        projectId: 'alpha',
-        projectName: 'alpha',
-        projectPath: childDir,
-        kind: 'task',
-        title: 'Seed task',
-        status: 'open',
-        statusCategory: 'ready',
-        priority: 1,
-        labels: [],
-        createdAt: '2026-12-30T10:00:00Z',
-        updatedAt: '2026-12-30T10:00:00Z',
-        liveAgents: [],
-        hints: { ...emptyVisualHints(), isReadyFrontier: true }
-      }
-    ],
-    edges: [],
-    summary: {
-      projectCount: 1,
-      totalCount: 1,
-      doneCount: 0,
-      inProgressCount: 0,
-      readyCount: 1,
-      blockedCount: 0,
-      criticalPathLength: 1,
-      cycleCount: 0,
-      staleCount: 0,
-      activeAgentCount: 0
-    }
-  });
-
-  const makeNav = (p: string): WorkspaceNavigationState => ({
-    currentPath: p,
-    parentPath: path.dirname(p) !== p ? path.dirname(p) : null,
-    breadcrumbs: buildBreadcrumbs(p),
-    recentPaths: [p]
-  });
-
+function createMockDriver(root: string): VisualizerDriver {
+  let folders = [path.join(root, 'home')];
+  const view = (): WorkspaceSnapshot =>
+    WorkspaceMother.snapshot({
+      folders: folders.map((folder) => ({ path: folder, isReadable: true })),
+      projects: Object.entries(PROJECTS)
+        .filter(([folder]) => folders.includes(path.join(root, folder)))
+        .map(([, name]) => WorkspaceMother.project({ id: name, name }))
+    });
   return {
-    async getSnapshot() {
-      return { snapshot: makeSnap(currentPath), navigation: makeNav(currentPath) };
+    getSnapshot: async () => ({ snapshot: view() }),
+    async setFolders(next) {
+      const isKnown = (folder: string) => path.basename(folder) in PROJECTS;
+      if (!next.every(isKnown)) return { error: 'It is not a folder on this computer' };
+      folders = next;
+      return { snapshot: view() };
     },
-    async switchWorkspace(nextPath: string) {
-      currentPath = nextPath;
-      return { snapshot: makeSnap(currentPath), navigation: makeNav(currentPath) };
-    },
-    async navigateUp() {
-      currentPath = path.dirname(currentPath);
-      return { snapshot: makeSnap(currentPath), navigation: makeNav(currentPath) };
-    },
-    async listSessions() {
-      return { sessions: [], availability: { agy: true, claude: false } };
-    },
-    async close() {}
+    listSessions: async () => ({ sessions: [], availability: { agy: true, claude: false } }),
+    close: async () => {}
   };
 }
 
-async function createRealDriver(rootDir: string, childDir: string): Promise<VisualizerDriver> {
-  const stateFile = path.join(rootDir, 'state.json');
-  const fakeSource: TaskSourcePort = {
-    kind: 'beads',
-    async discoverProjects(targetPath: string) {
-      const isChild = path.resolve(targetPath) === path.resolve(childDir);
-      return {
-        mode: isChild ? 'single' : 'multi',
-        projects: [
-          {
-            id: 'alpha',
-            name: 'alpha',
-            path: childDir,
-            watchPaths: [],
-            sourceKind: 'beads',
-            hasTickets: true
-          }
-        ]
-      };
-    },
-    async loadProject(project) {
-      return {
-        project: {
-          id: project.id,
-          name: project.name,
-          path: project.path,
-          sourceKind: 'beads',
-          lastSyncedAt: '2026-12-30T10:00:00Z',
-          totalCount: 1,
-          doneCount: 0,
-          inProgressCount: 0,
-          readyCount: 1,
-          blockedCount: 0,
-          activeAgents: [],
-          hasRisk: false
-        },
-        items: [
-          {
-            uid: 'alpha:a-1',
-            id: 'a-1',
-            projectId: project.id,
-            projectName: project.name,
-            projectPath: project.path,
-            kind: 'task',
-            title: 'Seed task',
-            status: 'open',
-            statusCategory: 'ready',
-            priority: 1,
-            labels: [],
-            createdAt: '2026-12-30T10:00:00Z',
-            updatedAt: '2026-12-30T10:00:00Z',
-            liveAgents: [],
-            hints: emptyVisualHints()
-          }
-        ],
-        edges: [],
-        readyUids: new Set(['alpha:a-1'])
-      };
-    }
-  };
-  const noopWatcher: FileWatcherPort = {
-    watch() {
-      return { async close() {} };
-    }
-  };
-
+async function createRealDriver(root: string): Promise<VisualizerDriver> {
   const server = await startVisualizerServer({
-    rootPath: childDir,
-    stateFilePath: stateFile,
+    defaultFolder: path.join(root, 'home'),
+    stateFilePath: path.join(root, 'state.json'),
     host: '127.0.0.1',
     port: 0,
-    taskSource: fakeSource,
-    fileWatcher: noopWatcher,
+    taskSource: new BeadsCliTaskSource({
+      exec: async () => ({ stdout: '[]', stderr: '', exitCode: 0 }),
+      streamLines: async () => ({ exitCode: 0 }),
+      binaryExists: async () => true
+    }),
+    fileWatcher: { watch: () => ({ close: async () => {} }) },
     agentAdapters: []
   });
-
+  const ask = async (address: string, body?: unknown) => {
+    const answer = await fetch(`${server.url}${address}`, {
+      ...(body ? { method: 'POST', body: JSON.stringify(body) } : {})
+    });
+    return answer.json();
+  };
   return {
-    async getSnapshot() {
-      const res = await fetch(`${server.url}/api/snapshot`);
-      return (await res.json()) as {
-        snapshot: WorkspaceSnapshot | null;
-        navigation?: WorkspaceNavigationState;
-      };
-    },
-    async switchWorkspace(nextPath: string) {
-      const res = await fetch(`${server.url}/api/workspace`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ rootPath: nextPath })
-      });
-      return (await res.json()) as {
-        snapshot: WorkspaceSnapshot;
-        navigation?: WorkspaceNavigationState;
-      };
-    },
-    async navigateUp() {
-      const res = await fetch(`${server.url}/api/workspace/up`, { method: 'POST', body: '{}' });
-      return (await res.json()) as {
-        snapshot: WorkspaceSnapshot;
-        navigation?: WorkspaceNavigationState;
-      };
-    },
-    async listSessions() {
-      const res = await fetch(`${server.url}/api/sessions`);
-      return (await res.json()) as {
-        sessions: [];
-        availability: { agy: boolean; claude: boolean };
-      };
-    },
-    async close() {
-      await server.stop();
-      await fs.rm(rootDir, { recursive: true, force: true });
-    }
+    getSnapshot: () => ask('/api/snapshot'),
+    setFolders: (folders) => ask('/api/folders', { folders }),
+    listSessions: () => ask('/api/sessions'),
+    close: () => server.stop()
   };
 }
 
 async function subject() {
-  const mode = process.env.E2E_MODE === 'real' ? 'real' : 'mock';
-  const rootDir = await fs.mkdtemp(path.join(os.tmpdir(), 'beads-viz-e2e-'));
-  const childDir = path.join(rootDir, 'alpha');
-  await fs.mkdir(childDir, { recursive: true });
-  const driver =
-    mode === 'real'
-      ? await createRealDriver(rootDir, childDir)
-      : createMockDriver(rootDir, childDir);
+  const root = await fs.mkdtemp(path.join(os.tmpdir(), 'beads-viz-e2e-'));
+  for (const [folder, project] of Object.entries(PROJECTS)) {
+    await fs.mkdir(path.join(root, folder, project, '.beads'), { recursive: true });
+  }
+  const isReal = process.env.E2E_MODE === 'real';
+  const robot = new VisualizerRobot(isReal ? await createRealDriver(root) : createMockDriver(root));
   return {
-    robot: new VisualizerRobot(driver),
-    rootDir,
-    childDir,
+    robot,
+    home: path.join(root, 'home'),
+    work: path.join(root, 'work'),
+    gone: path.join(root, 'gone'),
     cleanup: async () => {
-      await driver.close();
-      await fs.rm(rootDir, { recursive: true, force: true });
+      await robot.teardown();
+      await fs.rm(root, { recursive: true, force: true });
     }
   };
 }
 
 describe('Beads Visualizer dual-mode E2E scenarios', () => {
-  it('switches from a single project up to its parent multi-project folder', async () => {
-    const { robot, rootDir, childDir, cleanup } = await subject();
+  it('shows the projects of each folder that is set, and refuses one that does not exist', async () => {
+    const { robot, home, work, gone, cleanup } = await subject();
     try {
-      const opened = await robot.openWorkspace(childDir);
-      expect(opened.snapshot.mode).toBe('single');
-      expect(opened.navigation?.parentPath).toBe(rootDir);
-
-      const parentView = await robot.goUpToParentFolder();
-      expect(parentView.snapshot.rootPath).toBe(rootDir);
-      expect(parentView.snapshot.mode).toBe('multi');
+      expect(await robot.keepProjectsIn(home, work)).toEqual({ projects: ['shop', 'api'] });
+      expect(await robot.keepProjectsIn(home, gone)).toMatchObject({
+        projects: null,
+        error: expect.stringContaining('is not a folder')
+      });
+      expect(await robot.keepProjectsIn(work)).toEqual({ projects: ['api'] });
     } finally {
       await cleanup();
     }
@@ -251,12 +96,13 @@ describe('Beads Visualizer dual-mode E2E scenarios', () => {
   it('supports two parallel isolated instances without port or state collision', async () => {
     const [a, b] = await Promise.all([subject(), subject()]);
     try {
-      const [resA, resB] = await Promise.all([
-        a.robot.openWorkspace(a.childDir),
-        b.robot.openWorkspace(b.childDir)
+      await Promise.all([a.robot.keepProjectsIn(a.work), b.robot.keepProjectsIn(b.home)]);
+      const [viewA, viewB] = await Promise.all([
+        a.robot.readCurrentView(),
+        b.robot.readCurrentView()
       ]);
-      expect(resA.snapshot.rootPath).toBe(a.childDir);
-      expect(resB.snapshot.rootPath).toBe(b.childDir);
+      expect(viewA.snapshot?.folders.map((folder) => folder.path)).toEqual([a.work]);
+      expect(viewB.snapshot?.folders.map((folder) => folder.path)).toEqual([b.home]);
     } finally {
       await Promise.all([a.cleanup(), b.cleanup()]);
     }

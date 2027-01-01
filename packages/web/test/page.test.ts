@@ -267,14 +267,17 @@ describe('the page of one project', () => {
   it('explains the project standard in a folder without projects, until one appears', async () => {
     const empty = WorkspaceMother.snapshot({
       mode: 'multi',
-      rootPath: '/Users/sam/new',
+      folders: [
+        { path: '/Users/sam/new', isReadable: true },
+        { path: '/Volumes/old', isReadable: false }
+      ],
       projects: [],
       items: []
     });
     const page = await subject('/#project=gone&view=board', empty);
 
     expect(page.openProjectName).toBe('No projects yet');
-    expect(page.text).toContain('~/new has none yet');
+    expect(page.text).toContain('No project yet in ~/new, /Volumes/old (it cannot be read)');
     expect(page.text).toContain('Simple Project Tracking "Manifesto"');
     expect(page.standard()).toEqual({
       fileKeys: ['name', 'summary', 'status', 'kind', 'platforms', 'deployments', 'links'],
@@ -317,5 +320,53 @@ describe('the page of one project', () => {
     expect(copied).toContain('deployments:');
     expect(page.text).toContain('Copied');
     expect(document.querySelector('textarea[style]')).toBeNull();
+  });
+
+  it('adds and removes the folders where the projects are', async () => {
+    const home = { path: '/Users/sam/projects', isReadable: true };
+    const work = { path: '/Users/sam/work', isReadable: true };
+    const project = (name: string, folder: string) =>
+      WorkspaceMother.project({
+        id: name,
+        name,
+        path: `${folder}/${name}`,
+        profile: { name, status: 'wip' }
+      });
+    const shop = project('shop', home.path);
+    const api = project('api', work.path);
+    const one = WorkspaceMother.snapshot({ mode: 'multi', folders: [home], projects: [shop] });
+    const both = { ...one, folders: [home, work], projects: [shop, api] };
+    const page = await subject('/', one);
+    await page.clickButton('~/projects');
+    expect(page.listedFolders()).toEqual(['~/projects1']);
+
+    page.setFolders.mockRejectedValueOnce(new Error('/gone is not a folder on this computer'));
+    await page.addFolder('/gone');
+    expect(page.folderError).toBe('/gone is not a folder on this computer');
+
+    page.setFolders.mockResolvedValueOnce({ snapshot: both });
+    await page.addFolder('~/work');
+    expect(page.setFolders).toHaveBeenLastCalledWith([home.path, '~/work']);
+    expect(page.folderError).toBeNull();
+    expect(page.listedFolders()).toEqual(['~/projects1', '~/work1']);
+    expect(page.listedProjects()).toEqual(['api', 'shop']);
+
+    page.setFolders.mockResolvedValueOnce({
+      snapshot: { ...both, folders: [work], projects: [api] }
+    });
+    await page.clickButton('Remove ~/projects');
+    expect(page.setFolders).toHaveBeenLastCalledWith([work.path]);
+    expect(page.listedProjects()).toEqual(['api']);
+  });
+
+  it('takes the folder of the projects on the page without projects', async () => {
+    const empty = WorkspaceMother.snapshot({ mode: 'multi', projects: [] });
+    const page = await subject('/', empty);
+    page.setFolders.mockResolvedValueOnce({ snapshot: workspace() });
+
+    await page.addFolder('~/work', '.standard');
+
+    expect(page.setFolders).toHaveBeenCalledWith(['/tmp/ws', '~/work']);
+    expect(page.standard()).toBeNull();
   });
 });

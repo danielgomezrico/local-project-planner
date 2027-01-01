@@ -3,7 +3,6 @@ import type {
   DiscoveredAgentSession,
   RealtimeTransitionEvent,
   ServerPushMessage,
-  WorkspaceNavigationState,
   WorkspaceSnapshot
 } from '@beads-viz/shared';
 import { useCallback, useEffect, useState } from 'react';
@@ -22,7 +21,6 @@ export function useWorkspace(
   onChatChunk: (chunk: ChatStreamChunk) => void
 ) {
   const [snapshot, setSnapshot] = useState<WorkspaceSnapshot | null>(null);
-  const [folders, setFolders] = useState<WorkspaceNavigationState | null>(null);
   const [events, setEvents] = useState<RealtimeTransitionEvent[]>([]);
   const [changedUids, setChangedUids] = useState(NOTHING_CHANGED);
   const [connection, setConnection] = useState<ConnectionState>('connecting');
@@ -37,7 +35,6 @@ export function useWorkspace(
         case 'snapshot.full':
           setSnapshot(message.snapshot);
           setEvents(message.recentEvents);
-          if (message.navigation) setFolders(message.navigation);
           setLoadError(null);
           return;
         case 'snapshot.update':
@@ -47,9 +44,6 @@ export function useWorkspace(
             setEvents((known) => [...message.events.toReversed(), ...known].slice(0, MAX_EVENTS));
             setChangedUids(new Set(message.events.flatMap((event) => event.itemUid ?? [])));
           }
-          return;
-        case 'workspace.nav':
-          setFolders(message.navigation);
           return;
         case 'sessions.list':
           setSessions(message.sessions);
@@ -78,7 +72,6 @@ export function useWorkspace(
       .then((first) => {
         if (first.snapshot) setSnapshot((known) => known ?? first.snapshot);
         setEvents((known) => (known.length > 0 ? known : first.recentEvents));
-        if (first.navigation) setFolders(first.navigation);
       })
       .catch((error: unknown) =>
         setLoadError(messageOf(error, 'The Beads Visualizer server does not answer'))
@@ -93,18 +86,14 @@ export function useWorkspace(
     return () => window.clearTimeout(timer);
   }, [changedUids]);
 
-  const openFolder = useCallback(
-    async (path: string): Promise<boolean> => {
+  const setFolders = useCallback(
+    async (folders: string[]): Promise<string | null> => {
       setIsBusy(true);
       try {
-        const opened = await client.switchWorkspace(path);
-        setSnapshot(opened.snapshot);
-        if (opened.navigation) setFolders(opened.navigation);
-        setLoadError(null);
-        return true;
+        setSnapshot((await client.setFolders(folders)).snapshot);
+        return null;
       } catch (error) {
-        setLoadError(messageOf(error, 'This folder cannot be opened'));
-        return false;
+        return messageOf(error, 'This folder cannot be read');
       } finally {
         setIsBusy(false);
       }
@@ -127,7 +116,6 @@ export function useWorkspace(
 
   return {
     snapshot,
-    folders,
     events,
     changedUids,
     connection,
@@ -135,7 +123,7 @@ export function useWorkspace(
     isBusy,
     sessions,
     availability,
-    openFolder,
+    setFolders,
     sync,
     refreshSessions
   };

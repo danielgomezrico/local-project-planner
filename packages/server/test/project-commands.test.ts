@@ -36,7 +36,7 @@ async function subject(...args: string[]) {
   const exitCode = await runProjectCommand(args, {
     print: (line) => lines.push(line),
     port: UNUSED_PORT,
-    readFolder: async () => workspace
+    readFolders: async () => workspace
   });
   return { exitCode, output: lines.join('\n') };
 }

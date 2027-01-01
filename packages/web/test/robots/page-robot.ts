@@ -6,13 +6,16 @@ import {
 } from '@beads-viz/shared';
 import { act, createElement } from 'react';
 import { createRoot } from 'react-dom/client';
-import { vi } from 'vitest';
+import { type Mock, vi } from 'vitest';
 import { App } from '../../src/App.js';
 import { BrowserPreferenceStore } from '../../src/adapters/preference-store.js';
 import type { RealtimeClientPort } from '../../src/adapters/realtime-client-adapter.js';
 import { PREFERENCE_STORE_TOKEN, REALTIME_CLIENT_TOKEN } from '../../src/wiring/app-container.js';
 
-function fakeClient(answer: WorkspaceSnapshot | Error) {
+function fakeClient(
+  answer: WorkspaceSnapshot | Error,
+  setFolders: RealtimeClientPort['setFolders']
+) {
   let push: (message: ServerPushMessage) => void = () => {};
   const read = async () => {
     if (answer instanceof Error) throw answer;
@@ -25,8 +28,7 @@ function fakeClient(answer: WorkspaceSnapshot | Error) {
       return () => {};
     },
     fetchSnapshot: async () => ({ ...(await read()), recentEvents: [] }),
-    switchWorkspace: read,
-    navigateUp: read,
+    setFolders,
     triggerRefresh: read,
     fetchSessions: async () => ({ sessions: [], availability: { agy: true, claude: true } }),
     sendChatTurn: async () => ({ turnId: 'turn-1' }),
@@ -39,20 +41,22 @@ export class PageRobot {
   private constructor(
     private readonly host: HTMLElement,
     private readonly push: (message: ServerPushMessage) => void,
+    readonly setFolders: Mock<RealtimeClientPort['setFolders']>,
     readonly close: () => Promise<void>
   ) {}
 
   static async open(answer: WorkspaceSnapshot | Error, address = '/'): Promise<PageRobot> {
     vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
     window.history.replaceState(null, '', address);
-    const { client, push } = fakeClient(answer);
+    const setFolders = vi.fn<RealtimeClientPort['setFolders']>();
+    const { client, push } = fakeClient(answer, setFolders);
     const container = new ServiceContainer()
       .register(REALTIME_CLIENT_TOKEN, () => client)
       .register(PREFERENCE_STORE_TOKEN, () => new BrowserPreferenceStore());
     const host = document.body.appendChild(document.createElement('div'));
     const root = createRoot(host);
     await act(async () => root.render(createElement(App, { container })));
-    return new PageRobot(host, push, async () => {
+    return new PageRobot(host, push, setFolders, async () => {
       await act(async () => root.unmount());
       host.remove();
     });
@@ -171,8 +175,29 @@ export class PageRobot {
     });
   }
 
+  async addFolder(path: string, place = '.folder__menu'): Promise<void> {
+    await this.typeIn(`${place} .folder-form input`, path);
+    await act(async () => {
+      (this.find(`${place} .folder-form`) as HTMLFormElement).requestSubmit();
+    });
+  }
+
+  listedFolders(): string[] {
+    return [...this.host.querySelectorAll<HTMLElement>('[data-folder]')].map(
+      (row) => row.textContent ?? ''
+    );
+  }
+
+  get folderError(): string | null {
+    return this.host.querySelector('.folder-form__error')?.textContent ?? null;
+  }
+
   async typeInJump(text: string): Promise<void> {
-    const input = this.find('.palette input') as HTMLInputElement;
+    await this.typeIn('.palette input', text);
+  }
+
+  private async typeIn(selector: string, text: string): Promise<void> {
+    const input = this.find(selector) as HTMLInputElement;
     const setValue = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set;
     await act(async () => {
       setValue?.call(input, text);

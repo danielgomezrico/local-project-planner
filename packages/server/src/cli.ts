@@ -8,14 +8,14 @@ import { startVisualizerServer } from './server.js';
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
 function parseArgs(argv: string[]): {
-  rootPath: string;
-  rememberLastWorkspace: boolean;
+  onlyFolder: string | undefined;
+  defaultFolder: string | undefined;
   port: number;
   host: string;
   localDomain: string | undefined;
 } {
-  let explicitPath: string | undefined;
-  let defaultWorkspace = process.cwd();
+  let onlyFolder: string | undefined;
+  let defaultFolder: string | undefined;
   let port = Number(process.env.PORT ?? 4310);
   let host = process.env.HOST ?? '127.0.0.1';
   let localDomain: string | undefined;
@@ -29,15 +29,15 @@ function parseArgs(argv: string[]): {
     } else if (arg === '--domain') {
       localDomain = argv[++i];
     } else if (arg === '--default-workspace') {
-      defaultWorkspace = path.resolve(argv[++i] ?? defaultWorkspace);
+      defaultFolder = argv[++i];
     } else if (!arg.startsWith('-')) {
-      explicitPath = path.resolve(arg);
+      onlyFolder = path.resolve(arg);
     }
   }
 
   return {
-    rootPath: explicitPath ?? defaultWorkspace,
-    rememberLastWorkspace: !explicitPath,
+    onlyFolder,
+    defaultFolder,
     port,
     host,
     localDomain
@@ -53,15 +53,13 @@ async function main() {
     process.exitCode = exitCode;
     return;
   }
-  const { rootPath, rememberLastWorkspace, port, host, localDomain } = parseArgs(
-    process.argv.slice(2)
-  );
+  const { onlyFolder, defaultFolder, port, host, localDomain } = parseArgs(process.argv.slice(2));
   const candidateWebDist = path.resolve(__dirname, '../../web/dist');
   const staticDir = fs.existsSync(candidateWebDist) ? candidateWebDist : undefined;
 
   const running = await startVisualizerServer({
-    rootPath,
-    rememberLastWorkspace,
+    onlyFolder,
+    defaultFolder,
     host,
     port,
     staticDir,
@@ -69,7 +67,7 @@ async function main() {
   });
 
   process.stdout.write(
-    `Beads Visualizer listening on ${running.url}\nWatching: ${running.monitor.getRootPath()}\n`
+    `Beads Visualizer listening on ${running.url}\nProjects in: ${running.monitor.getFolders().join(', ')}\n`
   );
 
   const shutdown = async () => {

@@ -10,7 +10,7 @@ import {
   type ProgressStage,
   SMALLEST_PROJECT_FILE
 } from '@beads-viz/shared';
-import { createElement, Fragment } from 'react';
+import { createElement, Fragment, type ReactNode } from 'react';
 import { CopyButton } from '../adapters/copy-button.js';
 
 const REQUIRED_KEYS = ['name', 'status'];
@@ -22,7 +22,12 @@ const STAGE_MEANINGS: Record<ProgressStage, string> = {
   backlog: 'deferred, or of priority 4'
 };
 
-export function ProjectStandard({ emptyFolder }: { emptyFolder?: string }) {
+export interface ProjectStandardProps {
+  emptyFolders?: { name: string; isReadable: boolean }[];
+  folderForm?: ReactNode;
+}
+
+export function ProjectStandard({ emptyFolders = [], folderForm }: ProjectStandardProps) {
   return (
     <article className="standard">
       <section aria-label="What a project is">
@@ -31,11 +36,21 @@ export function ProjectStandard({ emptyFolder }: { emptyFolder?: string }) {
           Every project says what it is, where it runs and how far it is. A project is a folder with
           a <code>{PROJECT_FILE}</code>, with tickets in <code>.beads</code>, or with both.
         </p>
-        {emptyFolder && (
-          <p>
-            <code>{emptyFolder}</code> has none yet. Make the first one here, or choose another
-            folder at the top left.
-          </p>
+        {emptyFolders.length > 0 && (
+          <>
+            <p>
+              No project yet in{' '}
+              {emptyFolders.map(({ name, isReadable }, position) => (
+                <Fragment key={name}>
+                  {position > 0 && ', '}
+                  <code>{name}</code>
+                  {!isReadable && ' (it cannot be read)'}
+                </Fragment>
+              ))}
+              . Make the first one there, or add the folder where your projects are.
+            </p>
+            {folderForm}
+          </>
         )}
       </section>
 

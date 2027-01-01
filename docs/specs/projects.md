@@ -116,6 +116,16 @@ The guide of the file is [Simple Project Tracking "Manifesto"](../MANIFESTO.md):
 - **How**: The guide has the rule in "Pick the status". A domain of its own or a public page in a store makes it `beta` or `prod`.
 - **How much**: A project changes its status when it moves to its own domain, in the same commit.
 
+### The projects come from a list of folders
+
+- **What**: The reader sets the folders where the projects are, in the menu at the top left or on the page without projects. The list is saved; until it is set it is `~/projects`.
+- **Why**: The page read one folder at a time, so projects in two places never stood on one page, and without a folder the command read the folder of the shell.
+- **Who**: dan
+- **When**: 2026-12-31, accepted
+- **Where**: `packages/server/src/services/project-folder-store.ts` (`ProjectFolderStore`), `packages/server/src/adapters/task-sources/project-folders.ts` (`ProjectFolders`), `packages/server/src/services/beads-live-monitor.ts` (`BeadsLiveMonitor`), `packages/web/src/components/FolderMenu.tsx` (`FolderMenu`), `packages/web/src/components/FolderForm.tsx` (`FolderForm`)
+- **How**: The first folder of the list names its projects first, so a folder that is added changes no address of a project. A project in two folders is listed once; a second project with the same name also shows its folder. A change reads only the new projects. Each folder has its own `LinkGate`, so a drive that waits for an answer of macOS does not hide the others. A folder that cannot be read stays in the list and says so.
+- **How much**: It replaces the last folder, Up and the recent folders. The path is typed, because a browser does not give the path of a folder. `beads-viz <folder>` shows only that folder for one run and saves nothing. An open question of macOS blocks one thread for each such folder.
+
 ### A project behind a link is a project
 
 - **What**: The scan follows links. A project that is found twice is listed once, by its real folder, else by its shortest path.

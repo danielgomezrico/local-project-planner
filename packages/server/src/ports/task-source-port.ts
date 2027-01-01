@@ -10,6 +10,12 @@ export interface DiscoveredProject {
   worktreeOf?: string;
 }
 
+export interface Discovery {
+  mode: 'single' | 'multi';
+  projects: DiscoveredProject[];
+  unreadableFolders: string[];
+}
+
 export interface ProjectLoadResult {
   project: ProjectSummary;
   items: WorkItemNode[];
@@ -19,8 +25,6 @@ export interface ProjectLoadResult {
 
 export interface TaskSourcePort {
   readonly kind: 'beads';
-  discoverProjects(
-    rootPath: string
-  ): Promise<{ mode: 'single' | 'multi'; projects: DiscoveredProject[] }>;
+  discoverProjects(folders: string[]): Promise<Discovery>;
   loadProject(project: DiscoveredProject): Promise<ProjectLoadResult>;
 }

@@ -43,7 +43,8 @@ function subject(reads: ProjectLoadResult[], names = ['alpha']) {
         watchPaths: [],
         sourceKind: 'beads',
         hasTickets: true
-      }))
+      })),
+      unreadableFolders: []
     }),
     loadProject
   };
@@ -54,7 +55,7 @@ function subject(reads: ProjectLoadResult[], names = ['alpha']) {
   let change: (paths: string[]) => void = () => {};
   const updates: { snapshot: WorkspaceSnapshot; eventCount: number }[] = [];
   const monitor = new BeadsLiveMonitor({
-    rootPath: '/tmp',
+    folders: ['/tmp'],
     taskSource,
     profileSource,
     lastCommitSource,

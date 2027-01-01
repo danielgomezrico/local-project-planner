@@ -5,6 +5,7 @@ import {
   diffWorkspaceSnapshots,
   type LiveAgentPresence,
   PROJECT_FILE,
+  type ProjectFolder,
   type ProjectSummary,
   type RealtimeTransitionEvent,
   type WorkItemNode,
@@ -23,7 +24,7 @@ import type {
 } from '../ports/task-source-port.js';
 
 export interface LiveMonitorOptions {
-  rootPath: string;
+  folders: string[];
   taskSource: TaskSourcePort;
   profileSource: ProjectProfilePort;
   lastCommitSource: LastCommitPort;
@@ -44,7 +45,9 @@ const RETRY_FIRST_MS = 5_000;
 const RETRY_MAX_MS = 300_000;
 
 export class BeadsLiveMonitor {
-  private rootPath: string;
+  private folders: string[];
+  private unreadableFolders: string[] = [];
+  private rediscovery: Promise<void> = Promise.resolve();
   private mode: 'single' | 'multi' = 'single';
   private discoveredProjects: DiscoveredProject[] = [];
   private projectCache = new Map<string, ProjectLoadResult>();
@@ -70,7 +73,7 @@ export class BeadsLiveMonitor {
   >();
 
   constructor(private readonly options: LiveMonitorOptions) {
-    this.rootPath = path.resolve(options.rootPath);
+    this.folders = [...options.folders];
   }
 
   getSnapshot(): WorkspaceSnapshot | null {
@@ -81,8 +84,8 @@ export class BeadsLiveMonitor {
     return [...this.recentEvents];
   }
 
-  getRootPath(): string {
-    return this.rootPath;
+  getFolders(): string[] {
+    return [...this.folders];
   }
 
   getProjectPaths(): string[] {
@@ -109,20 +112,12 @@ export class BeadsLiveMonitor {
     }
   }
 
-  async setRootPath(nextRootPath: string): Promise<WorkspaceSnapshot> {
-    this.rootPath = path.resolve(nextRootPath);
-    this.lastHash = '';
-    this.currentSnapshot = null;
-    this.recentEvents = [];
-    this.projectCache.clear();
-    this.dirtyProjectIds.clear();
-    this.failedReads.clear();
-    this.justUnblockedUntil.clear();
-    this.transientAgentOverlays.clear();
+  async setFolders(folders: string[]): Promise<WorkspaceSnapshot> {
+    while (this.inFlightSync) await this.inFlightSync;
+    this.folders = [...folders];
     await this.rediscoverAndWatch();
-    const snapshot = await this.syncNow(true, true);
-    this.scheduleNextPoll();
-    return snapshot;
+    await this.refreshLastCommits();
+    return this.syncNow(true, false);
   }
 
   recordAgentOverlay(beadIdLower: string, presence: LiveAgentPresence, ttlMs = 15_000): void {
@@ -281,7 +276,7 @@ export class BeadsLiveMonitor {
     );
 
     const candidateSnapshot: WorkspaceSnapshot = {
-      rootPath: this.rootPath,
+      folders: this.shownFolders(),
       mode: this.mode,
       generatedAt: nowIso,
       revision: this.revision + 1,
@@ -371,26 +366,39 @@ export class BeadsLiveMonitor {
     w(`Read of ${res.project.path} failed (${attempts}): ${error}`);
   }
 
-  private async rediscoverAndWatch(): Promise<void> {
+  private shownFolders(): ProjectFolder[] {
+    return this.folders.map((folder) => ({
+      path: folder,
+      isReadable: !this.unreadableFolders.includes(folder)
+    }));
+  }
+
+  private rediscoverAndWatch(): Promise<void> {
+    const turn = this.rediscovery.catch(() => {}).then(() => this.rediscoverNow());
+    this.rediscovery = turn;
+    return turn;
+  }
+
+  private async rediscoverNow(): Promise<void> {
     if (this.watcherHandle) {
       await this.watcherHandle.close();
       this.watcherHandle = null;
     }
-    const discovered = await this.options.taskSource.discoverProjects(this.rootPath);
+    const discovered = await this.options.taskSource.discoverProjects(this.folders);
     const hadTickets = new Map(this.discoveredProjects.map((p) => [p.id, p.hasTickets]));
     this.mode = discovered.mode;
+    this.unreadableFolders = discovered.unreadableFolders;
     this.discoveredProjects = discovered.projects;
     for (const { id, hasTickets } of discovered.projects) {
       if (hadTickets.has(id) && hadTickets.get(id) !== hasTickets) this.dirtyProjectIds.add(id);
     }
     this.lastRediscoveryAt = Date.now();
 
-    const activeIds = new Set(discovered.projects.map((p) => p.id));
-    for (const cachedId of this.projectCache.keys()) {
-      if (!activeIds.has(cachedId)) this.projectCache.delete(cachedId);
-    }
-    for (const failedId of this.failedReads.keys()) {
-      if (!activeIds.has(failedId)) this.failedReads.delete(failedId);
+    const pathById = new Map(discovered.projects.map((p) => [p.id, p.path]));
+    for (const [id, { project }] of this.projectCache) {
+      if (pathById.get(id) === project.path) continue;
+      this.projectCache.delete(id);
+      this.failedReads.delete(id);
     }
 
     const watchPaths = discovered.projects.flatMap((p) => p.watchPaths);
@@ -432,10 +440,11 @@ export class BeadsLiveMonitor {
           this.mode === 'multi' &&
           Date.now() - this.lastRediscoveryAt >= REDISCOVERY_INTERVAL_MS
         ) {
-          const latest = await this.options.taskSource.discoverProjects(this.rootPath);
+          const latest = await this.options.taskSource.discoverProjects(this.folders);
           this.lastRediscoveryAt = Date.now();
           const isNewList =
-            projectListKey(latest.projects) !== projectListKey(this.discoveredProjects);
+            projectListKey(latest.projects) !== projectListKey(this.discoveredProjects) ||
+            latest.unreadableFolders.join() !== this.unreadableFolders.join();
           if (isNewList) await this.rediscoverAndWatch();
           const hasNewCommits = await this.refreshLastCommits();
           if (isNewList || hasNewCommits) await this.syncNow(false, false);
@@ -465,7 +474,7 @@ export class BeadsLiveMonitor {
 
   private emptySnapshot(): WorkspaceSnapshot {
     return {
-      rootPath: this.rootPath,
+      folders: this.shownFolders(),
       mode: this.mode,
       generatedAt: new Date().toISOString(),
       revision: this.revision,
@@ -494,6 +503,7 @@ function projectListKey(projects: DiscoveredProject[]): string {
 
 function computeSnapshotHash(snapshot: WorkspaceSnapshot): string {
   return JSON.stringify({
+    f: snapshot.folders,
     p: snapshot.projects.map((p) => [
       p.id,
       p.totalCount,

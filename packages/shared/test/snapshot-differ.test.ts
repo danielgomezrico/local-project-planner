@@ -8,7 +8,7 @@ import {
 
 function snap(items: WorkItemNode[], revision: number, generatedAt: string): WorkspaceSnapshot {
   return {
-    rootPath: '/tmp/ws',
+    folders: [{ path: '/tmp/ws', isReadable: true }],
     mode: 'single',
     generatedAt,
     revision,

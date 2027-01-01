@@ -3,7 +3,6 @@ import type {
   DiscoveredAgentSession,
   RealtimeTransitionEvent,
   ServerPushMessage,
-  WorkspaceNavigationState,
   WorkspaceSnapshot
 } from '@beads-viz/shared';
 
@@ -17,16 +16,8 @@ export interface RealtimeClientPort {
   fetchSnapshot(): Promise<{
     snapshot: WorkspaceSnapshot;
     recentEvents: RealtimeTransitionEvent[];
-    navigation?: WorkspaceNavigationState;
   }>;
-  switchWorkspace(rootPath: string): Promise<{
-    snapshot: WorkspaceSnapshot;
-    navigation?: WorkspaceNavigationState;
-  }>;
-  navigateUp(): Promise<{
-    snapshot: WorkspaceSnapshot;
-    navigation?: WorkspaceNavigationState;
-  }>;
+  setFolders(folders: string[]): Promise<{ snapshot: WorkspaceSnapshot }>;
   triggerRefresh(): Promise<{ snapshot: WorkspaceSnapshot }>;
   fetchSessions(): Promise<{
     sessions: DiscoveredAgentSession[];
@@ -98,26 +89,15 @@ export class BrowserRealtimeClient implements RealtimeClientPort {
   async fetchSnapshot(): Promise<{
     snapshot: WorkspaceSnapshot;
     recentEvents: RealtimeTransitionEvent[];
-    navigation?: WorkspaceNavigationState;
   }> {
     return this.requestJson('/api/snapshot');
   }
 
-  async switchWorkspace(rootPath: string): Promise<{
-    snapshot: WorkspaceSnapshot;
-    navigation?: WorkspaceNavigationState;
-  }> {
-    return this.requestJson('/api/workspace', {
+  async setFolders(folders: string[]): Promise<{ snapshot: WorkspaceSnapshot }> {
+    return this.requestJson('/api/folders', {
       method: 'POST',
-      body: JSON.stringify({ rootPath })
+      body: JSON.stringify({ folders })
     });
-  }
-
-  async navigateUp(): Promise<{
-    snapshot: WorkspaceSnapshot;
-    navigation?: WorkspaceNavigationState;
-  }> {
-    return this.requestJson('/api/workspace/up', { method: 'POST', body: '{}' });
   }
 
   async triggerRefresh(): Promise<{ snapshot: WorkspaceSnapshot }> {

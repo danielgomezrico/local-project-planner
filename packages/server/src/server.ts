@@ -1,4 +1,3 @@
-import path from 'node:path';
 import { type ChatTurnRequest, type DiscoveredAgentSession, v } from '@beads-viz/shared';
 import { AgySessionAdapter } from './adapters/agent-sessions/agy-session-adapter.js';
 import { ClaudeSessionAdapter } from './adapters/agent-sessions/claude-session-adapter.js';
@@ -16,12 +15,12 @@ import type { LastCommitPort } from './ports/last-commit-port.js';
 import type { ProjectProfilePort } from './ports/project-profile-port.js';
 import type { TaskSourcePort } from './ports/task-source-port.js';
 import { BeadsLiveMonitor } from './services/beads-live-monitor.js';
+import { ProjectFolderStore } from './services/project-folder-store.js';
 import { buildTaskChangePrompt } from './services/prompt-builder.js';
-import { WorkspaceHistoryStore } from './services/workspace-history-store.js';
 
-const workspaceBodySchema = v.wrap(
+const foldersBodySchema = v.wrap(
   v.object({
-    rootPath: v.string()
+    folders: v.array(v.string())
   })
 );
 
@@ -43,8 +42,8 @@ const cancelTurnSchema = v.wrap(
 );
 
 export interface VisualizerServerConfig {
-  rootPath: string;
-  rememberLastWorkspace?: boolean;
+  onlyFolder?: string;
+  defaultFolder?: string;
   stateFilePath?: string;
   host?: string;
   port?: number;
@@ -82,11 +81,8 @@ export async function startVisualizerServer(
     config.agentAdapters?.find((a) => a.provider === 'claude') ?? new ClaudeSessionAdapter(runner);
   const agentAdapters: AgentSessionPort[] = [agyAdapter, claudeAdapter];
 
-  const historyStore = new WorkspaceHistoryStore(config.stateFilePath);
-  const initialRootPath = config.rememberLastWorkspace
-    ? await historyStore.resolveInitialPath(undefined, config.rootPath)
-    : await historyStore.resolveInitialPath(config.rootPath, config.rootPath);
-  await historyStore.recordVisit(initialRootPath);
+  const folderStore = new ProjectFolderStore(config);
+  const folders = await folderStore.load();
 
   const activeTurns = new Map<string, AbortController>();
   let turnCounter = 0;
@@ -95,7 +91,7 @@ export async function startVisualizerServer(
   let httpServer!: HttpRealtimeServerPort;
 
   const monitor = new BeadsLiveMonitor({
-    rootPath: initialRootPath,
+    folders,
     taskSource,
     profileSource: config.profileSource ?? new YamlProfileSource(),
     lastCommitSource: config.lastCommitSource ?? new GitLastCommitSource(runner),
@@ -118,7 +114,7 @@ export async function startVisualizerServer(
     availability: { agy: boolean; claude: boolean };
   }> => {
     const projectPaths = monitor.getProjectPaths();
-    const paths = projectPaths.length > 0 ? projectPaths : [monitor.getRootPath()];
+    const paths = projectPaths.length > 0 ? projectPaths : monitor.getFolders();
     const [agyAvail, claudeAvail, agySessions, claudeSessions] = await Promise.all([
       agyAdapter.isAvailable(),
       claudeAdapter.isAvailable(),
@@ -136,13 +132,11 @@ export async function startVisualizerServer(
     localDomain,
     onClientConnect: (send) => {
       const snap = monitor.getSnapshot();
-      const navigation = historyStore.getNavigationState(monitor.getRootPath());
       if (snap) {
         send({
           type: 'snapshot.full',
           snapshot: snap,
-          recentEvents: monitor.getRecentEvents(),
-          navigation
+          recentEvents: monitor.getRecentEvents()
         });
       }
       void listAllSessions().then((res) => {
@@ -153,7 +147,7 @@ export async function startVisualizerServer(
       if (ctx.method === 'GET' && ctx.pathname === '/api/health') {
         ctx.sendJson(200, {
           ok: true,
-          rootPath: monitor.getRootPath(),
+          folders: monitor.getFolders(),
           clients: httpServer.clientCount(),
           revision: monitor.getSnapshot()?.revision ?? 0
         });
@@ -163,35 +157,8 @@ export async function startVisualizerServer(
       if (ctx.method === 'GET' && ctx.pathname === '/api/snapshot') {
         ctx.sendJson(200, {
           snapshot: monitor.getSnapshot(),
-          recentEvents: monitor.getRecentEvents(),
-          navigation: historyStore.getNavigationState(monitor.getRootPath())
+          recentEvents: monitor.getRecentEvents()
         });
-        return true;
-      }
-
-      if (ctx.method === 'GET' && ctx.pathname === '/api/workspace/nav') {
-        ctx.sendJson(200, { navigation: historyStore.getNavigationState(monitor.getRootPath()) });
-        return true;
-      }
-
-      if (ctx.method === 'POST' && ctx.pathname === '/api/workspace/up') {
-        const current = historyStore.getNavigationState(monitor.getRootPath());
-        const target = current.parentPath ?? current.currentPath;
-        const snap = await monitor.setRootPath(target);
-        const navigation = await historyStore.recordVisit(target);
-        const sessionsPayload = await listAllSessions();
-        httpServer.broadcast({
-          type: 'snapshot.full',
-          snapshot: snap,
-          recentEvents: monitor.getRecentEvents(),
-          navigation
-        });
-        httpServer.broadcast({
-          type: 'sessions.list',
-          sessions: sessionsPayload.sessions,
-          availability: sessionsPayload.availability
-        });
-        ctx.sendJson(200, { snapshot: snap, navigation });
         return true;
       }
 
@@ -201,28 +168,21 @@ export async function startVisualizerServer(
         return true;
       }
 
-      if (ctx.method === 'POST' && ctx.pathname === '/api/workspace') {
-        const parsed = workspaceBodySchema.safeParse(await ctx.readJsonBody());
-        if (!parsed.ok || !parsed.data.rootPath.trim()) {
-          ctx.sendJson(400, { error: 'rootPath is required' });
+      if (ctx.method === 'POST' && ctx.pathname === '/api/folders') {
+        const parsed = foldersBodySchema.safeParse(await ctx.readJsonBody());
+        if (!parsed.ok) {
+          ctx.sendJson(400, { error: parsed.error });
           return true;
         }
-        const resolved = path.resolve(parsed.data.rootPath.trim());
-        const snap = await monitor.setRootPath(resolved);
-        const navigation = await historyStore.recordVisit(resolved);
-        const sessionsPayload = await listAllSessions();
-        httpServer.broadcast({
-          type: 'snapshot.full',
-          snapshot: snap,
-          recentEvents: monitor.getRecentEvents(),
-          navigation
-        });
-        httpServer.broadcast({
-          type: 'sessions.list',
-          sessions: sessionsPayload.sessions,
-          availability: sessionsPayload.availability
-        });
-        ctx.sendJson(200, { snapshot: snap, navigation });
+        const change = await folderStore.change(parsed.data.folders);
+        if (!change.ok) {
+          ctx.sendJson(400, { error: change.error });
+          return true;
+        }
+        const snapshot = await monitor.setFolders(change.folders);
+        const { sessions, availability } = await listAllSessions();
+        httpServer.broadcast({ type: 'sessions.list', sessions, availability });
+        ctx.sendJson(200, { snapshot });
         return true;
       }
 
@@ -258,7 +218,7 @@ export async function startVisualizerServer(
           kind: 'agent.turn.started',
           timestamp: new Date().toISOString(),
           projectId: req.projectIds[0] ?? snapshot.projects[0]?.id ?? 'workspace',
-          projectName: snapshot.projects[0]?.name ?? path.basename(snapshot.rootPath),
+          projectName: snapshot.projects[0]?.name ?? 'Projects',
           provider: req.provider,
           sessionId: req.sessionId,
           actor: req.provider,
@@ -335,7 +295,7 @@ export async function startVisualizerServer(
               kind: 'agent.turn.finished',
               timestamp: new Date().toISOString(),
               projectId: req.projectIds[0] ?? snapshot.projects[0]?.id ?? 'workspace',
-              projectName: snapshot.projects[0]?.name ?? path.basename(snapshot.rootPath),
+              projectName: snapshot.projects[0]?.name ?? 'Projects',
               provider: req.provider,
               sessionId: req.sessionId,
               actor: req.provider,
@@ -382,8 +342,7 @@ export async function startVisualizerServer(
     httpServer.broadcast({
       type: 'snapshot.full',
       snapshot: snap,
-      recentEvents: monitor.getRecentEvents(),
-      navigation: historyStore.getNavigationState(monitor.getRootPath())
+      recentEvents: monitor.getRecentEvents()
     });
   });
 

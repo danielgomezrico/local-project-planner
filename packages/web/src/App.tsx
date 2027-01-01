@@ -18,6 +18,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityList } from './components/ActivityList.js';
 import { AgentChatWorkbench } from './components/AgentChatWorkbench.js';
 import { DependencyChains } from './components/DependencyChains.js';
+import { FolderForm } from './components/FolderForm.js';
 import { FolderMenu, shortPath } from './components/FolderMenu.js';
 import { JumpPalette } from './components/JumpPalette.js';
 import { type PanelTab, ProjectHeader } from './components/ProjectHeader.js';
@@ -56,7 +57,7 @@ export function App({ container }: { container?: ServiceContainer } = {}) {
   const client = useMemo(() => services.resolve(REALTIME_CLIENT_TOKEN), [services]);
   const chat = useAgentChat(client);
   const workspace = useWorkspace(client, chat.receive);
-  const { snapshot, folders, changedUids, loadError } = workspace;
+  const { snapshot, changedUids, loadError } = workspace;
   const [page, navigate] = useAddress();
   const [order, changeOrder] = useProjectOrder(services.resolve(PREFERENCE_STORE_TOKEN));
 
@@ -173,14 +174,16 @@ export function App({ container }: { container?: ServiceContainer } = {}) {
     return () => window.removeEventListener('keydown', handleKey);
   }, [closePanel, openJump, panelTab, showProjects]);
 
-  const openFolder = async (path: string) => {
-    const isOpened = await workspace.openFolder(path);
-    if (isOpened) {
-      setChosenTab(null);
-      navigate({ name: 'home' });
-    }
-    return isOpened;
-  };
+  const folders = snapshot?.folders ?? [];
+  const folderPaths = folders.map((folder) => folder.path);
+  const folderNames = folderPaths.map(shortPath).join(', ');
+  const folderForm = (takesFocus: boolean) => (
+    <FolderForm
+      isBusy={workspace.isBusy}
+      takesFocus={takesFocus}
+      onAdd={(path) => workspace.setFolders([...folderPaths, path])}
+    />
+  );
 
   const counts = useMemo(
     () => (index && project ? countStates(projectTickets(index, project.id)) : null),
@@ -210,12 +213,22 @@ export function App({ container }: { container?: ServiceContainer } = {}) {
         <Loading />
       );
     }
-    if (hasNoProjects) return <ProjectStandard emptyFolder={shortPath(snapshot?.rootPath ?? '')} />;
+    if (hasNoProjects) {
+      return (
+        <ProjectStandard
+          emptyFolders={folders.map(({ path, isReadable }) => ({
+            name: shortPath(path),
+            isReadable
+          }))}
+          folderForm={folderForm(false)}
+        />
+      );
+    }
     if (isHome) return <ProjectHome index={index} order={order} onOpenProject={openProject} />;
     if (!projectId || !project || !counts || !chains) {
       return (
         <Empty title="This project is not here">
-          It is not in {shortPath(snapshot?.rootPath ?? '')}. Choose a project from the list.
+          It is not in {folderNames}. Choose a project from the list.
         </Empty>
       );
     }
@@ -328,12 +341,13 @@ export function App({ container }: { container?: ServiceContainer } = {}) {
         onJump={openJump}
         folderMenu={
           <FolderMenu
-            rootPath={snapshot?.rootPath ?? folders?.currentPath ?? null}
-            folders={folders}
+            snapshot={snapshot}
             connection={workspace.connection}
             isBusy={workspace.isBusy}
-            error={loadError}
-            onOpenFolder={openFolder}
+            folderForm={folderForm(true)}
+            onRemoveFolder={(path) =>
+              workspace.setFolders(folderPaths.filter((known) => known !== path))
+            }
             onSync={() => void workspace.sync()}
           />
         }

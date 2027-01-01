@@ -8,17 +8,17 @@ Install once to build, link `beads-viz`, map `http://tasks.local` (IPv4 + IPv6 `
 
 ```bash
 make install
-# Optional custom folder:
-make install WORKSPACE=/Users/someone/projects
 ```
 
 Then open **http://tasks.local**.
 
-Run in the foreground instead (or against a different folder):
+It shows the projects in `~/projects`. Are yours somewhere else, or in several folders? Add them in the menu at the top left; the list is saved.
+
+Run in the foreground instead, or show only one folder for one run:
 
 ```bash
 make run
-make run WORKSPACE=/path/to/single-project-or-folder
+beads-viz /path/to/project-or-folder --port 4311
 ```
 
 Check status or remove local routing/daemon:

@@ -14,11 +14,12 @@ import { fetchRunningSnapshot } from './adapters/running-server.js';
 import { BeadsCliTaskSource } from './adapters/task-sources/beads-cli-task-source.js';
 import { YamlProfileSource } from './adapters/yaml-profile-source.js';
 import { BeadsLiveMonitor } from './services/beads-live-monitor.js';
+import { ProjectFolderStore } from './services/project-folder-store.js';
 
 export interface ProjectCommandContext {
   print: (line: string) => void;
   port: number;
-  readFolder?: (rootPath: string) => Promise<WorkspaceSnapshot>;
+  readFolders?: (folders: string[]) => Promise<WorkspaceSnapshot>;
 }
 
 export async function runProjectCommand(
@@ -42,12 +43,17 @@ export async function runProjectCommand(
 async function listProjects(
   folder: string | undefined,
   asJson: boolean,
-  { print, port, readFolder = readFolderOnce }: ProjectCommandContext
+  { print, port, readFolders = readFoldersOnce }: ProjectCommandContext
 ): Promise<void> {
-  const rootPath = path.resolve(folder ?? '.');
   const running = await fetchRunningSnapshot(port);
-  const canUseRunning = running && (!folder || running.rootPath === rootPath);
-  const reports = reportProjects(canUseRunning ? running : await readFolder(rootPath));
+  const onlyFolder = folder && path.resolve(folder);
+  const isRunningThere =
+    !onlyFolder || running?.folders.map(({ path: known }) => known).join() === onlyFolder;
+  const reports = reportProjects(
+    running && isRunningThere
+      ? running
+      : await readFolders(await new ProjectFolderStore({ onlyFolder }).load())
+  );
   if (asJson) print(JSON.stringify(reports, null, 2));
   else for (const report of reports) print(lineOf(report));
 }
@@ -87,10 +93,10 @@ async function folderOf(target: string): Promise<string> {
   return isFile ? path.dirname(target) : target;
 }
 
-async function readFolderOnce(rootPath: string): Promise<WorkspaceSnapshot> {
+async function readFoldersOnce(folders: string[]): Promise<WorkspaceSnapshot> {
   const runner = new NodeProcessRunner();
   const monitor = new BeadsLiveMonitor({
-    rootPath,
+    folders,
     taskSource: new BeadsCliTaskSource(runner),
     profileSource: new YamlProfileSource(),
     lastCommitSource: new GitLastCommitSource(runner),

@@ -10,5 +10,5 @@ export * from './ports/task-source-port.js';
 export * from './project-commands.js';
 export * from './server.js';
 export * from './services/beads-live-monitor.js';
+export * from './services/project-folder-store.js';
 export * from './services/prompt-builder.js';
-export * from './services/workspace-history-store.js';
